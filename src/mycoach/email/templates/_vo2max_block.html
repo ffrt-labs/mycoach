@@ -15,11 +15,12 @@
     {%- if vo2max.trend %}
     <div style="margin-top:14px;line-height:2;">
       <span class="chip c-neutral vo-chip">4-week avg {{ "%.1f"|format(vo2max.recent_avg) }}</span>
-      {%- if vo2max.trend == "steady" %}
-      <span class="chip c-info vo-chip">Steady vs previous 4 weeks</span>
-      {%- else %}
-      <span class="chip c-{{ 'good' if vo2max.trend == 'up' else 'warm' }} vo-chip">{{ "↑" if vo2max.trend == "up" else "↓" }} {{ "%.1f"|format(vo2max.change|abs) }} vs previous 4 weeks</span>
-      {%- endif %}
+      {%- set chip, label = {
+          "up": ("good", "↑ " ~ "%.1f"|format(vo2max.change|abs)),
+          "down": ("warm", "↓ " ~ "%.1f"|format(vo2max.change|abs)),
+          "steady": ("info", "Steady"),
+      }[vo2max.trend] %}
+      <span class="chip c-{{ chip }} vo-chip">{{ label }} vs previous 4 weeks</span>
     </div>
     {%- else %}
     <div class="p muted" style="margin-top:12px;">Trend still building: it needs 2+ weeks with a reading in each half of the 8 weeks.</div>

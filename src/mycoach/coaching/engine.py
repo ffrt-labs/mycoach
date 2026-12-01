@@ -68,6 +68,7 @@ from mycoach.coaching.response_parser import (
 )
 from mycoach.coaching.steps import load_steps_summary
 from mycoach.coaching.strict_schema import ResponseSchema, response_schema
+from mycoach.coaching.vo2max import Vo2maxSummary, load_vo2max_summary
 from mycoach.config import get_settings
 from mycoach.localtime import local_today
 from mycoach.models.availability import WeeklyAvailability
@@ -245,6 +246,18 @@ class CoachingEngine:
         """The provider name recorded on each generation."""
         return self._llm.provider_name
 
+    @staticmethod
+    async def _vo2max_summary(
+        session: AsyncSession, user_id: int, today: date
+    ) -> Vo2maxSummary | None:
+        """The 8-week VO2max summary, or None (logged) if it can't be read: the trend
+        is context for the coach, not a reason to miss the briefing (#200)."""
+        try:
+            return await load_vo2max_summary(session, user_id, today)
+        except Exception:
+            logger.exception("Could not read VO2max for the daily briefing")
+            return None
+
     async def generate_daily_briefing(
         self,
         session: AsyncSession,
@@ -304,6 +317,7 @@ class CoachingEngine:
             session, user_id, today, target=get_settings().steps_daily_target
         )
         body = await get_body_summary(session, user_id, now=self._clock())
+        vo2max = await self._vo2max_summary(session, user_id, today)
         # Illness and ramp-back (#220); recovery data may only extend a ramp-back.
         life = await life_context_for(
             session,
@@ -324,6 +338,7 @@ class CoachingEngine:
             body=body,
             open_this_week=open_this_week,
             life_context=life,
+            vo2max=vo2max,
         )
         prompt = await self._serve(Operation.DAILY_BRIEFING, variables)
 

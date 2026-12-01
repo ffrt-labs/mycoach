@@ -42,6 +42,8 @@
 
 {% include "_body_block.html" %}
 
+{% include "_vo2max_block.html" %}
+
 {{ ui.cta(dashboard_url, "Open dashboard →") }}
 {% endblock %}
 {% block footer_note %}<div class="ft-t" style="margin-bottom:8px;"><a href="{{ life_context_url }}" style="text-decoration:underline;">Feeling unwell or travelling? Tell the coach →</a>{% if full_analysis_url %} &nbsp;·&nbsp; <a href="{{ full_analysis_url }}" style="text-decoration:underline;">Full analysis →</a>{% endif %}</div>{% endblock %}

@@ -3,7 +3,7 @@
 import json
 import threading
 from datetime import UTC, date, datetime
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from sqlalchemy import select
@@ -183,6 +183,53 @@ class TestGenerateDailyBriefing:
             user_message = mock_llm.call.call_args.kwargs["user_message"]
             assert "Daily target: 10,000 steps\nYesterday: 12,431 steps\n" in user_message
             assert "7-day avg: 9,216/day (1/7 days at or above target)" in user_message
+
+    async def test_prompt_carries_the_vo2max_trend_up_to_yesterday(self) -> None:
+        """#200: today's reading is left out; the 8 weeks end yesterday."""
+        async with test_session() as session:
+            user_id = await _create_user(session)
+            today = date(2024, 6, 10)
+            await _add_recovery_snapshot(session, user_id, today)
+            for day, vo2 in [
+                (date(2024, 4, 15), 44.0),
+                (date(2024, 4, 22), 44.0),
+                (date(2024, 5, 20), 46.0),
+                (date(2024, 6, 9), 47.0),
+            ]:
+                session.add(DailyHealthSnapshot(user_id=user_id, snapshot_date=day, vo2_max=vo2))
+            await session.commit()
+
+            mock_llm = _mock_llm_client()
+            await CoachingEngine(llm_client=mock_llm).generate_daily_briefing(
+                session, user_id, today
+            )
+
+            user_message = mock_llm.call.call_args.kwargs["user_message"]
+            assert (
+                "## VO2max (8 weeks ending yesterday)\n"
+                "Latest weekly mean: 47.0 ml/kg/min (last reading Sun 9 Jun)\n"
+                "Last 4 weeks avg: 46.5; previous 4 weeks avg: 44.0\n"
+                "Change: +2.5 (up)\n"
+            ) in user_message
+
+    async def test_a_failure_reading_vo2max_still_generates_the_briefing(self) -> None:
+        async with test_session() as session:
+            user_id = await _create_user(session)
+            today = date(2024, 6, 10)
+            await _add_recovery_snapshot(session, user_id, today)
+
+            mock_llm = _mock_llm_client()
+            with patch(
+                "mycoach.coaching.engine.load_vo2max_summary",
+                AsyncMock(side_effect=OSError("db")),
+            ):
+                insight = await CoachingEngine(llm_client=mock_llm).generate_daily_briefing(
+                    session, user_id, today
+                )
+
+            assert insight.insight_date == today
+            user_message = mock_llm.call.call_args.kwargs["user_message"]
+            assert "No VO2max readings in the last 8 weeks." in user_message
 
     async def test_without_a_date_today_is_the_local_day_in_the_settings_timezone(
         self,

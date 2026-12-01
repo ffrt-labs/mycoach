@@ -6,7 +6,8 @@ One intended change since: the post-workout output schema has single braces
 (#174), where the old builder leaked str.format's doubled ones to the model.
 And the system message now ends with the coaching principles (#219).
 An operation on the structured-output contract (prompt v5, #238) compiles
-from ``prompts/v5`` and its system message is ``system_v5.txt``.
+from ``prompts/v5`` and its system message is ``system_v5.txt``; so does the
+daily briefing's ``prompts/v6``, which adds ``vo2max_summary`` (#200).
 """
 
 import json
@@ -26,6 +27,7 @@ from mycoach.coaching.prompt_builder import (
     Operation,
     bundled_version,
     compile_prompt,
+    get_system_prompt,
     operation_template,
 )
 from mycoach.coaching.strict_schema import strict_json_schema
@@ -73,9 +75,9 @@ def test_published_v3_keeps_its_variable_set(operation: Operation) -> None:
     assert v4 - v3 <= {"open_this_week", "life_context"}
 
 
-def test_post_workout_is_bundled_on_v5_and_the_rest_on_v4() -> None:
+def test_each_operation_is_bundled_on_its_version() -> None:
     assert {op: bundled_version(op) for op in Operation} == {
-        Operation.DAILY_BRIEFING: "v5",
+        Operation.DAILY_BRIEFING: "v6",
         Operation.GYM_ADJUSTMENT: "v4",
         Operation.CARDIO_PLAN: "v5",
         Operation.POST_WORKOUT: "v5",
@@ -189,3 +191,15 @@ def test_the_v5_briefing_keeps_the_v4_variables_and_adds_its_schema() -> None:
     assert _placeholders(operation_template(Operation.DAILY_BRIEFING, "v5")) == _placeholders(
         operation_template(Operation.DAILY_BRIEFING, "v4")
     ) | {"output_schema"}
+
+
+def test_v6_briefing_adds_only_the_vo2max_summary_to_v5() -> None:
+    """ADR 0003: a new variable is a new bundled version; v5 stays as seeded (#200)."""
+    v5 = _placeholders(operation_template(Operation.DAILY_BRIEFING, "v5"))
+    v6 = _placeholders(operation_template(Operation.DAILY_BRIEFING, "v6"))
+    assert v6 - v5 == {"vo2max_summary"}
+    assert v5 <= v6
+
+
+def test_v6_keeps_the_v5_system_prompt() -> None:
+    assert get_system_prompt("v6") == get_system_prompt("v5")

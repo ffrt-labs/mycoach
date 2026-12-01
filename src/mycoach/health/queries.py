@@ -249,6 +249,32 @@ async def get_daily_steps(athlete_id: int, until: date, days: int = 14) -> list[
     ]
 
 
+async def get_daily_vo2max(athlete_id: int, until: date, days: int = 56) -> list[dict[str, Any]]:
+    """Garmin's VO2max estimate for each of the ``days`` days ending on ``until``
+    (inclusive), oldest first.
+
+    Every day is present: ``{"date": "YYYY-MM-DD", "vo2_max": float | None}``, ``None``
+    when no snapshot carries a value (Garmin updates it only after qualifying
+    activities). A day with several sources takes the highest value.
+    """
+    since = until - timedelta(days=days - 1)
+    async with health_session() as session:
+        rows = await session.execute(
+            select(DailyHealthSnapshot.snapshot_date, func.max(DailyHealthSnapshot.vo2_max))
+            .where(
+                DailyHealthSnapshot.user_id == athlete_id,
+                DailyHealthSnapshot.snapshot_date >= since,
+                DailyHealthSnapshot.snapshot_date <= until,
+            )
+            .group_by(DailyHealthSnapshot.snapshot_date)
+        )
+        by_day: dict[date, float | None] = {day: vo2 for day, vo2 in rows.all()}
+    return [
+        {"date": str(day), "vo2_max": by_day.get(day)}
+        for day in (since + timedelta(days=i) for i in range(days))
+    ]
+
+
 async def get_health_trends_averaged(
     athlete_id: int, days: int = 7, today: date | None = None
 ) -> dict[str, Any]:

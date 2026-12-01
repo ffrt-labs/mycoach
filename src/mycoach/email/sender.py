@@ -29,6 +29,7 @@ from mycoach.coaching.email_schemas import (
 from mycoach.coaching.hrv import format_ms, hrv_band_text, hrv_status_word
 from mycoach.coaching.life_context import Episode, LifeContext
 from mycoach.coaching.steps import StepsSummary
+from mycoach.coaching.vo2max import Vo2maxSummary
 from mycoach.config import Settings, get_settings
 from mycoach.email.briefing_views import (
     RECOMMENDED_CHIP,
@@ -285,6 +286,7 @@ def send_daily_briefing(
     steps: StepsSummary | None = None,
     hrv: dict | None = None,  # type: ignore[type-arg]
     body: BodySummary | None = None,
+    vo2max: Vo2maxSummary | None = None,
     open_this_week: OpenThisWeek | None = None,
     life: LifeContext | None = None,
     insight_id: int | None = None,
@@ -300,6 +302,8 @@ def send_daily_briefing(
     ``hrv`` is today's health snapshot: the HRV line (#197) and last night's tiles are
     rendered from it by code.
     ``body`` is the code-rendered Body block (#198); None leaves it out.
+    ``vo2max`` is the code-rendered 8-week VO2max block (#200); None, or no readings,
+    leaves it out.
     ``open_this_week`` is the week's work still owed (#233); None leaves it out. The
     options link to its sessions by id.
     ``life`` is today's Life context: its banner tops the email (#233). None, or an
@@ -325,6 +329,7 @@ def send_daily_briefing(
             "dashboard_url": dashboard_url(settings),
             "hrv_line": _format_hrv_line(hrv),
             "body": _body_view(body, settings),
+            "vo2max": vo2max,
             "open_week": open_week_view(open_this_week, pick=options.pick if options else None),
             "banner": life_banner(life),
             "life_context_url": life_context_url(settings),
@@ -435,6 +440,7 @@ def send_briefing_unavailable(
     steps: StepsSummary | None = None,
     hrv: dict | None = None,  # type: ignore[type-arg]
     body: BodySummary | None = None,
+    vo2max: Vo2maxSummary | None = None,
 ) -> bool:
     """Tell the user why there is no briefing this morning.
 
@@ -442,7 +448,8 @@ def send_briefing_unavailable(
     numbers from the DB still reach the reader when the LLM could not run (#196).
     ``hrv`` is today's health snapshot, if any: its code-rendered HRV line still
     reaches the athlete when the LLM could not write a briefing (#197).
-    ``body`` is the Body block (#198), carried for the same reason.
+    ``body`` is the Body block (#198), and ``vo2max`` the VO2max block (#200), carried
+    for the same reason.
 
     The wording turns entirely on ``is_broken``, because the two causes need
     opposite things from the reader. Absent data is theirs to fix — the watch
@@ -512,6 +519,7 @@ def send_briefing_unavailable(
             "dashboard_url": dashboard_url(settings),
             "hrv_line": _format_hrv_line(hrv),
             "body": _body_view(body, settings),
+            "vo2max": vo2max,
         },
     )
     return send_email(settings.email_to, "MyCoach — No Briefing Today", html, settings)

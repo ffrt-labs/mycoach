@@ -89,6 +89,7 @@ class TestDailyBriefingTrace:
             "life_context",
             "steps_summary",
             "body_summary",
+            "vo2max_summary",
             "output_schema",
         }
 

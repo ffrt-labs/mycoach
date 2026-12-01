@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 from mycoach.coaching.body import summarize_body
 from mycoach.coaching.life_context import Episode, LifeContext, RampBack, RecoverySignals
 from mycoach.coaching.steps import summarize_steps
+from mycoach.coaching.vo2max import summarize_vo2max
 
 # The week of 2026-11-02 whose v2 recap said "2/5 planned sessions done... 40%
 # on paper... Mon squat moved to Wed... Fix: fewer, firmer slots" (#214, #216,
@@ -149,6 +150,20 @@ _STEPS = summarize_steps(
     ],
     target=10000,
 )
+# 8 weeks of VO2max ending yesterday (2024-06-09): Garmin updates it after qualifying
+# runs only, so most days read nothing; one week has no reading at all (#200).
+_VO2MAX = summarize_vo2max(
+    [
+        {"date": str(date(2024, 4, 15) + timedelta(days=i)), "vo2_max": vo2}
+        for i, vo2 in enumerate(
+            [44.0, None, None, 45.0, None, None, None] * 2
+            + [None] * 7
+            + [45.0, None, None, None, None, None, 46.0]
+            + [46.0, None, None, 47.0, None, None, None] * 3
+            + [None, None, 47.0, None, None, None, 48.0]
+        )
+    ]
+)
 _SPORT_PROFILES: list[dict[str, Any]] = [
     {
         "sport": "running",
@@ -241,6 +256,7 @@ CASES: dict[str, tuple[str, dict[str, Any]]] = {
             ],
             "steps": _STEPS,
             "body": _BODY,
+            "vo2max": _VO2MAX,
             "open_this_week": {
                 "sessions": [
                     _open(0, "overdue", "gym", "Squat Day", 60),

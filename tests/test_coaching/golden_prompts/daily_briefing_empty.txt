@@ -48,6 +48,14 @@ Body rules (the numbers above are computed; interpret them, never recompute them
 - Frame risk with waist-to-height (target under 0.50), never BMI. Never diagnose; suggest a DEXA scan if body composition detail is wanted.
 - Mention weight or waist only when something changed meaningfully or a nudge is due.
 
+## VO2max (8 weeks ending yesterday)
+No VO2max readings in the last 8 weeks.
+
+VO2max rules (Garmin's estimate; the numbers above are computed, interpret them, never recompute them):
+- Interpret the 4-week change, never a single reading or a single week. A change within +/-1.0 ml/kg/min is noise.
+- Mention VO2max only when the 4-week trend is meaningfully up or down, or as the reason behind a Zone 2 or hard-interval recommendation. If the trend is still building, say nothing about direction.
+- Never compare VO2max to other people or population norms. Never diagnose; say "associated with".
+
 ## How to read HRV
 - The primary signal is the HRV 7-day avg against the athlete's own range (Garmin's baseline band). Never prescribe from one night; last night is context only.
 - Treat changes under about 10% as noise.
@@ -56,7 +64,7 @@ Body rules (the numbers above are computed; interpret them, never recompute them
 - Unbalanced above the range together with elevated resting HR or a recent heavy block means possible overreaching.
 - Never compare HRV to other people or population norms. If no range is listed, Garmin is still building the baseline: say so and don't infer from HRV.
 
-The email already shows from the data: the readiness verdict's wording, last night's sleep score, duration, stages and resting HR, the HRV line, the steps and body blocks, and each open session's title, sport, intent, minutes and planned day. Observed and derived numbers never come from you; your slots carry the judgment and what to do about it.
+The email already shows from the data: the readiness verdict's wording, last night's sleep score, duration, stages and resting HR, the HRV line, the steps, body and VO2max blocks, and each open session's title, sport, intent, minutes and planned day. Observed and derived numbers never come from you; your slots carry the judgment and what to do about it.
 
 Slots:
 - readiness: go_hard, moderate, active_recovery or rest. The email turns it into the verdict.

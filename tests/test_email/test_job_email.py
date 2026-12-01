@@ -295,6 +295,67 @@ async def test_a_failure_reading_steps_does_not_stop_the_email() -> None:
     assert sent.call_args.kwargs["steps"] is None
 
 
+# --- The code-rendered VO2max block (#200) ---------------------------------------------
+
+
+async def _seed_vo2max(day: date, vo2: float) -> None:
+    async with db_session() as session:
+        session.add(User(id=USER_ID, email="a@example.com", name="A"))
+        session.add(DailyHealthSnapshot(user_id=USER_ID, snapshot_date=day, vo2_max=vo2))
+        await session.commit()
+
+
+async def test_daily_briefing_email_carries_the_vo2max_up_to_yesterday(
+    mock_insight: MagicMock,
+) -> None:
+    await _seed_vo2max(date(2026, 11, 13), 47.0)
+    mock_engine = MagicMock()
+    mock_engine.generate_daily_briefing = AsyncMock(return_value=mock_insight)
+
+    with (
+        patch(
+            "mycoach.scheduler.jobs._garmin_sync",
+            AsyncMock(return_value=MagicMock(errors=[])),
+        ),
+        patch("mycoach.scheduler.jobs.CoachingEngine", return_value=mock_engine),
+        patch("mycoach.scheduler.jobs.async_session", db_session),
+        patch("mycoach.scheduler.jobs._get_user_email_pref", AsyncMock(return_value=True)),
+        patch("mycoach.scheduler.jobs.send_daily_briefing") as mock_send,
+    ):
+        await _daily_briefing(today=date(2026, 11, 14))
+
+    vo2max = mock_send.call_args.kwargs["vo2max"]
+    assert vo2max.latest == 47.0
+    assert vo2max.weeks[-1].end == date(2026, 11, 13)
+
+
+async def test_no_briefing_email_carries_the_vo2max_when_the_llm_failed() -> None:
+    await _seed_vo2max(date(2026, 11, 13), 47.0)
+    sent = MagicMock(return_value=True)
+
+    with (
+        patch("mycoach.scheduler.jobs.async_session", db_session),
+        patch("mycoach.scheduler.jobs._get_user_email_pref", AsyncMock(return_value=True)),
+        patch("mycoach.scheduler.jobs.send_briefing_unavailable", sent),
+    ):
+        await _briefing_alert(_window(date(2026, 11, 14)))
+
+    assert sent.call_args.kwargs["vo2max"].latest == 47.0
+
+
+async def test_a_failure_reading_vo2max_does_not_stop_the_email() -> None:
+    sent = MagicMock(return_value=True)
+
+    with (
+        patch("mycoach.scheduler.jobs.load_vo2max_summary", AsyncMock(side_effect=OSError("db"))),
+        patch("mycoach.scheduler.jobs._get_user_email_pref", AsyncMock(return_value=True)),
+        patch("mycoach.scheduler.jobs.send_briefing_unavailable", sent),
+    ):
+        await _briefing_alert(_window(date(2026, 11, 14)))
+
+    assert sent.call_args.kwargs["vo2max"] is None
+
+
 # --- The code-rendered Body block (#198) ----------------------------------------------
 
 

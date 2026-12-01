@@ -27,6 +27,7 @@ from mycoach.coaching.life_context import (
     is_jet_lag,
 )
 from mycoach.coaching.strict_schema import strict_json_schema
+from mycoach.coaching.vo2max import STEADY_BAND
 from mycoach.localtime import WEEKDAY_NAMES
 from mycoach.models.plan import INTENT_LABEL
 from mycoach.models.routine import planned_set_count
@@ -36,6 +37,7 @@ if TYPE_CHECKING:
 
     from mycoach.coaching.context import OpenThisWeek
     from mycoach.coaching.steps import StepsSummary
+    from mycoach.coaching.vo2max import Vo2maxSummary
 
 _PROMPT_DIR: Path | None = None
 
@@ -81,12 +83,16 @@ COACH_NOTES_VERSION = "v5"
 """The bundled template set of the structured-output contract (``prompts/v5``):
 an operation whose answer is Coach notes (``coaching/email_schemas.py``)."""
 
+DAILY_BRIEFING_VERSION = "v6"
+"""The daily briefing's bundled template set (``prompts/v6``): the v5 contract plus the
+``vo2max_summary`` variable (#200). A new variable is a new bundled version (ADR 0003)."""
+
 BUNDLED_VERSIONS: Mapping[Operation, str] = {
     **{operation: BUNDLED_VERSION for operation in Operation},
     Operation.POST_WORKOUT: COACH_NOTES_VERSION,
     Operation.WEEKLY_RECAP: COACH_NOTES_VERSION,
     Operation.CARDIO_PLAN: COACH_NOTES_VERSION,
-    Operation.DAILY_BRIEFING: COACH_NOTES_VERSION,
+    Operation.DAILY_BRIEFING: DAILY_BRIEFING_VERSION,
 }
 """Each operation's bundled template set: its default compile, the fallback the
 prompt store serves, and the seed of its Langfuse prompt. An operation moves to
@@ -430,6 +436,40 @@ def _format_steps(steps: "StepsSummary | None") -> str:
     return "\n".join(lines)
 
 
+_NO_VO2MAX = "No VO2max readings in the last 8 weeks."
+
+
+def _format_vo2max(vo2max: "Vo2maxSummary | None") -> str:
+    """The VO2max numbers the email shows, for the coach to interpret (#200)."""
+    if vo2max is None or not vo2max.has_data or vo2max.last_reading_on is None:
+        return _NO_VO2MAX
+    last = vo2max.last_reading_on
+    lines = [
+        f"Latest weekly mean: {vo2max.latest:.1f} ml/kg/min"
+        f" (last reading {last:%a} {last.day} {last:%b})"
+    ]
+    if vo2max.change is None:
+        lines.append("Trend: still building (needs 2+ weeks with a reading in each 4-week half)")
+    else:
+        lines.append(
+            f"Last 4 weeks avg: {vo2max.recent_avg:.1f};"
+            f" previous 4 weeks avg: {vo2max.previous_avg:.1f}"
+        )
+        trend = (
+            f"steady: within +/-{STEADY_BAND:.1f}, noise"
+            if vo2max.trend == "steady"
+            else vo2max.trend
+        )
+        lines.append(f"Change: {vo2max.change:+.1f} ({trend})")
+    lines.append(
+        "Weekly means, oldest first (week ending): "
+        + "; ".join(
+            f"{w.label} {'no data' if w.value is None else f'{w.value:.1f}'}" for w in vo2max.weeks
+        )
+    )
+    return "\n".join(lines)
+
+
 def _format_body(body: BodySummary | None) -> str:
     """The body summary for the prompt (#198): code's numbers, with what each one rests on."""
     if body is None or body.empty:
@@ -601,6 +641,7 @@ def daily_briefing_variables(
     body: BodySummary | None = None,
     open_this_week: "OpenThisWeek | None" = None,
     life_context: LifeContext | None = None,
+    vo2max: "Vo2maxSummary | None" = None,
 ) -> PromptVariables:
     """Format the Coaching context of a daily briefing LLM call."""
     if isinstance(planned_workout, list):
@@ -615,6 +656,7 @@ def daily_briefing_variables(
         "open_this_week": _format_open_this_week(open_this_week),
         "steps_summary": _format_steps(steps),
         "body_summary": _format_body(body),
+        "vo2max_summary": _format_vo2max(vo2max),
         "life_context": _format_life_context(life_context),
         "output_schema": _coach_notes_schema(DailyBriefingEmail),
     }

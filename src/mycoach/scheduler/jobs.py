@@ -53,6 +53,7 @@ from mycoach.coaching.life_context import (
     recovery_signals,
 )
 from mycoach.coaching.steps import StepsSummary, load_steps_summary
+from mycoach.coaching.vo2max import Vo2maxSummary, load_vo2max_summary
 from mycoach.config import get_settings
 from mycoach.database import async_session
 from mycoach.email.plan_views import plan_coach_notes
@@ -574,6 +575,11 @@ async def _body_summary() -> BodySummary:
         return await get_body_summary(session, USER_ID)
 
 
+async def _vo2max_summary(day: date) -> Vo2maxSummary:
+    async with async_session() as session:
+        return await load_vo2max_summary(session, USER_ID, day)
+
+
 async def _or_none(what: str, read: Awaitable[T]) -> T | None:
     """``read``'s result, or None (logged) if it raises."""
     try:
@@ -584,15 +590,17 @@ async def _or_none(what: str, read: Awaitable[T]) -> T | None:
 
 
 async def _code_rendered_numbers(day: date) -> dict[str, Any]:
-    """The ``steps``/``hrv``/``body`` keywords of both briefing emails, read from the DB.
+    """The ``steps``/``hrv``/``body``/``vo2max`` keywords of both briefing emails, read
+    from the DB.
 
     Each read is best-effort: those numbers decorate an email that must go out
-    regardless, so a failed read is logged and leaves its block out (#196-#198).
+    regardless, so a failed read is logged and leaves its block out (#196-#198, #200).
     """
     return {
         "steps": await _or_none("steps", _steps_summary(day)),
         "hrv": await _or_none(f"{day}'s health", _todays_health(day)),
         "body": await _or_none("the body summary", _body_summary()),
+        "vo2max": await _or_none("VO2max", _vo2max_summary(day)),
     }
 
 

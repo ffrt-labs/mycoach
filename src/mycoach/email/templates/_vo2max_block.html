@@ -1,0 +1,28 @@
+{#- VO2max: 8 weekly means ending yesterday and their 4-week change, rendered from the DB,
+    never by the LLM (#200). The strip is table cells (Gmail strips SVG). -#}
+{%- import "components/_layout.html" as ui -%}
+{%- if vo2max and vo2max.has_data %}
+<!-- VO2max -->
+{% call ui.section(layout|default(none), "VO2max") %}
+    <div class="p">Latest weekly mean: <span class="strong">{{ "%.1f"|format(vo2max.latest) }}</span> ml/kg/min</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:12px;">
+      <tr>
+        {%- for w in vo2max.weeks %}
+        <td class="vo-col" align="center" valign="bottom" width="12%" style="padding:0 2px;"><div class="vo-val{% if loop.last %} vo-val-y{% endif %}">{% if w.value is not none %}{{ "%.1f"|format(w.value) }}{% else %}–{% endif %}</div><div class="st-day{% if loop.last %} st-day-y{% endif %}" style="margin-top:4px;">{{ w.label }}</div></td>
+        {%- endfor %}
+      </tr>
+    </table>
+    {%- if vo2max.trend %}
+    <div style="margin-top:14px;line-height:2;">
+      <span class="chip c-neutral vo-chip">4-week avg {{ "%.1f"|format(vo2max.recent_avg) }}</span>
+      {%- if vo2max.trend == "steady" %}
+      <span class="chip c-info vo-chip">Steady vs previous 4 weeks</span>
+      {%- else %}
+      <span class="chip c-{{ 'good' if vo2max.trend == 'up' else 'warm' }} vo-chip">{{ "↑" if vo2max.trend == "up" else "↓" }} {{ "%.1f"|format(vo2max.change|abs) }} vs previous 4 weeks</span>
+      {%- endif %}
+    </div>
+    {%- else %}
+    <div class="p muted" style="margin-top:12px;">Trend still building: it needs 2+ weeks with a reading in each half of the 8 weeks.</div>
+    {%- endif %}
+{% endcall %}
+{%- endif %}

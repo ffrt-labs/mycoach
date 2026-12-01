@@ -4,6 +4,7 @@ import re
 from datetime import date, timedelta
 from unittest.mock import MagicMock, patch
 
+from mycoach.coaching.prompt_builder import daily_briefing_variables
 from mycoach.coaching.vo2max import Vo2maxSummary, summarize_vo2max
 from mycoach.config import Settings
 from mycoach.email.sender import send_briefing_unavailable, send_daily_briefing
@@ -130,3 +131,17 @@ def test_the_no_briefing_email_carries_the_block_too() -> None:
     assert len(_weeks(html)) == 8
     assert "Latest weekly mean: 47.5 ml/kg/min" in _text(html)
     assert "VO2max" not in _unavailable_html(None)
+
+
+def test_the_email_and_the_prompt_show_the_same_numbers() -> None:
+    summary = _summary(44.0, 45.0, 45.1, 46.0, 46.25, 47.0, None, 47.55)
+    html = _text(_briefing_html(summary))
+    prompt = daily_briefing_variables(
+        health_today={}, health_trends=[], recent_activities=[], vo2max=summary
+    )["vo2max_summary"]
+
+    for number in ("47.6", "46.3", "47.0", "45.0", "45.1"):  # latest, weeks, 4-week avg
+        assert number in html
+        assert number in prompt
+    assert "↑ 2.0 vs previous 4 weeks" in html  # (46.3 + 47.0 + 47.6) / 3 = 47.0; - 45.0
+    assert "Change: +2.0 (up)" in prompt

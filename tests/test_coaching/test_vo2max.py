@@ -98,3 +98,9 @@ def test_weeks_are_seven_day_blocks_ending_yesterday() -> None:
     assert summary.weeks[-1].start == YESTERDAY - timedelta(days=6)
     assert summary.weeks[0].start == YESTERDAY - timedelta(days=55)
     assert summary.weeks[-1].label == "30 Nov"
+
+
+def test_anything_but_56_days_is_refused() -> None:
+    """Weeks must end yesterday: a short list would shift every boundary."""
+    with pytest.raises(ValueError, match="expected 56 days"):
+        summarize_vo2max(_daily(_weekly(*[45.0] * 7)))

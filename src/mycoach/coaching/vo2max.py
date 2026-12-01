@@ -21,7 +21,7 @@ from mycoach.coaching.athlete import athlete_id_for
 
 WEEKS = 8
 WINDOW_DAYS = WEEKS * 7
-HALF = WEEKS // 2
+WEEKS_PER_HALF = WEEKS // 2
 MIN_WEEKS_PER_HALF = 2
 """A trend needs this many weeks with a reading in each 4-week half."""
 STEADY_BAND = 1.0
@@ -80,7 +80,9 @@ def summarize_vo2max(daily: list[dict[str, Any]]) -> Vo2maxSummary:
     Every number is rounded to one decimal before the next is computed from it, so the
     email and the prompt show numbers that add up.
     """
-    days = daily[-WINDOW_DAYS:]
+    if len(daily) != WINDOW_DAYS:
+        raise ValueError(f"expected {WINDOW_DAYS} days ending yesterday, got {len(daily)}")
+    days = daily
     weeks = []
     for i in range(0, len(days), 7):
         chunk = days[i : i + 7]
@@ -99,8 +101,8 @@ def summarize_vo2max(daily: list[dict[str, Any]]) -> Vo2maxSummary:
         latest=valued[-1] if valued else None,
         last_reading_on=date.fromisoformat(read_days[-1]) if read_days else None,
     )
-    previous = [w.value for w in weeks[:HALF] if w.value is not None]
-    recent = [w.value for w in weeks[HALF:] if w.value is not None]
+    previous = [w.value for w in weeks[:WEEKS_PER_HALF] if w.value is not None]
+    recent = [w.value for w in weeks[WEEKS_PER_HALF:] if w.value is not None]
     if len(previous) < MIN_WEEKS_PER_HALF or len(recent) < MIN_WEEKS_PER_HALF:
         return summary
     recent_avg, previous_avg = _mean(recent), _mean(previous)

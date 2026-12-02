@@ -207,7 +207,7 @@ _REGULARITY_TONE = {"regular": "good", "variable": "watch", "irregular": "alert"
 
 def _regularity_tile(regularity: SleepRegularitySummary | None) -> Tile | None:
     """ "Wake time ±42 min / 7 nights · Variable" (#202), or None without enough nights."""
-    if regularity is None or regularity.status is None or regularity.wake_sd_minutes is None:
+    if regularity is None or regularity.status is None:
         return None
     return Tile(
         "Wake time",

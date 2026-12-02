@@ -513,7 +513,7 @@ def _format_sleep_regularity(regularity: "SleepRegularitySummary | None") -> str
 
     Too little data is one explicit line, so the coach infers nothing from the gaps.
     """
-    if regularity is None or regularity.status is None or regularity.wake_sd_minutes is None:
+    if regularity is None or regularity.status is None:
         have = 0 if regularity is None else regularity.nights_with_data
         return (
             "Not enough data to judge sleep regularity yet:"

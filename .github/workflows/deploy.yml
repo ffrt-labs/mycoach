@@ -26,6 +26,7 @@ jobs:
           MYCOACH_LOG_LEVEL=INFO
           MYCOACH_TIMEZONE=${{ vars.MYCOACH_TIMEZONE }}
           MYCOACH_STEPS_DAILY_TARGET=${{ vars.MYCOACH_STEPS_DAILY_TARGET || '10000' }}
+          MYCOACH_ZONE2_WEEKLY_TARGET_MINUTES=${{ vars.MYCOACH_ZONE2_WEEKLY_TARGET_MINUTES || '180' }}
           MYCOACH_ENCRYPTION_KEY=${{ secrets.MYCOACH_ENCRYPTION_KEY }}
 
           # mycoach-db (Postgres, docker-compose.yml) — engine-swap target

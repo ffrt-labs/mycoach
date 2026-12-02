@@ -2,7 +2,7 @@
 
 import json
 from collections.abc import Callable, Mapping
-from datetime import date
+from datetime import date, timedelta
 from enum import StrEnum
 from importlib import resources
 from pathlib import Path
@@ -51,6 +51,7 @@ if TYPE_CHECKING:
     from mycoach.coaching.sleep_regularity import SleepRegularitySummary
     from mycoach.coaching.steps import StepsSummary
     from mycoach.coaching.vo2max import Vo2maxSummary
+    from mycoach.coaching.zone2 import Zone2Summary
 
 _PROMPT_DIR: Path | None = None
 
@@ -96,10 +97,10 @@ COACH_NOTES_VERSION = "v5"
 """The bundled template set of the structured-output contract (``prompts/v5``):
 an operation whose answer is Coach notes (``coaching/email_schemas.py``)."""
 
-DAILY_BRIEFING_VERSION = "v7"
-"""The daily briefing's bundled template set (``prompts/v7``): the v5 contract plus the
-``vo2max_summary`` (#200, v6) and ``sleep_regularity_summary`` (#202) variables. A new
-variable is a new bundled version (ADR 0003)."""
+DAILY_BRIEFING_VERSION = "v8"
+"""The daily briefing's bundled template set (``prompts/v8``): the v5 contract plus the
+``vo2max_summary`` (#200, v6), ``sleep_regularity_summary`` (#202, v7) and
+``zone2_summary`` (#203) variables. A new variable is a new bundled version (ADR 0003)."""
 
 BUNDLED_VERSIONS: Mapping[Operation, str] = {
     **{operation: BUNDLED_VERSION for operation in Operation},
@@ -545,6 +546,41 @@ def _format_sleep_regularity(regularity: "SleepRegularitySummary | None") -> str
     )
 
 
+_NO_ZONE2 = (
+    "No HR zone data from any activity this week or last week. Infer nothing about Zone 2 volume."
+)
+
+
+def _format_zone2(zone2: "Zone2Summary | None") -> str:
+    """The weekly Zone 2 figures the email shows, for the coach to interpret (#203)."""
+    if zone2 is None or not zone2.has_data:
+        return _NO_ZONE2
+    monday = zone2.week_start
+    prev_monday, prev_sunday = monday - timedelta(days=7), monday - timedelta(days=1)
+    left = zone2.target - zone2.this_week_minutes
+    progress = (
+        "target met"
+        if left <= 0
+        else f"{round(zone2.this_week_minutes * 100 / zone2.target)}% of target, {left} min to go"
+    )
+    others = ", ".join(f"{band} {m} min" for band, m in zone2.bands.items() if band != "Z2")
+    lines = [
+        f"Weekly Zone 2 target: {zone2.target} min (Garmin's HR zones, all sports)",
+        f"This week so far ({monday:%a} {monday.day} {monday:%b} to today,"
+        f" day {zone2.days_elapsed} of 7): {zone2.this_week_minutes} min in Zone 2, {progress}",
+        f"Other bands this week: {others}",
+        f"Last week ({prev_monday:%a} {prev_monday.day} {prev_monday:%b} to"
+        f" {prev_sunday:%a} {prev_sunday.day} {prev_sunday:%b}):"
+        f" {zone2.last_week_minutes} min in Zone 2",
+    ]
+    if zone2.without_zone_data:
+        lines.append(
+            f"Activities this week without HR zone data: {zone2.without_zone_data}"
+            " (they add nothing)"
+        )
+    return "\n".join(lines)
+
+
 def _format_body(body: BodySummary | None) -> str:
     """The body summary for the prompt (#198): code's numbers, with what each one rests on."""
     if body is None or body.empty:
@@ -719,6 +755,7 @@ def daily_briefing_variables(
     vo2max: "Vo2maxSummary | None" = None,
     resting_hr: "RestingHrSummary | None" = None,
     sleep_regularity: "SleepRegularitySummary | None" = None,
+    zone2: "Zone2Summary | None" = None,
 ) -> PromptVariables:
     """Format the Coaching context of a daily briefing LLM call.
 
@@ -742,6 +779,7 @@ def daily_briefing_variables(
         "body_summary": _format_body(body),
         "vo2max_summary": _format_vo2max(vo2max),
         "sleep_regularity_summary": _format_sleep_regularity(sleep_regularity),
+        "zone2_summary": _format_zone2(zone2),
         "life_context": _format_life_context(life_context),
         "output_schema": _coach_notes_schema(DailyBriefingEmail),
     }

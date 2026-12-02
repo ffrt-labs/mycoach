@@ -91,6 +91,7 @@ class TestDailyBriefingTrace:
             "body_summary",
             "vo2max_summary",
             "sleep_regularity_summary",
+            "zone2_summary",
             "output_schema",
         }
 

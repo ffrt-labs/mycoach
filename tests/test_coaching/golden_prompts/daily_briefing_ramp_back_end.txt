@@ -66,6 +66,15 @@ Sleep regularity rules (the numbers and status above are computed by code and sh
 - When the status is variable, you may mention the wake-time anchor if sleep was also poor; otherwise say nothing.
 - When the status is regular, or there is not enough data, say nothing about sleep timing. Never judge regularity from the wake times in the health trends yourself.
 
+## Zone 2 this week (Mon-Sun)
+No HR zone data from any activity this week or last week. Infer nothing about Zone 2 volume.
+
+Zone 2 rules (the minutes above are computed by code from Garmin's HR zones and shown in the email; interpret them, never restate or recompute them):
+- Judge this week's Zone 2 against the target for the point in the week, not the full target: on day 2 a low figure is expected. The briefing runs in the morning, so today's training may not be in yet.
+- Apply the Zone 2 principle only when the data gives a reason: this week is well short of the target for its day. On days 1-2, when this week says little, last week falling well short is the reason instead. Then suggest where to add Zone 2, preferably in an open session or an easy option today.
+- When this week is on pace or the target is met, say nothing about Zone 2 volume. When there is no zone data, infer nothing.
+- Minutes in the other bands are context for the week's intensity mix; there is no target for them.
+
 ## How to read HRV
 - The primary signal is the HRV 7-day avg against the athlete's own range (Garmin's baseline band). Never prescribe from one night; last night is context only.
 - Treat changes under about 10% as noise.
@@ -74,7 +83,7 @@ Sleep regularity rules (the numbers and status above are computed by code and sh
 - Unbalanced above the range together with elevated resting HR or a recent heavy block means possible overreaching.
 - Never compare HRV to other people or population norms. If no range is listed, Garmin is still building the baseline: say so and don't infer from HRV.
 
-The email already shows from the data: the readiness verdict's wording, last night's sleep score, duration, stages and resting HR, the HRV line, the wake-time regularity tile, the steps, body and VO2max blocks, and each open session's title, sport, intent, minutes and planned day. Observed and derived numbers never come from you; your slots carry the judgment and what to do about it.
+The email already shows from the data: the readiness verdict's wording, last night's sleep score, duration, stages and resting HR, the HRV line, the wake-time regularity tile, the steps, Zone 2, body and VO2max blocks, and each open session's title, sport, intent, minutes and planned day. Observed and derived numbers never come from you; your slots carry the judgment and what to do about it.
 
 Slots:
 - readiness: go_hard, moderate, active_recovery or rest. The email turns it into the verdict.

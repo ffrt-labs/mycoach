@@ -11,6 +11,7 @@ from sqlalchemy import select
 from mycoach.coaching.engine import CoachingEngine
 from mycoach.coaching.exceptions import InsufficientHealthData, PipelineSkip
 from mycoach.coaching.llm_client import LLMResponse
+from mycoach.models.activity import Activity
 from mycoach.models.coaching import CoachingInsight
 from mycoach.models.health import DailyHealthSnapshot
 from mycoach.models.plan import PlannedSession, WeeklyPlan
@@ -317,6 +318,67 @@ class TestGenerateDailyBriefing:
             assert insight.insight_date == today
             assert (
                 "Not enough data to judge sleep regularity yet"
+                in (mock_llm.call.call_args.kwargs["user_message"])
+            )
+
+    async def test_prompt_carries_this_weeks_zone2_minutes_against_the_target(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """#203: Mon-Sun week to date, the previous week's total, a target from settings."""
+        monkeypatch.setenv("MYCOACH_ZONE2_WEEKLY_TARGET_MINUTES", "150")
+        async with test_session() as session:
+            user_id = await _create_user(session)
+            today = date(2024, 6, 12)  # a Wednesday
+            await _add_recovery_snapshot(session, user_id, today)
+            for start, sport, z2 in [
+                (datetime(2024, 6, 9, 9, 0), "running", 50),  # last Sunday
+                (datetime(2024, 6, 10, 7, 0), "cycling", 60),
+                (datetime(2024, 6, 11, 18, 0), "swimming", 35),
+            ]:
+                session.add(
+                    Activity(
+                        user_id=user_id,
+                        sport=sport,
+                        title=sport,
+                        start_time=start,
+                        duration_minutes=z2,
+                        data_source="garmin",
+                        hr_zones=json.dumps([{"zoneNumber": 2, "secsInZone": z2 * 60}]),
+                    )
+                )
+            await session.commit()
+
+            mock_llm = _mock_llm_client()
+            await CoachingEngine(llm_client=mock_llm).generate_daily_briefing(
+                session, user_id, today
+            )
+
+            user_message = mock_llm.call.call_args.kwargs["user_message"]
+            assert "Weekly Zone 2 target: 150 min" in user_message
+            assert (
+                "This week so far (Mon 10 Jun to today, day 3 of 7): 95 min in Zone 2,"
+                " 63% of target, 55 min to go"
+            ) in user_message
+            assert "Last week (Mon 3 Jun to Sun 9 Jun): 50 min in Zone 2" in user_message
+
+    async def test_a_failure_reading_zone2_still_generates_the_briefing(self) -> None:
+        async with test_session() as session:
+            user_id = await _create_user(session)
+            today = date(2024, 6, 10)
+            await _add_recovery_snapshot(session, user_id, today)
+
+            mock_llm = _mock_llm_client()
+            with patch(
+                "mycoach.coaching.engine.load_zone2_summary",
+                AsyncMock(side_effect=OSError("db")),
+            ):
+                insight = await CoachingEngine(llm_client=mock_llm).generate_daily_briefing(
+                    session, user_id, today
+                )
+
+            assert insight.insight_date == today
+            assert (
+                "Infer nothing about Zone 2 volume."
                 in (mock_llm.call.call_args.kwargs["user_message"])
             )
 

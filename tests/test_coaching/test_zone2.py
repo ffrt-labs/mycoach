@@ -148,3 +148,16 @@ def test_the_bar_fills_to_the_target_and_no_further() -> None:
 
     assert summary.this_week_minutes == 240
     assert summary.fill_pct == 100
+
+
+def test_minutes_to_go_count_down_to_the_target_and_stop_there() -> None:
+    short = summarize_zone2(
+        this_week=[_activity("2026-11-30 07:00:00", z2=95)], last_week=[], today=TODAY, target=180
+    )
+    met = summarize_zone2(
+        this_week=[_activity("2026-11-30 07:00:00", z2=95)], last_week=[], today=TODAY, target=0
+    )
+
+    assert (short.minutes_to_go, short.target_met) == (85, False)
+    assert (met.minutes_to_go, met.target_met, met.fill_pct) == (0, True, 100)
+    assert short.other_bands == {"Z1": 0, "Z3": 0, "Z4–5": 0}

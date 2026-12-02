@@ -24,6 +24,16 @@ AEROBIC_BASE_MIN_ZONE_SHARE = 0.60
 AEROBIC_BASE_MAX_ANAEROBIC_TE = 2.0
 
 
+ZONE_BANDS: tuple[tuple[str, tuple[int, ...]], ...] = (
+    ("Z1", (1,)),
+    ("Z2", (2,)),
+    ("Z3", (3,)),
+    ("Z4–5", (4, 5)),
+)
+"""The bands zone minutes are shown in (Z4 and Z5 share one): the post-workout zone bar
+(#239) and the briefing's Zone 2 block (#203)."""
+
+
 def zone_minutes(hr_zones: str | None) -> dict[int, float]:
     """Minutes per zone (1..5) from the stored ``hr_zones`` JSON. Empty when unusable."""
     if not hr_zones:

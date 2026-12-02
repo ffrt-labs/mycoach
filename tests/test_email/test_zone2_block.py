@@ -68,6 +68,7 @@ def test_the_block_shows_this_weeks_zone2_against_the_target_and_last_week() -> 
     text = _plain(block)
     assert "Zone 2 this week" in text
     assert "95 / 180 min" in text
+    assert "85 min to go" in text
     assert "Last week: 120 min" in text
 
 

@@ -96,7 +96,7 @@ Sleep regularity rules (the numbers and status above are computed by code and sh
 
 ## Zone 2 this week (Mon-Sun)
 Weekly Zone 2 target: 180 min (Garmin's HR zones, all sports)
-This week so far (Mon 10 Jun to today, day 1 of 7): 28 min in Zone 2, 16% of target, 152 min to go
+This week so far (Mon 10 Jun to today, day 1 of 7): 28 min in Zone 2, 152 min to go
 Other bands this week: Z1 4 min, Z3 2 min, Z4–5 0 min
 Last week (Mon 3 Jun to Sun 9 Jun): 120 min in Zone 2
 

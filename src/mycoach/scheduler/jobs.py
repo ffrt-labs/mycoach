@@ -29,7 +29,6 @@ from mycoach.coaching.context import (
     get_activity_with_details,
     get_body_summary,
     get_gym_details_for_week,
-    get_health_trends,
     get_mesocycle_context,
     get_open_this_week,
     get_plan_adherence_for_week,
@@ -52,6 +51,7 @@ from mycoach.coaching.life_context import (
     life_context_for,
     recovery_signals,
 )
+from mycoach.coaching.resting_hr import RestingHrSummary, load_resting_hr_summary
 from mycoach.coaching.steps import StepsSummary, load_steps_summary
 from mycoach.coaching.vo2max import Vo2maxSummary, load_vo2max_summary
 from mycoach.config import get_settings
@@ -549,7 +549,7 @@ async def _daily_briefing(today: date | None = None) -> None:
         if await _get_user_email_pref("email_daily_briefing"):
             content = json.loads(insight.content)
             numbers = await _code_rendered_numbers(today)
-            views = await _briefing_week_and_life(today, numbers["hrv"])
+            views = await _briefing_week_and_life(today, numbers["hrv"], numbers["resting_hr"])
             _deliver(
                 partial(send_daily_briefing, content, **numbers, **views, insight_id=insight.id),
                 "daily briefing",
@@ -580,6 +580,11 @@ async def _vo2max_summary(day: date) -> Vo2maxSummary:
         return await load_vo2max_summary(session, USER_ID, day)
 
 
+async def _resting_hr_summary(day: date) -> RestingHrSummary:
+    async with async_session() as session:
+        return await load_resting_hr_summary(session, USER_ID, day)
+
+
 async def _or_none(what: str, read: Awaitable[T]) -> T | None:
     """``read``'s result, or None (logged) if it raises."""
     try:
@@ -590,17 +595,19 @@ async def _or_none(what: str, read: Awaitable[T]) -> T | None:
 
 
 async def _code_rendered_numbers(day: date) -> dict[str, Any]:
-    """The ``steps``/``hrv``/``body``/``vo2max`` keywords of both briefing emails, read
-    from the DB.
+    """The ``steps``/``hrv``/``body``/``vo2max``/``resting_hr`` keywords of both briefing
+    emails, read from the DB.
 
     Each read is best-effort: those numbers decorate an email that must go out
-    regardless, so a failed read is logged and leaves its block out (#196-#198, #200).
+    regardless, so a failed read is logged and leaves its block out (#196-#198,
+    #200-#201).
     """
     return {
         "steps": await _or_none("steps", _steps_summary(day)),
         "hrv": await _or_none(f"{day}'s health", _todays_health(day)),
         "body": await _or_none("the body summary", _body_summary()),
         "vo2max": await _or_none("VO2max", _vo2max_summary(day)),
+        "resting_hr": await _or_none("resting HR", _resting_hr_summary(day)),
     }
 
 
@@ -609,29 +616,33 @@ async def _open_this_week(day: date) -> OpenThisWeek | None:
         return await get_open_this_week(session, USER_ID, day)
 
 
-async def _life_today(day: date, health_today: dict[str, Any] | None) -> LifeContext:
+async def _life_today(
+    day: date, health_today: dict[str, Any] | None, resting_hr: RestingHrSummary | None
+) -> LifeContext:
     """``day``'s Life context, as the briefing reads it: recovery data (``day``'s
-    snapshot against recent days) may only extend a ramp-back, never shorten it."""
+    snapshot and resting HR summary, the ones the email shows) may only extend a
+    ramp-back, never shorten it."""
     async with async_session() as session:
-        trends = await get_health_trends(session, USER_ID, days=3, today=day)
         return await life_context_for(
             session,
             USER_ID,
             day,
             day,
             today=day,
-            recovery=recovery_signals(health_today or {}, trends),
+            recovery=recovery_signals(health_today or {}, resting_hr),
         )
 
 
-async def _briefing_week_and_life(day: date, health_today: dict[str, Any] | None) -> dict[str, Any]:
+async def _briefing_week_and_life(
+    day: date, health_today: dict[str, Any] | None, resting_hr: RestingHrSummary | None
+) -> dict[str, Any]:
     """The daily briefing's ``open_this_week`` and ``life`` keywords (#233).
 
     Best-effort like the numbers: a failed read leaves its block out of the email.
     """
     return {
         "open_this_week": await _or_none("open this week", _open_this_week(day)),
-        "life": await _or_none(f"{day}'s life context", _life_today(day, health_today)),
+        "life": await _or_none(f"{day}'s life context", _life_today(day, health_today, resting_hr)),
     }
 
 

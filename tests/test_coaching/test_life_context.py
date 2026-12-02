@@ -19,6 +19,7 @@ from mycoach.coaching.life_context import (
     recovery_signals,
 )
 from mycoach.coaching.prompt_builder import _format_life_context
+from mycoach.coaching.resting_hr import RestingHrSummary
 from mycoach.models.life_context import LifeContextEpisode
 from mycoach.models.user import User
 from tests.conftest import test_session
@@ -119,24 +120,34 @@ class TestLifeContextFor:
         assert ctx.today == date(2026, 11, 8)
 
 
+def _rhr(today: int | None, avg_7d: int | None, elevated: bool) -> RestingHrSummary:
+    return RestingHrSummary(
+        avg_7d=avg_7d, prev_avg_7d=None, change=None, trend=None, today=today, elevated=elevated
+    )
+
+
 class TestRecoverySignals:
     def test_hrv_seven_day_average_below_the_band_is_below_baseline(self) -> None:
         today = {"hrv_7day_avg": 44.0, "hrv_baseline_low": 47, "hrv_baseline_high": 58}
 
-        assert recovery_signals(today, []) == RecoverySignals(
+        assert recovery_signals(today, None) == RecoverySignals(
             hrv_below_baseline=True, resting_hr_elevated=False
         )
 
-    def test_resting_hr_five_above_its_recent_level_is_elevated(self) -> None:
-        recent = [{"resting_hr": 50}, {"resting_hr": 52}, {"resting_hr": None}]
+    def test_resting_hr_is_judged_by_the_seven_day_summary(self) -> None:
+        """The 7-day avg ending yesterday decides (#201), not the snapshot's recent days."""
+        elevated = _rhr(today=59, avg_7d=54, elevated=True)
+        normal = _rhr(today=58, avg_7d=54, elevated=False)
 
-        assert recovery_signals({"resting_hr": 56}, recent).resting_hr_elevated
-        assert not recovery_signals({"resting_hr": 55}, recent).resting_hr_elevated
+        assert recovery_signals({"resting_hr": 59}, elevated).resting_hr_elevated
+        assert not recovery_signals({"resting_hr": 58}, normal).resting_hr_elevated
 
     def test_no_data_is_no_signal(self) -> None:
-        assert recovery_signals({}, []) == RecoverySignals(
+        assert recovery_signals({}, None) == RecoverySignals(
             hrv_below_baseline=False, resting_hr_elevated=False
         )
+        no_average = _rhr(today=70, avg_7d=None, elevated=False)
+        assert not recovery_signals({"resting_hr": 70}, no_average).resting_hr_elevated
 
 
 WEEK = date(2026, 11, 2)  # Monday

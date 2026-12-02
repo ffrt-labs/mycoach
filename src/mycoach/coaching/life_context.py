@@ -14,6 +14,7 @@ from typing import Any, Literal
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from mycoach.coaching.resting_hr import RestingHrSummary
 from mycoach.models.life_context import (
     EpisodeKind,
     Equipment,
@@ -110,28 +111,20 @@ class RecoverySignals:
         return self.hrv_below_baseline or self.resting_hr_elevated
 
 
-RESTING_HR_ELEVATED_BPM = 5
-"""Resting HR this far above its recent average counts as elevated (the briefing's HRV rule)."""
-
-
 def recovery_signals(
-    today: Mapping[str, Any], recent: Iterable[Mapping[str, Any]]
+    today: Mapping[str, Any], resting_hr: RestingHrSummary | None
 ) -> RecoverySignals:
-    """Read today's snapshot against the athlete's own baseline.
+    """Read today's snapshot and resting HR summary against the athlete's own baseline.
 
-    HRV: the 7-day average below Garmin's baseline band. Resting HR: at least
-    ``RESTING_HR_ELEVATED_BPM`` above the recent days' average. Missing data is no signal.
+    HRV: the 7-day average below Garmin's baseline band. Resting HR: the summary's
+    ``elevated``, today at least ``RESTING_HR_ELEVATED_BPM`` above the 7-day avg ending
+    yesterday (#201), the rule the briefing email and prompt show. Missing data is no
+    signal.
     """
     hrv, low = today.get("hrv_7day_avg"), today.get("hrv_baseline_low")
-    rhr = today.get("resting_hr")
-    recent_rhr = [r["resting_hr"] for r in recent if r.get("resting_hr") is not None]
     return RecoverySignals(
         hrv_below_baseline=hrv is not None and low is not None and hrv < low,
-        resting_hr_elevated=(
-            rhr is not None
-            and bool(recent_rhr)
-            and rhr >= sum(recent_rhr) / len(recent_rhr) + RESTING_HR_ELEVATED_BPM
-        ),
+        resting_hr_elevated=resting_hr is not None and resting_hr.elevated,
     )
 
 

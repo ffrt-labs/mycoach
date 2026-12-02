@@ -4,11 +4,12 @@ Briefing, weekly plan (gym and cardio), post-workout and recap each get a
 ``## Life Context`` section. Nothing regenerates the plan mid-week.
 """
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from unittest.mock import MagicMock
 
 from mycoach.coaching.engine import CoachingEngine
 from mycoach.models.activity import Activity
+from mycoach.models.health import DailyHealthSnapshot
 from mycoach.models.life_context import LifeContextEpisode
 from tests.conftest import test_session
 from tests.test_coaching.test_engine import _add_recovery_snapshot, _create_user
@@ -186,3 +187,31 @@ async def test_the_recap_reads_the_weeks_episodes() -> None:
         "## Life Context\n- Illness, sick (below the neck): Monday 2024-06-10 to "
         "Wednesday 2024-06-12 (3 days). Note: fever"
     ) in llm.call.call_args.kwargs["user_message"]
+
+
+async def test_ramp_back_extension_reads_resting_hr_against_the_seven_day_average() -> None:
+    """#201: today 58 bpm is 5 above the 7-day avg ending yesterday (53), so the last
+    ramp-back day may be extended, though it equals the last 3 days' mean (58)."""
+    async with test_session() as session:
+        user_id = await _create_user(session)
+        for back in range(1, 15):
+            day = THURSDAY - timedelta(days=back)
+            rhr = 58 if back <= 3 else 50
+            session.add(DailyHealthSnapshot(user_id=user_id, snapshot_date=day, resting_hr=rhr))
+        session.add(
+            DailyHealthSnapshot(
+                user_id=user_id, snapshot_date=THURSDAY, resting_hr=58, sleep_score=82,
+                sleep_duration_minutes=450,
+            )
+        )  # fmt: skip
+        mild = _sick(user_id, date(2024, 6, 9), date(2024, 6, 10))  # ramp-back: 3 days
+        mild.severity = "mild"
+        session.add(mild)
+        await session.commit()
+
+        llm = _briefing_llm()
+        await CoachingEngine(llm_client=llm).generate_daily_briefing(session, user_id, THURSDAY)
+
+    user_message = llm.call.call_args.kwargs["user_message"]
+    assert "ramp-back day 3/3" in user_message
+    assert "Resting HR is still elevated on the last ramp-back day" in user_message

@@ -356,6 +356,81 @@ async def test_a_failure_reading_vo2max_does_not_stop_the_email() -> None:
     assert sent.call_args.kwargs["vo2max"] is None
 
 
+# --- The code-rendered Resting HR line (#201) -----------------------------------------
+
+
+async def _seed_resting_hr(today: date, last_week: int, today_rhr: int) -> None:
+    """14 days before ``today``: 50 bpm the week before last, ``last_week`` since."""
+    async with db_session() as session:
+        session.add(User(id=USER_ID, email="a@example.com", name="A"))
+        for back in range(1, 15):
+            session.add(
+                DailyHealthSnapshot(
+                    user_id=USER_ID,
+                    snapshot_date=today - timedelta(days=back),
+                    resting_hr=last_week if back <= 7 else 50,
+                )
+            )
+        session.add(DailyHealthSnapshot(user_id=USER_ID, snapshot_date=today, resting_hr=today_rhr))
+        await session.commit()
+
+
+async def test_no_briefing_email_carries_the_resting_hr_summary() -> None:
+    await _seed_resting_hr(date(2026, 11, 14), last_week=52, today_rhr=58)
+    sent = MagicMock(return_value=True)
+
+    with (
+        patch("mycoach.scheduler.jobs.async_session", db_session),
+        patch("mycoach.scheduler.jobs._get_user_email_pref", AsyncMock(return_value=True)),
+        patch("mycoach.scheduler.jobs.send_briefing_unavailable", sent),
+    ):
+        await _briefing_alert(_window(date(2026, 11, 14)))
+
+    summary = sent.call_args.kwargs["resting_hr"]
+    assert (summary.avg_7d, summary.change, summary.today, summary.elevated) == (52, 2, 58, True)
+
+
+async def test_daily_briefing_life_context_reads_the_same_resting_hr_summary(
+    mock_insight: MagicMock,
+) -> None:
+    """One baseline (#201): the email's line and the ramp-back signal share the summary."""
+    await _seed_resting_hr(date(2026, 11, 14), last_week=52, today_rhr=58)
+    mock_engine = MagicMock()
+    mock_engine.generate_daily_briefing = AsyncMock(return_value=mock_insight)
+    load_life = AsyncMock(return_value=MagicMock(name="life context"))
+
+    with (
+        patch(
+            "mycoach.scheduler.jobs._garmin_sync",
+            AsyncMock(return_value=MagicMock(errors=[])),
+        ),
+        patch("mycoach.scheduler.jobs.CoachingEngine", return_value=mock_engine),
+        patch("mycoach.scheduler.jobs.async_session", db_session),
+        patch("mycoach.scheduler.jobs._get_user_email_pref", AsyncMock(return_value=True)),
+        patch("mycoach.scheduler.jobs.life_context_for", load_life),
+        patch("mycoach.scheduler.jobs.send_daily_briefing") as mock_send,
+    ):
+        await _daily_briefing(date(2026, 11, 14))
+
+    assert mock_send.call_args.kwargs["resting_hr"].elevated
+    assert load_life.call_args.kwargs["recovery"].resting_hr_elevated
+
+
+async def test_a_failure_reading_resting_hr_does_not_stop_the_email() -> None:
+    sent = MagicMock(return_value=True)
+
+    with (
+        patch(
+            "mycoach.scheduler.jobs.load_resting_hr_summary", AsyncMock(side_effect=OSError("db"))
+        ),
+        patch("mycoach.scheduler.jobs._get_user_email_pref", AsyncMock(return_value=True)),
+        patch("mycoach.scheduler.jobs.send_briefing_unavailable", sent),
+    ):
+        await _briefing_alert(_window(date(2026, 11, 14)))
+
+    assert sent.call_args.kwargs["resting_hr"] is None
+
+
 # --- The code-rendered Body block (#198) ----------------------------------------------
 
 
@@ -426,8 +501,9 @@ async def test_daily_briefing_email_carries_open_this_week_and_life_context(
         patch("mycoach.scheduler.jobs._get_user_email_pref", AsyncMock(return_value=True)),
         patch("mycoach.scheduler.jobs.get_open_this_week", AsyncMock(return_value=open_week)),
         patch("mycoach.scheduler.jobs._todays_health", AsyncMock(return_value={})),
-        patch("mycoach.scheduler.jobs.get_health_trends", AsyncMock(return_value=[])),
         # recovery_signals reads the briefed day's snapshot (shared with the HRV line)
+        # and resting HR summary (shared with the Resting HR line)
+        patch("mycoach.scheduler.jobs.load_resting_hr_summary", AsyncMock(return_value=None)),
         patch("mycoach.scheduler.jobs.life_context_for", load_life),
         patch("mycoach.scheduler.jobs.send_daily_briefing") as mock_send,
     ):

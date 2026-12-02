@@ -1,9 +1,10 @@
 {#- Last night (#241): tiles, the sleep-stage bar and the HRV line, all from the day's
-    health snapshot (``email.briefing_views.last_night_view``), then the coach's sleep
-    note. Expects ``ui`` (the layout macros) imported by the caller. -#}
+    health snapshot (``email.briefing_views.last_night_view``), the Resting HR line
+    (#201), then the coach's sleep note. Expects ``ui`` (the layout macros) imported by the caller. -#}
 {% from "components/_stat_grid.html" import stat_grid %}
-{% macro last_night(ui, layout, view, hrv_line, sleep_note) -%}
-{% if view or hrv_line or sleep_note %}
+{% from "components/_resting_hr_line.html" import resting_hr_line %}
+{% macro last_night(ui, layout, view, hrv_line, sleep_note, rhr_line=none) -%}
+{% if view or hrv_line or rhr_line or sleep_note %}
 {% call ui.section(layout, "Last night") %}
     {% if view and view.grid %}{{ stat_grid(view.grid) }}{% endif %}
     {% if view and view.stages %}
@@ -19,6 +20,7 @@
     </div>
     {% endif %}
     {% if hrv_line %}<div class="p" style="margin-top:16px;">{{ hrv_line }}</div>{% endif %}
+    {{ resting_hr_line(rhr_line, margin_top=8 if hrv_line else 16) }}
     {% if sleep_note %}<div class="p" style="margin-top:16px;">{{ sleep_note }}</div>{% endif %}
 {% endcall %}
 {% endif %}

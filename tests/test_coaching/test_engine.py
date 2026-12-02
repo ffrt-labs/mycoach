@@ -2,7 +2,7 @@
 
 import json
 import threading
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -211,6 +211,51 @@ class TestGenerateDailyBriefing:
                 "Last 4 weeks avg: 46.5; previous 4 weeks avg: 44.0\n"
                 "Change: +2.5 (up)\n"
             ) in user_message
+
+    async def test_prompt_health_data_carries_the_resting_hr_seven_day_line(self) -> None:
+        """#201: the 7 days ending yesterday against the 7 before, and today."""
+        async with test_session() as session:
+            user_id = await _create_user(session)
+            today = date(2024, 6, 10)
+            await _add_recovery_snapshot(session, user_id, today)  # resting HR 55
+            for back in range(1, 15):
+                session.add(
+                    DailyHealthSnapshot(
+                        user_id=user_id,
+                        snapshot_date=today - timedelta(days=back),
+                        resting_hr=52 if back <= 7 else 50,
+                    )
+                )
+            await session.commit()
+
+            mock_llm = _mock_llm_client()
+            await CoachingEngine(llm_client=mock_llm).generate_daily_briefing(
+                session, user_id, today
+            )
+
+            user_message = mock_llm.call.call_args.kwargs["user_message"]
+            assert (
+                "- Resting HR 7-day avg (ending yesterday): 52 bpm; previous 7 days: 50 bpm;"
+                " change +2 bpm (up); today 55 bpm, not elevated"
+            ) in user_message
+
+    async def test_a_failure_reading_resting_hr_still_generates_the_briefing(self) -> None:
+        async with test_session() as session:
+            user_id = await _create_user(session)
+            today = date(2024, 6, 10)
+            await _add_recovery_snapshot(session, user_id, today)
+
+            mock_llm = _mock_llm_client()
+            with patch(
+                "mycoach.coaching.engine.load_resting_hr_summary",
+                AsyncMock(side_effect=OSError("db")),
+            ):
+                insight = await CoachingEngine(llm_client=mock_llm).generate_daily_briefing(
+                    session, user_id, today
+                )
+
+            assert insight.insight_date == today
+            assert "Resting HR 7-day avg" not in mock_llm.call.call_args.kwargs["user_message"]
 
     async def test_a_failure_reading_vo2max_still_generates_the_briefing(self) -> None:
         async with test_session() as session:

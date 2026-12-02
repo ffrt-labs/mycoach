@@ -32,6 +32,7 @@ from mycoach.coaching.resting_hr import RestingHrSummary
 from mycoach.coaching.sleep_regularity import SleepRegularitySummary
 from mycoach.coaching.steps import StepsSummary
 from mycoach.coaching.vo2max import Vo2maxSummary
+from mycoach.coaching.zone2 import Zone2Summary
 from mycoach.config import Settings, get_settings
 from mycoach.email.briefing_views import (
     RECOMMENDED_CHIP,
@@ -323,6 +324,7 @@ def send_daily_briefing(
     vo2max: Vo2maxSummary | None = None,
     resting_hr: RestingHrSummary | None = None,
     sleep_regularity: SleepRegularitySummary | None = None,
+    zone2: Zone2Summary | None = None,
     open_this_week: OpenThisWeek | None = None,
     life: LifeContext | None = None,
     insight_id: int | None = None,
@@ -344,6 +346,8 @@ def send_daily_briefing(
     or no 7-day avg, leaves it out.
     ``sleep_regularity`` is the code-rendered Wake time tile in Last night (#202); None,
     or too few nights, leaves it out.
+    ``zone2`` is the code-rendered Zone 2 this week block (#203); None, or no zone data in
+    either week, leaves it out.
     ``open_this_week`` is the week's work still owed (#233); None leaves it out. The
     options link to its sessions by id.
     ``life`` is today's Life context: its banner tops the email (#233). None, or an
@@ -366,6 +370,7 @@ def send_daily_briefing(
             "last_night_view": last_night_view(hrv, sleep_regularity),
             "tonight_tips": tonight_view(notes.tonight) if notes else [],
             "steps": steps,
+            "zone2": zone2,
             "dashboard_url": dashboard_url(settings),
             "hrv_line": _format_hrv_line(hrv),
             "rhr_line": _resting_hr_line(resting_hr),

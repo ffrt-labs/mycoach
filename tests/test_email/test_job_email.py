@@ -484,6 +484,62 @@ async def test_a_failure_reading_sleep_regularity_does_not_stop_the_email(
     assert mock_send.call_args.kwargs["sleep_regularity"] is None
 
 
+# --- The code-rendered Zone 2 this week block (#203) ----------------------------------
+
+
+async def test_daily_briefing_email_carries_the_zone2_summary(
+    mock_insight: MagicMock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("MYCOACH_ZONE2_WEEKLY_TARGET_MINUTES", "150")
+    mock_engine = MagicMock()
+    mock_engine.generate_daily_briefing = AsyncMock(return_value=mock_insight)
+    summary = MagicMock(name="zone2")
+    load = AsyncMock(return_value=summary)
+
+    with (
+        patch(
+            "mycoach.scheduler.jobs._garmin_sync",
+            AsyncMock(return_value=MagicMock(errors=[])),
+        ),
+        patch("mycoach.scheduler.jobs.CoachingEngine", return_value=mock_engine),
+        patch("mycoach.scheduler.jobs.async_session", db_session),
+        patch("mycoach.scheduler.jobs._get_user_email_pref", AsyncMock(return_value=True)),
+        patch("mycoach.scheduler.jobs.load_zone2_summary", load),
+        patch("mycoach.scheduler.jobs.send_daily_briefing") as mock_send,
+    ):
+        await _daily_briefing(date(2026, 11, 14))
+
+    assert mock_send.call_args.kwargs["zone2"] is summary
+    assert load.call_args.args[1:] == (USER_ID, date(2026, 11, 14))
+    assert load.call_args.kwargs == {"target": 150}
+
+
+async def test_a_failure_reading_zone2_does_not_stop_the_email(
+    mock_insight: MagicMock,
+) -> None:
+    mock_engine = MagicMock()
+    mock_engine.generate_daily_briefing = AsyncMock(return_value=mock_insight)
+
+    with (
+        patch(
+            "mycoach.scheduler.jobs._garmin_sync",
+            AsyncMock(return_value=MagicMock(errors=[])),
+        ),
+        patch("mycoach.scheduler.jobs.CoachingEngine", return_value=mock_engine),
+        patch("mycoach.scheduler.jobs.async_session", db_session),
+        patch("mycoach.scheduler.jobs._get_user_email_pref", AsyncMock(return_value=True)),
+        patch(
+            "mycoach.scheduler.jobs.load_zone2_summary",
+            AsyncMock(side_effect=OSError("db")),
+        ),
+        patch("mycoach.scheduler.jobs.send_daily_briefing") as mock_send,
+    ):
+        await _daily_briefing(date(2026, 11, 14))
+
+    mock_send.assert_called_once()
+    assert mock_send.call_args.kwargs["zone2"] is None
+
+
 # --- The code-rendered Body block (#198) ----------------------------------------------
 
 

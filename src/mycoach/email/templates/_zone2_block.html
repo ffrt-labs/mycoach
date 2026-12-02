@@ -1,0 +1,33 @@
+{#- Zone 2 this week: Mon-Sun to date against the weekly target, last week's total and the
+    week's other bands, rendered from the DB, never by the LLM (#203). The bar is table
+    cells (Gmail strips SVG); each light colour is typed inline with a class dark mode
+    recolours (#266). -#}
+{%- import "components/_layout.html" as ui -%}
+{%- if zone2 and zone2.has_data %}
+<!-- Zone 2 -->
+{% call ui.section(layout|default(none), "Zone 2 this week") %}
+    <div class="p"><span class="strong">{{ zone2.this_week_minutes }} / {{ zone2.target }} min</span> in Zone 2 · day {{ zone2.days_elapsed }} of 7{% if zone2.this_week_minutes >= zone2.target %} · Target met{% endif %}</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:12px;border-collapse:separate;table-layout:fixed;">
+      <tr>
+        {%- if zone2.fill_pct > 0 %}
+        <td class="zone-z2" style="width:{{ zone2.fill_pct }}%;height:12px;background:{{ zone_styles.z2.light.bg }};font-size:0;line-height:0;border-radius:{{ '6px' if zone2.fill_pct == 100 else '6px 0 0 6px' }};">&nbsp;</td>
+        {%- endif %}
+        {%- if zone2.fill_pct < 100 %}
+        <td class="bar-track" style="width:{{ 100 - zone2.fill_pct }}%;height:12px;background:{{ bar_styles.track.light }};font-size:0;line-height:0;border-radius:{{ '6px' if zone2.fill_pct == 0 else '0 6px 6px 0' }};">&nbsp;</td>
+        {%- endif %}
+      </tr>
+    </table>
+    <div style="margin-top:14px;line-height:2;">
+      <span class="chip c-neutral st-chip">Last week: {{ zone2.last_week_minutes }} min</span>
+      {%- for band, minutes in zone2.bands.items() if band != "Z2" %}
+      <span class="chip c-neutral st-chip">{{ band }} {{ minutes }} min</span>
+      {%- endfor %}
+    </div>
+    {%- if zone2.without_zone_data %}
+    <div class="p muted" style="margin-top:8px;">{{ zone2.without_zone_data }} {{ "activity" if zone2.without_zone_data == 1 else "activities" }} had no HR zone data. Zones are Garmin's.</div>
+    {%- else %}
+    <div class="p muted" style="margin-top:8px;">Zones are Garmin's.</div>
+    {%- endif %}
+{% endcall %}
+<!-- /Zone 2 -->
+{%- endif %}

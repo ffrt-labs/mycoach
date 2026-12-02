@@ -7,8 +7,9 @@ One intended change since: the post-workout output schema has single braces
 And the system message now ends with the coaching principles (#219).
 An operation on the structured-output contract (prompt v5, #238) compiles
 from ``prompts/v5`` and its system message is ``system_v5.txt``; so does the
-daily briefing's ``prompts/v6``, which adds ``vo2max_summary`` (#200), and
-``prompts/v7``, which adds ``sleep_regularity_summary`` (#202).
+daily briefing's ``prompts/v6``, which adds ``vo2max_summary`` (#200),
+``prompts/v7``, which adds ``sleep_regularity_summary`` (#202), and ``prompts/v8``,
+which adds ``zone2_summary`` (#203).
 """
 
 import json
@@ -78,7 +79,7 @@ def test_published_v3_keeps_its_variable_set(operation: Operation) -> None:
 
 def test_each_operation_is_bundled_on_its_version() -> None:
     assert {op: bundled_version(op) for op in Operation} == {
-        Operation.DAILY_BRIEFING: "v7",
+        Operation.DAILY_BRIEFING: "v8",
         Operation.GYM_ADJUSTMENT: "v4",
         Operation.CARDIO_PLAN: "v5",
         Operation.POST_WORKOUT: "v5",
@@ -216,3 +217,15 @@ def test_v7_briefing_adds_only_the_sleep_regularity_summary_to_v6() -> None:
 
 def test_v7_keeps_the_v5_system_prompt() -> None:
     assert get_system_prompt("v7") == get_system_prompt("v5")
+
+
+def test_v8_briefing_adds_only_the_zone2_summary_to_v7() -> None:
+    """ADR 0003: a new variable is a new bundled version; v7 stays as seeded (#203)."""
+    v7 = _placeholders(operation_template(Operation.DAILY_BRIEFING, "v7"))
+    v8 = _placeholders(operation_template(Operation.DAILY_BRIEFING, "v8"))
+    assert v8 - v7 == {"zone2_summary"}
+    assert v7 <= v8
+
+
+def test_v8_keeps_the_v5_system_prompt() -> None:
+    assert get_system_prompt("v8") == get_system_prompt("v5")

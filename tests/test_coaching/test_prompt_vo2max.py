@@ -81,4 +81,4 @@ def test_the_compiled_briefing_carries_the_summary_and_the_rules() -> None:
     assert "VO2max rules" in user
     assert "never a single reading" in user
     assert "population norms" in user
-    assert "the steps, body and VO2max blocks" in user
+    assert "the steps, Zone 2, body and VO2max blocks" in user

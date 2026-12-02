@@ -58,6 +58,7 @@ from mycoach.coaching.sleep_regularity import (
 )
 from mycoach.coaching.steps import StepsSummary, load_steps_summary
 from mycoach.coaching.vo2max import Vo2maxSummary, load_vo2max_summary
+from mycoach.coaching.zone2 import Zone2Summary, load_zone2_summary
 from mycoach.config import get_settings
 from mycoach.database import async_session
 from mycoach.email.plan_views import plan_coach_notes
@@ -556,6 +557,8 @@ async def _daily_briefing(today: date | None = None) -> None:
             views = await _briefing_week_and_life(today, numbers["hrv"], numbers["resting_hr"])
             # The Wake time tile sits in Last night, which only the briefing has (#202).
             regularity = await _or_none("sleep regularity", _sleep_regularity_summary(today))
+            # Zone 2 this week is the briefing's alone, not the unavailable email's (#203).
+            zone2 = await _or_none("Zone 2 minutes", _zone2_summary(today))
             _deliver(
                 partial(
                     send_daily_briefing,
@@ -563,6 +566,7 @@ async def _daily_briefing(today: date | None = None) -> None:
                     **numbers,
                     **views,
                     sleep_regularity=regularity,
+                    zone2=zone2,
                     insight_id=insight.id,
                 ),
                 "daily briefing",
@@ -601,6 +605,13 @@ async def _resting_hr_summary(day: date) -> RestingHrSummary:
 async def _sleep_regularity_summary(day: date) -> SleepRegularitySummary:
     async with async_session() as session:
         return await load_sleep_regularity_summary(session, USER_ID, day)
+
+
+async def _zone2_summary(day: date) -> Zone2Summary:
+    async with async_session() as session:
+        return await load_zone2_summary(
+            session, USER_ID, day, target=get_settings().zone2_weekly_target_minutes
+        )
 
 
 async def _or_none(what: str, read: Awaitable[T]) -> T | None:

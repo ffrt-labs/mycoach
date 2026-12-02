@@ -31,6 +31,9 @@ class Settings(BaseSettings):
     # Coaching targets. A 7-day steps average at or above this means "maintain"
     # (docs/research/health-metrics.md section 2, #196).
     steps_daily_target: int = 10_000
+    # Zone 2 minutes a Mon-Sun week aims for, from the activities' HR zones: the lower
+    # bound of the principles' 180-200 (docs/research/health-metrics.md section 6, #203).
+    zone2_weekly_target_minutes: int = 180
 
     # The logger PWA's own origin once split out (e.g. https://logger.example.com).
     # Empty means it's still same-origin under /logger: no CORS is opened and

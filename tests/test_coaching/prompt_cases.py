@@ -6,6 +6,7 @@ builders produced for these inputs, so the compile step can be checked
 byte-for-byte against them.
 """
 
+import json
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -15,6 +16,7 @@ from mycoach.coaching.life_context import Episode, LifeContext, RampBack, Recove
 from mycoach.coaching.sleep_regularity import summarize_sleep_regularity
 from mycoach.coaching.steps import summarize_steps
 from mycoach.coaching.vo2max import summarize_vo2max
+from mycoach.coaching.zone2 import summarize_zone2
 
 # The week of 2026-11-02 whose v2 recap said "2/5 planned sessions done... 40%
 # on paper... Mon squat moved to Wed... Fix: fewer, firmer slots" (#214, #216,
@@ -177,6 +179,31 @@ _SLEEP_REGULARITY = summarize_sleep_regularity(
         ],
     )
 )
+
+
+def _zoned(start: str, sport: str, zones: dict[int, int] | None) -> dict[str, Any]:
+    """An activity with Garmin's ``hr_zones`` JSON (minutes per zone), or none at all."""
+    hr_zones = (
+        json.dumps([{"zoneNumber": z, "secsInZone": m * 60} for z, m in zones.items()])
+        if zones
+        else None
+    )
+    return {"sport": sport, "start_time": start, "hr_zones": hr_zones}
+
+
+# Monday 2024-06-10: an early easy run so far this week; last week fell short of the
+# 180 min target, and one gym session had no HR zone data (#203).
+_ZONE2 = summarize_zone2(
+    this_week=[_zoned("2024-06-10 06:10:00", "running", {1: 4, 2: 28, 3: 2})],
+    last_week=[
+        _zoned("2024-06-04 07:00:00", "cycling", {1: 10, 2: 55, 3: 8}),
+        _zoned("2024-06-05 18:00:00", "gym", None),
+        _zoned("2024-06-07 07:00:00", "running", {2: 40, 3: 6, 4: 5, 5: 2}),
+        _zoned("2024-06-09 09:30:00", "swimming", {1: 6, 2: 25}),
+    ],
+    today=date(2024, 6, 10),
+    target=180,
+)
 # 8 weeks of VO2max ending yesterday (2024-06-09): Garmin updates it after qualifying
 # runs only, so most days read nothing; one week has no reading at all (#200).
 _VO2MAX = summarize_vo2max(
@@ -285,6 +312,7 @@ CASES: dict[str, tuple[str, dict[str, Any]]] = {
             "body": _BODY,
             "vo2max": _VO2MAX,
             "sleep_regularity": _SLEEP_REGULARITY,
+            "zone2": _ZONE2,
             "open_this_week": {
                 "sessions": [
                     _open(0, "overdue", "gym", "Squat Day", 60),

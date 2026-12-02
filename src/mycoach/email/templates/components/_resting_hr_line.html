@@ -1,0 +1,7 @@
+{#- Resting HR line (#201): segments from ``email.sender._resting_hr_line``, each in its
+    own tone, rendered by code from the DB, never by the LLM. -#}
+{% macro resting_hr_line(line, margin_top=16) -%}
+{% if line %}<div class="p rhr-line" style="margin-top:{{ margin_top }}px;">
+  {%- for part in line %}{% if not loop.first %} · {% endif %}{% if part.tone %}<span class="tone-{{ part.tone }}">{{ part.text }}</span>{% else %}{{ part.text }}{% endif %}{% endfor -%}
+</div>{% endif %}
+{%- endmacro %}

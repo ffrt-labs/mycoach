@@ -28,6 +28,7 @@ from mycoach.coaching.email_schemas import (
 )
 from mycoach.coaching.hrv import format_ms, hrv_band_text, hrv_status_word
 from mycoach.coaching.life_context import Episode, LifeContext
+from mycoach.coaching.resting_hr import RestingHrSummary
 from mycoach.coaching.steps import StepsSummary
 from mycoach.coaching.vo2max import Vo2maxSummary
 from mycoach.config import Settings, get_settings
@@ -224,6 +225,38 @@ def _format_hrv_line(snapshot: dict | None) -> str | None:  # type: ignore[type-
     return " · ".join(parts)
 
 
+_RHR_TREND_TONE = {"up": "watch", "down": "good", "neutral": None}
+"""Lower resting HR is better: the opposite of steps."""
+
+
+def _resting_hr_line(summary: RestingHrSummary | None) -> list[dict[str, str | None]] | None:
+    """The Resting HR line (#201) as ``{"text", "tone"}`` segments joined by " · ", or
+    None without a 7-day avg.
+
+    ``Resting HR 54 bpm 7-day avg · +2 vs previous 7 days · today 58 bpm``; an
+    elevated today reads ``today 60 bpm, +6 above avg`` in the alert tone.
+    """
+    if summary is None or summary.avg_7d is None:
+        return None
+    parts: list[dict[str, str | None]] = [
+        {"text": f"Resting HR {summary.avg_7d} bpm 7-day avg", "tone": None}
+    ]
+    if summary.change is not None and summary.trend is not None:
+        parts.append(
+            {
+                "text": f"{_signed(summary.change, 0)} vs previous 7 days",
+                "tone": _RHR_TREND_TONE[summary.trend],
+            }
+        )
+    if summary.today is not None:
+        if summary.elevated:
+            above = _signed(summary.today - summary.avg_7d, 0)
+            parts.append({"text": f"today {summary.today} bpm, {above} above avg", "tone": "alert"})
+        else:
+            parts.append({"text": f"today {summary.today} bpm", "tone": None})
+    return parts
+
+
 def _signed(value: float, places: int) -> str:
     """``+0.20`` / ``−0.70`` with a real minus sign."""
     return f"{value:+.{places}f}".replace("-", "−")
@@ -287,6 +320,7 @@ def send_daily_briefing(
     hrv: dict | None = None,  # type: ignore[type-arg]
     body: BodySummary | None = None,
     vo2max: Vo2maxSummary | None = None,
+    resting_hr: RestingHrSummary | None = None,
     open_this_week: OpenThisWeek | None = None,
     life: LifeContext | None = None,
     insight_id: int | None = None,
@@ -304,6 +338,8 @@ def send_daily_briefing(
     ``body`` is the code-rendered Body block (#198); None leaves it out.
     ``vo2max`` is the code-rendered 8-week VO2max block (#200); None, or no readings,
     leaves it out.
+    ``resting_hr`` is the code-rendered Resting HR line under the HRV line (#201); None,
+    or no 7-day avg, leaves it out.
     ``open_this_week`` is the week's work still owed (#233); None leaves it out. The
     options link to its sessions by id.
     ``life`` is today's Life context: its banner tops the email (#233). None, or an
@@ -328,6 +364,7 @@ def send_daily_briefing(
             "steps": steps,
             "dashboard_url": dashboard_url(settings),
             "hrv_line": _format_hrv_line(hrv),
+            "rhr_line": _resting_hr_line(resting_hr),
             "body": _body_view(body, settings),
             "vo2max": vo2max,
             "open_week": open_week_view(open_this_week, pick=options.pick if options else None),
@@ -441,6 +478,7 @@ def send_briefing_unavailable(
     hrv: dict | None = None,  # type: ignore[type-arg]
     body: BodySummary | None = None,
     vo2max: Vo2maxSummary | None = None,
+    resting_hr: RestingHrSummary | None = None,
 ) -> bool:
     """Tell the user why there is no briefing this morning.
 
@@ -448,8 +486,8 @@ def send_briefing_unavailable(
     numbers from the DB still reach the reader when the LLM could not run (#196).
     ``hrv`` is today's health snapshot, if any: its code-rendered HRV line still
     reaches the athlete when the LLM could not write a briefing (#197).
-    ``body`` is the Body block (#198), and ``vo2max`` the VO2max block (#200), carried
-    for the same reason.
+    ``body`` is the Body block (#198), ``vo2max`` the VO2max block (#200) and
+    ``resting_hr`` the Resting HR line (#201), carried for the same reason.
 
     The wording turns entirely on ``is_broken``, because the two causes need
     opposite things from the reader. Absent data is theirs to fix — the watch
@@ -518,6 +556,7 @@ def send_briefing_unavailable(
             "steps": steps,
             "dashboard_url": dashboard_url(settings),
             "hrv_line": _format_hrv_line(hrv),
+            "rhr_line": _resting_hr_line(resting_hr),
             "body": _body_view(body, settings),
             "vo2max": vo2max,
         },

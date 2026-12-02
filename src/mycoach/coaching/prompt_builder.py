@@ -26,6 +26,11 @@ from mycoach.coaching.life_context import (
     excused_summary,
     is_jet_lag,
 )
+from mycoach.coaching.resting_hr import (
+    MIN_READINGS,
+    NEUTRAL_BAND_BPM,
+    RESTING_HR_ELEVATED_BPM,
+)
 from mycoach.coaching.strict_schema import strict_json_schema
 from mycoach.coaching.vo2max import STEADY_BAND
 from mycoach.localtime import WEEKDAY_NAMES
@@ -36,6 +41,7 @@ if TYPE_CHECKING:
     from pydantic import BaseModel
 
     from mycoach.coaching.context import OpenThisWeek
+    from mycoach.coaching.resting_hr import RestingHrSummary
     from mycoach.coaching.steps import StepsSummary
     from mycoach.coaching.vo2max import Vo2maxSummary
 
@@ -279,6 +285,30 @@ def _format_health(snapshot: dict[str, Any]) -> str:
                 val = _format_load_focus(val)
             lines.append(f"- {label}: {val}")
     return "\n".join(lines) if lines else "No health data available for today."
+
+
+def _format_resting_hr(rhr: "RestingHrSummary") -> str:
+    """The resting HR numbers the email shows, as one ``health_data`` line (#201)."""
+
+    def bpm(value: int | None, missing: str) -> str:
+        return missing if value is None else f"{value} bpm"
+
+    if rhr.change is None or rhr.trend is None:
+        trend = "no trend"
+    else:
+        label = (
+            f"neutral: within +/-{NEUTRAL_BAND_BPM} bpm, noise"
+            if rhr.trend == "neutral"
+            else rhr.trend
+        )
+        trend = f"change {rhr.change:+d} bpm ({label})"
+    return (
+        "- Resting HR 7-day avg (ending yesterday): "
+        f"{bpm(rhr.avg_7d, f'not enough readings (needs {MIN_READINGS}+ days)')};"
+        f" previous 7 days: {bpm(rhr.prev_avg_7d, 'not enough readings')}; {trend};"
+        f" today {bpm(rhr.today, 'no reading')}, {'elevated' if rhr.elevated else 'not elevated'}"
+        f" (elevated = today at least {RESTING_HR_ELEVATED_BPM} bpm above the 7-day avg)"
+    )
 
 
 def _format_health_trends(snapshots: list[dict[str, Any]]) -> str:
@@ -642,14 +672,22 @@ def daily_briefing_variables(
     open_this_week: "OpenThisWeek | None" = None,
     life_context: LifeContext | None = None,
     vo2max: "Vo2maxSummary | None" = None,
+    resting_hr: "RestingHrSummary | None" = None,
 ) -> PromptVariables:
-    """Format the Coaching context of a daily briefing LLM call."""
+    """Format the Coaching context of a daily briefing LLM call.
+
+    ``resting_hr`` adds one line to ``health_data`` (#201), not a variable of its own,
+    so the bundled template set is unchanged (ADR 0003). None leaves it out.
+    """
     if isinstance(planned_workout, list):
         formatted_workout = _format_planned_sessions(planned_workout)
     else:
         formatted_workout = planned_workout or "No planned workout for today."
+    health_data = _format_health(health_today)
+    if resting_hr is not None:
+        health_data += "\n" + _format_resting_hr(resting_hr)
     return {
-        "health_data": _format_health(health_today),
+        "health_data": health_data,
         "health_trends": _format_health_trends(health_trends),
         "recent_activities": _format_activities(recent_activities),
         "planned_workout": formatted_workout,

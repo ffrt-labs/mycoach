@@ -117,7 +117,7 @@ def recovery_signals(
     """Read today's snapshot and resting HR summary against the athlete's own baseline.
 
     HRV: the 7-day average below Garmin's baseline band. Resting HR: the summary's
-    ``elevated``, today at least ``RESTING_HR_ELEVATED_BPM`` above the 7-day avg ending
+    ``elevated``, today at least ``resting_hr.RESTING_HR_ELEVATED_BPM`` above the 7-day avg ending
     yesterday (#201), the rule the briefing email and prompt show. Missing data is no
     signal.
     """

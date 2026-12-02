@@ -431,6 +431,59 @@ async def test_a_failure_reading_resting_hr_does_not_stop_the_email() -> None:
     assert sent.call_args.kwargs["resting_hr"] is None
 
 
+# --- The code-rendered Wake time tile (#202) ------------------------------------------
+
+
+async def test_daily_briefing_email_carries_the_sleep_regularity_summary(
+    mock_insight: MagicMock,
+) -> None:
+    mock_engine = MagicMock()
+    mock_engine.generate_daily_briefing = AsyncMock(return_value=mock_insight)
+    summary = MagicMock(name="sleep regularity")
+    load = AsyncMock(return_value=summary)
+
+    with (
+        patch(
+            "mycoach.scheduler.jobs._garmin_sync",
+            AsyncMock(return_value=MagicMock(errors=[])),
+        ),
+        patch("mycoach.scheduler.jobs.CoachingEngine", return_value=mock_engine),
+        patch("mycoach.scheduler.jobs.async_session", db_session),
+        patch("mycoach.scheduler.jobs._get_user_email_pref", AsyncMock(return_value=True)),
+        patch("mycoach.scheduler.jobs.load_sleep_regularity_summary", load),
+        patch("mycoach.scheduler.jobs.send_daily_briefing") as mock_send,
+    ):
+        await _daily_briefing(date(2026, 11, 14))
+
+    assert mock_send.call_args.kwargs["sleep_regularity"] is summary
+    assert load.call_args.args[1:] == (USER_ID, date(2026, 11, 14))
+
+
+async def test_a_failure_reading_sleep_regularity_does_not_stop_the_email(
+    mock_insight: MagicMock,
+) -> None:
+    mock_engine = MagicMock()
+    mock_engine.generate_daily_briefing = AsyncMock(return_value=mock_insight)
+
+    with (
+        patch(
+            "mycoach.scheduler.jobs._garmin_sync",
+            AsyncMock(return_value=MagicMock(errors=[])),
+        ),
+        patch("mycoach.scheduler.jobs.CoachingEngine", return_value=mock_engine),
+        patch("mycoach.scheduler.jobs.async_session", db_session),
+        patch("mycoach.scheduler.jobs._get_user_email_pref", AsyncMock(return_value=True)),
+        patch(
+            "mycoach.scheduler.jobs.load_sleep_regularity_summary",
+            AsyncMock(side_effect=OSError("db")),
+        ),
+        patch("mycoach.scheduler.jobs.send_daily_briefing") as mock_send,
+    ):
+        await _daily_briefing(date(2026, 11, 14))
+
+    assert mock_send.call_args.kwargs["sleep_regularity"] is None
+
+
 # --- The code-rendered Body block (#198) ----------------------------------------------
 
 

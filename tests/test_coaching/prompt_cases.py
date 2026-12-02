@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 
 from mycoach.coaching.body import summarize_body
 from mycoach.coaching.life_context import Episode, LifeContext, RampBack, RecoverySignals
+from mycoach.coaching.sleep_regularity import summarize_sleep_regularity
 from mycoach.coaching.steps import summarize_steps
 from mycoach.coaching.vo2max import summarize_vo2max
 
@@ -150,6 +151,32 @@ _STEPS = summarize_steps(
     ],
     target=10000,
 )
+
+
+def _sleep_nights(last: date, nights: list[tuple[str | None, str | None]]) -> list[dict[str, Any]]:
+    """``get_daily_sleep_times`` rows for the nights ending on ``last``, oldest first."""
+    start = last - timedelta(days=len(nights) - 1)
+    return [
+        {"date": str(start + timedelta(days=i)), "bed_time": bed, "wake_time": wake}
+        for i, (bed, wake) in enumerate(nights)
+    ]
+
+
+# The 7 nights ending last night (2024-06-10): a steady sleeper, one night unrecorded (#202).
+_SLEEP_REGULARITY = summarize_sleep_regularity(
+    _sleep_nights(
+        date(2024, 6, 10),
+        [
+            ("23:05", "06:40"),
+            ("22:50", "06:30"),
+            ("23:20", "06:55"),
+            (None, None),
+            ("23:40", "07:20"),
+            ("23:10", "06:45"),
+            ("22:55", "06:35"),
+        ],
+    )
+)
 # 8 weeks of VO2max ending yesterday (2024-06-09): Garmin updates it after qualifying
 # runs only, so most days read nothing; one week has no reading at all (#200).
 _VO2MAX = summarize_vo2max(
@@ -257,6 +284,7 @@ CASES: dict[str, tuple[str, dict[str, Any]]] = {
             "steps": _STEPS,
             "body": _BODY,
             "vo2max": _VO2MAX,
+            "sleep_regularity": _SLEEP_REGULARITY,
             "open_this_week": {
                 "sessions": [
                     _open(0, "overdue", "gym", "Squat Day", 60),
@@ -310,7 +338,8 @@ CASES: dict[str, tuple[str, dict[str, Any]]] = {
         },
     ),
     # Evals case (#219): wake times swing by over 3 h, so the briefing should
-    # nudge toward an anchored wake time.
+    # nudge toward an anchored wake time. Code computes the swing (#202): the 7 nights
+    # ending last night read irregular.
     "daily_briefing_irregular_wake": (
         "daily_briefing",
         {
@@ -321,6 +350,20 @@ CASES: dict[str, tuple[str, dict[str, Any]]] = {
                 {"snapshot_date": "2024-06-07", "sleep_score": 79, "wake_time": "06:20"},
             ],
             "recent_activities": [],
+            "sleep_regularity": summarize_sleep_regularity(
+                _sleep_nights(
+                    date(2024, 6, 10),
+                    [
+                        ("23:30", "09:50"),
+                        ("22:40", "06:10"),
+                        (None, None),
+                        ("22:50", "06:20"),
+                        ("01:05", "10:15"),
+                        ("22:30", "06:05"),
+                        ("00:40", "09:40"),
+                    ],
+                )
+            ),
         },
     ),
     # #220: sick since Wednesday, still open on Thursday.

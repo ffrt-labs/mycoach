@@ -12,6 +12,7 @@ from dataclasses import dataclass
 
 from mycoach.coaching.context import OpenSession, OpenThisWeek
 from mycoach.coaching.email_schemas import Lead, Readiness, SessionOption, Tip
+from mycoach.coaching.sleep_regularity import WINDOW_NIGHTS, SleepRegularitySummary
 from mycoach.email.tones import Chip, tone_chip
 from mycoach.email.workout_stats import StatGrid, Tile, cell_width, gutters, stat_grid
 from mycoach.models.plan import INTENT_LABEL
@@ -201,11 +202,30 @@ def _minutes(value: object) -> int | None:
     return value if isinstance(value, int) and value >= 0 else None
 
 
-def last_night_view(snapshot: Mapping[str, object] | None) -> LastNightView | None:
-    """Last night's sleep and resting HR from the day's health snapshot, or None
-    without any of them. Every number here is read from the data, never the coach."""
-    if not snapshot:
+_REGULARITY_TONE = {"regular": "good", "variable": "watch", "irregular": "alert"}
+
+
+def _regularity_tile(regularity: SleepRegularitySummary | None) -> Tile | None:
+    """ "Wake time ±42 min / 7 nights · Variable" (#202), or None without enough nights."""
+    if regularity is None or regularity.status is None or regularity.wake_sd_minutes is None:
         return None
+    return Tile(
+        "Wake time",
+        f"±{regularity.wake_sd_minutes}",
+        unit="min",
+        sub=f"{WINDOW_NIGHTS} nights · {regularity.status.capitalize()}",
+        tone=_REGULARITY_TONE[regularity.status],
+    )
+
+
+def last_night_view(
+    snapshot: Mapping[str, object] | None,
+    regularity: SleepRegularitySummary | None = None,
+) -> LastNightView | None:
+    """Last night's sleep and resting HR from the day's health snapshot, then the
+    wake-time regularity of the last 7 nights (#202), or None without any of them.
+    Every number here is read from the data, never the coach."""
+    snapshot = snapshot or {}
     tiles = []
     score = snapshot.get("sleep_score")
     if isinstance(score, int):
@@ -216,6 +236,8 @@ def last_night_view(snapshot: Mapping[str, object] | None) -> LastNightView | No
     rhr = snapshot.get("resting_hr")
     if isinstance(rhr, int):
         tiles.append(Tile("Resting HR", str(rhr), unit="bpm"))
+    if (regularity_tile := _regularity_tile(regularity)) is not None:
+        tiles.append(regularity_tile)
     stages = _stages(snapshot)
     if not tiles and not stages:
         return None

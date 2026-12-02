@@ -257,6 +257,69 @@ class TestGenerateDailyBriefing:
             assert insight.insight_date == today
             assert "Resting HR 7-day avg" not in mock_llm.call.call_args.kwargs["user_message"]
 
+    async def test_prompt_carries_the_sleep_regularity_of_the_last_seven_nights(self) -> None:
+        """#202: today's snapshot holds last night, so the 7 nights end today."""
+        async with test_session() as session:
+            user_id = await _create_user(session)
+            today = date(2024, 6, 10)
+            wakes = ["06:15", "07:45", "06:15", "07:45", "06:15", "07:45", "06:30"]
+            for back, wake in zip(range(6, -1, -1), wakes, strict=True):
+                hour, minute = map(int, wake.split(":"))
+                day = today - timedelta(days=back)
+                end = datetime(day.year, day.month, day.day, hour, minute, tzinfo=UTC)
+                session.add(
+                    DailyHealthSnapshot(
+                        user_id=user_id,
+                        snapshot_date=day,
+                        resting_hr=55,
+                        sleep_score=82,
+                        raw_data=json.dumps(
+                            {
+                                "sleep": {
+                                    "dailySleepDTO": {
+                                        "sleepEndTimestampLocal": int(end.timestamp() * 1000)
+                                    }
+                                }
+                            }
+                        ),
+                    )
+                )
+            await session.commit()
+
+            mock_llm = _mock_llm_client()
+            await CoachingEngine(llm_client=mock_llm).generate_daily_briefing(
+                session, user_id, today
+            )
+
+            user_message = mock_llm.call.call_args.kwargs["user_message"]
+            assert (
+                "## Sleep regularity (7 nights ending last night)\nStatus: variable"
+            ) in user_message
+            assert "Wake time SD: 43 min over 7 of 7 nights" in user_message
+
+    async def test_a_failure_reading_sleep_regularity_still_generates_the_briefing(
+        self,
+    ) -> None:
+        async with test_session() as session:
+            user_id = await _create_user(session)
+            today = date(2024, 6, 10)
+            await _add_recovery_snapshot(session, user_id, today)
+
+            mock_llm = _mock_llm_client()
+            with patch(
+                "mycoach.coaching.engine.load_sleep_regularity_summary",
+                AsyncMock(side_effect=OSError("db")),
+            ):
+                insight = await CoachingEngine(llm_client=mock_llm).generate_daily_briefing(
+                    session, user_id, today
+                )
+
+            assert insight.insight_date == today
+            assert (
+                "Not enough data to judge sleep regularity yet"
+                in (mock_llm.call.call_args.kwargs["user_message"])
+            )
+
     async def test_a_failure_reading_vo2max_still_generates_the_briefing(self) -> None:
         async with test_session() as session:
             user_id = await _create_user(session)

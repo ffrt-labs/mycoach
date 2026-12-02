@@ -67,6 +67,10 @@ from mycoach.coaching.response_parser import (
     parse_response,
 )
 from mycoach.coaching.resting_hr import RestingHrSummary, load_resting_hr_summary
+from mycoach.coaching.sleep_regularity import (
+    SleepRegularitySummary,
+    load_sleep_regularity_summary,
+)
 from mycoach.coaching.steps import load_steps_summary
 from mycoach.coaching.strict_schema import ResponseSchema, response_schema
 from mycoach.coaching.vo2max import Vo2maxSummary, load_vo2max_summary
@@ -271,6 +275,18 @@ class CoachingEngine:
             logger.exception("Could not read resting HR for the daily briefing")
             return None
 
+    @staticmethod
+    async def _sleep_regularity_summary(
+        session: AsyncSession, user_id: int, today: date
+    ) -> SleepRegularitySummary | None:
+        """The 7-night sleep regularity summary, or None (logged) if it can't be read: the
+        prompt says regularity can't be judged, the briefing still goes out (#202)."""
+        try:
+            return await load_sleep_regularity_summary(session, user_id, today)
+        except Exception:
+            logger.exception("Could not read sleep regularity for the daily briefing")
+            return None
+
     async def generate_daily_briefing(
         self,
         session: AsyncSession,
@@ -332,6 +348,7 @@ class CoachingEngine:
         body = await get_body_summary(session, user_id, now=self._clock())
         vo2max = await self._vo2max_summary(session, user_id, today)
         resting_hr = await self._resting_hr_summary(session, user_id, today)
+        sleep_regularity = await self._sleep_regularity_summary(session, user_id, today)
         # Illness and ramp-back (#220); recovery data may only extend a ramp-back.
         life = await life_context_for(
             session,
@@ -354,6 +371,7 @@ class CoachingEngine:
             life_context=life,
             vo2max=vo2max,
             resting_hr=resting_hr,
+            sleep_regularity=sleep_regularity,
         )
         prompt = await self._serve(Operation.DAILY_BRIEFING, variables)
 

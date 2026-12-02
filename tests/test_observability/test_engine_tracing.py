@@ -90,6 +90,7 @@ class TestDailyBriefingTrace:
             "steps_summary",
             "body_summary",
             "vo2max_summary",
+            "sleep_regularity_summary",
             "output_schema",
         }
 

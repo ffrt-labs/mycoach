@@ -29,6 +29,7 @@ from mycoach.coaching.email_schemas import (
 from mycoach.coaching.hrv import format_ms, hrv_band_text, hrv_status_word
 from mycoach.coaching.life_context import Episode, LifeContext
 from mycoach.coaching.resting_hr import RestingHrSummary
+from mycoach.coaching.sleep_regularity import SleepRegularitySummary
 from mycoach.coaching.steps import StepsSummary
 from mycoach.coaching.vo2max import Vo2maxSummary
 from mycoach.config import Settings, get_settings
@@ -321,6 +322,7 @@ def send_daily_briefing(
     body: BodySummary | None = None,
     vo2max: Vo2maxSummary | None = None,
     resting_hr: RestingHrSummary | None = None,
+    sleep_regularity: SleepRegularitySummary | None = None,
     open_this_week: OpenThisWeek | None = None,
     life: LifeContext | None = None,
     insight_id: int | None = None,
@@ -340,6 +342,8 @@ def send_daily_briefing(
     leaves it out.
     ``resting_hr`` is the code-rendered Resting HR line under the HRV line (#201); None,
     or no 7-day avg, leaves it out.
+    ``sleep_regularity`` is the code-rendered Wake time tile in Last night (#202); None,
+    or too few nights, leaves it out.
     ``open_this_week`` is the week's work still owed (#233); None leaves it out. The
     options link to its sessions by id.
     ``life`` is today's Life context: its banner tops the email (#233). None, or an
@@ -359,7 +363,7 @@ def send_daily_briefing(
             "headline": headline_view(notes.readiness, notes.headline) if notes else None,
             "options_view": options,
             "recommended_chip": RECOMMENDED_CHIP,
-            "last_night_view": last_night_view(hrv),
+            "last_night_view": last_night_view(hrv, sleep_regularity),
             "tonight_tips": tonight_view(notes.tonight) if notes else [],
             "steps": steps,
             "dashboard_url": dashboard_url(settings),

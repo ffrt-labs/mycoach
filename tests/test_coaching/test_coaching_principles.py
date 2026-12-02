@@ -48,6 +48,10 @@ def test_irregular_wake_times_reach_the_briefing_with_the_anchoring_principle() 
     for wake in ["09:40", "06:05", "10:15", "06:20"]:
         assert f"- Wake time: {wake}" in prompt.user
     assert "wake times in the health data vary by more than about 1 h" in prompt.system
+    # Code, not the model, decides the swing is over the principle's 1 h trigger (#202).
+    assert "Status: irregular" in prompt.user
+    assert "Wake time SD: 112 min over 6 of 7 nights" in prompt.user
+    assert "When the status is irregular, apply the wake-time principle" in prompt.user
 
 
 def test_principles_cover_the_tickets_in_list() -> None:

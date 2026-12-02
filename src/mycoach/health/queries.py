@@ -71,24 +71,30 @@ _SNAPSHOT_FIELDS = [
 _SNAPSHOT_EXTRA_FIELDS = ["body_battery_high", "body_battery_low"]
 
 
-def _wake_time(snapshot: DailyHealthSnapshot) -> str | None:
-    """Local wake time (``HH:MM``) from the stored Garmin sleep payload, if any.
+def _sleep_clock(raw_data: str | None, key: str) -> str | None:
+    """A local sleep time (``HH:MM``) from the stored Garmin sleep payload, if any.
 
-    Garmin's ``sleepEndTimestampLocal`` is the local wall clock written as UTC
-    epoch milliseconds. Read from ``raw_data``, which every Garmin snapshot
-    keeps, so wake-time consistency needs no new column (#219).
+    Garmin's ``sleepStartTimestampLocal`` / ``sleepEndTimestampLocal`` are the local
+    wall clock written as UTC epoch milliseconds. Read from ``raw_data``, which every
+    Garmin snapshot keeps, so sleep timing needs no new column (#219, #202). A missing
+    or malformed payload is None, never an error.
     """
-    if not snapshot.raw_data:
+    if not raw_data:
         return None
     try:
-        sleep = json.loads(snapshot.raw_data).get("sleep") or {}
+        sleep = json.loads(raw_data).get("sleep") or {}
         daily = sleep.get("dailySleepDTO") or sleep
-        end_ms = daily.get("sleepEndTimestampLocal")
-        if end_ms is None:
+        ms = daily.get(key)
+        if ms is None:
             return None
-        return datetime.fromtimestamp(int(end_ms) / 1000, tz=UTC).strftime("%H:%M")
-    except (ValueError, TypeError, AttributeError, OverflowError):
+        return datetime.fromtimestamp(int(ms) / 1000, tz=UTC).strftime("%H:%M")
+    except (ValueError, TypeError, AttributeError, OverflowError, OSError):
         return None
+
+
+def _wake_time(snapshot: DailyHealthSnapshot) -> str | None:
+    """Local wake time (``HH:MM``) from the stored Garmin sleep payload, if any (#219)."""
+    return _sleep_clock(snapshot.raw_data, "sleepEndTimestampLocal")
 
 
 def _snapshot(snapshot: DailyHealthSnapshot) -> dict[str, Any]:
@@ -301,6 +307,43 @@ async def get_daily_resting_hr(
         {"date": str(day), "resting_hr": by_day.get(day)}
         for day in (since + timedelta(days=i) for i in range(days))
     ]
+
+
+async def get_daily_sleep_times(
+    athlete_id: int, until: date, days: int = 7
+) -> list[dict[str, Any]]:
+    """Each night's local bed and wake time for the ``days`` days ending on ``until``
+    (inclusive), oldest first.
+
+    Every day is present: ``{"date": "YYYY-MM-DD", "bed_time": "HH:MM" | None,
+    "wake_time": "HH:MM" | None}``. A day's snapshot holds the night that ended that
+    morning. A day with several sources takes, per time, the first source that has it;
+    a missing or malformed payload gives None (#202).
+    """
+    since = until - timedelta(days=days - 1)
+    async with health_session() as session:
+        rows = await session.execute(
+            select(DailyHealthSnapshot.snapshot_date, DailyHealthSnapshot.raw_data)
+            .where(
+                DailyHealthSnapshot.user_id == athlete_id,
+                DailyHealthSnapshot.snapshot_date >= since,
+                DailyHealthSnapshot.snapshot_date <= until,
+                DailyHealthSnapshot.raw_data.is_not(None),
+            )
+            .order_by(DailyHealthSnapshot.snapshot_date, DailyHealthSnapshot.id)
+        )
+        by_day: dict[date, dict[str, str | None]] = {}
+        for day, raw in rows.all():
+            times = by_day.setdefault(day, {"bed_time": None, "wake_time": None})
+            if times["bed_time"] is None:
+                times["bed_time"] = _sleep_clock(raw, "sleepStartTimestampLocal")
+            if times["wake_time"] is None:
+                times["wake_time"] = _sleep_clock(raw, "sleepEndTimestampLocal")
+    nights = []
+    for day in (since + timedelta(days=i) for i in range(days)):
+        times = by_day.get(day, {"bed_time": None, "wake_time": None})
+        nights.append({"date": str(day), **times})
+    return nights
 
 
 async def get_health_trends_averaged(

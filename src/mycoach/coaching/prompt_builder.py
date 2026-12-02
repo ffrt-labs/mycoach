@@ -31,6 +31,12 @@ from mycoach.coaching.resting_hr import (
     NEUTRAL_BAND_BPM,
     RESTING_HR_ELEVATED_BPM,
 )
+from mycoach.coaching.sleep_regularity import (
+    MIN_NIGHTS,
+    REGULAR_MAX_MINUTES,
+    VARIABLE_MAX_MINUTES,
+    WINDOW_NIGHTS,
+)
 from mycoach.coaching.strict_schema import strict_json_schema
 from mycoach.coaching.vo2max import STEADY_BAND
 from mycoach.localtime import WEEKDAY_NAMES
@@ -42,6 +48,7 @@ if TYPE_CHECKING:
 
     from mycoach.coaching.context import OpenThisWeek
     from mycoach.coaching.resting_hr import RestingHrSummary
+    from mycoach.coaching.sleep_regularity import SleepRegularitySummary
     from mycoach.coaching.steps import StepsSummary
     from mycoach.coaching.vo2max import Vo2maxSummary
 
@@ -89,9 +96,10 @@ COACH_NOTES_VERSION = "v5"
 """The bundled template set of the structured-output contract (``prompts/v5``):
 an operation whose answer is Coach notes (``coaching/email_schemas.py``)."""
 
-DAILY_BRIEFING_VERSION = "v6"
-"""The daily briefing's bundled template set (``prompts/v6``): the v5 contract plus the
-``vo2max_summary`` variable (#200). A new variable is a new bundled version (ADR 0003)."""
+DAILY_BRIEFING_VERSION = "v7"
+"""The daily briefing's bundled template set (``prompts/v7``): the v5 contract plus the
+``vo2max_summary`` (#200, v6) and ``sleep_regularity_summary`` (#202) variables. A new
+variable is a new bundled version (ADR 0003)."""
 
 BUNDLED_VERSIONS: Mapping[Operation, str] = {
     **{operation: BUNDLED_VERSION for operation in Operation},
@@ -500,6 +508,43 @@ def _format_vo2max(vo2max: "Vo2maxSummary | None") -> str:
     return "\n".join(lines)
 
 
+def _format_sleep_regularity(regularity: "SleepRegularitySummary | None") -> str:
+    """The sleep regularity numbers the email shows, for the coach to interpret (#202).
+
+    Too little data is one explicit line, so the coach infers nothing from the gaps.
+    """
+    if regularity is None or regularity.status is None or regularity.wake_sd_minutes is None:
+        have = 0 if regularity is None else regularity.nights_with_data
+        return (
+            "Not enough data to judge sleep regularity yet:"
+            f" {have} of {WINDOW_NIGHTS} nights have a wake time (needs {MIN_NIGHTS})."
+            " Infer nothing about sleep timing."
+        )
+    bed_sd = (
+        f"not enough bedtimes (needs {MIN_NIGHTS} of {WINDOW_NIGHTS} nights)"
+        if regularity.bed_sd_minutes is None
+        else f"{regularity.bed_sd_minutes} min"
+    )
+    nights = "; ".join(
+        f"{n.weekday} {n.bed_time or 'no bedtime'}-{n.wake_time or 'no wake time'}"
+        if n.bed_time or n.wake_time
+        else f"{n.weekday} no data"
+        for n in regularity.nights
+    )
+    return "\n".join(
+        [
+            f"Status: {regularity.status} (wake-time SD: regular up to {REGULAR_MAX_MINUTES} min,"
+            f" variable up to {VARIABLE_MAX_MINUTES} min, irregular over"
+            f" {VARIABLE_MAX_MINUTES} min)",
+            f"Wake time SD: {regularity.wake_sd_minutes} min over"
+            f" {regularity.nights_with_data} of {WINDOW_NIGHTS} nights;"
+            f" mean wake time {regularity.mean_wake_time}",
+            f"Bedtime SD: {bed_sd}",
+            f"Nights, oldest first (bed to wake): {nights}",
+        ]
+    )
+
+
 def _format_body(body: BodySummary | None) -> str:
     """The body summary for the prompt (#198): code's numbers, with what each one rests on."""
     if body is None or body.empty:
@@ -673,6 +718,7 @@ def daily_briefing_variables(
     life_context: LifeContext | None = None,
     vo2max: "Vo2maxSummary | None" = None,
     resting_hr: "RestingHrSummary | None" = None,
+    sleep_regularity: "SleepRegularitySummary | None" = None,
 ) -> PromptVariables:
     """Format the Coaching context of a daily briefing LLM call.
 
@@ -695,6 +741,7 @@ def daily_briefing_variables(
         "steps_summary": _format_steps(steps),
         "body_summary": _format_body(body),
         "vo2max_summary": _format_vo2max(vo2max),
+        "sleep_regularity_summary": _format_sleep_regularity(sleep_regularity),
         "life_context": _format_life_context(life_context),
         "output_schema": _coach_notes_schema(DailyBriefingEmail),
     }

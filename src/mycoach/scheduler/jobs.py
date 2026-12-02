@@ -52,6 +52,10 @@ from mycoach.coaching.life_context import (
     recovery_signals,
 )
 from mycoach.coaching.resting_hr import RestingHrSummary, load_resting_hr_summary
+from mycoach.coaching.sleep_regularity import (
+    SleepRegularitySummary,
+    load_sleep_regularity_summary,
+)
 from mycoach.coaching.steps import StepsSummary, load_steps_summary
 from mycoach.coaching.vo2max import Vo2maxSummary, load_vo2max_summary
 from mycoach.config import get_settings
@@ -550,8 +554,17 @@ async def _daily_briefing(today: date | None = None) -> None:
             content = json.loads(insight.content)
             numbers = await _code_rendered_numbers(today)
             views = await _briefing_week_and_life(today, numbers["hrv"], numbers["resting_hr"])
+            # The Wake time tile sits in Last night, which only the briefing has (#202).
+            regularity = await _or_none("sleep regularity", _sleep_regularity_summary(today))
             _deliver(
-                partial(send_daily_briefing, content, **numbers, **views, insight_id=insight.id),
+                partial(
+                    send_daily_briefing,
+                    content,
+                    **numbers,
+                    **views,
+                    sleep_regularity=regularity,
+                    insight_id=insight.id,
+                ),
                 "daily briefing",
             )
 
@@ -583,6 +596,11 @@ async def _vo2max_summary(day: date) -> Vo2maxSummary:
 async def _resting_hr_summary(day: date) -> RestingHrSummary:
     async with async_session() as session:
         return await load_resting_hr_summary(session, USER_ID, day)
+
+
+async def _sleep_regularity_summary(day: date) -> SleepRegularitySummary:
+    async with async_session() as session:
+        return await load_sleep_regularity_summary(session, USER_ID, day)
 
 
 async def _or_none(what: str, read: Awaitable[T]) -> T | None:

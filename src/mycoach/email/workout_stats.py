@@ -12,7 +12,7 @@ from datetime import datetime
 from typing import Any
 
 from mycoach.coaching.context import PlanAdherence
-from mycoach.coaching.substitution import zone_minutes
+from mycoach.coaching.substitution import ZONE_BANDS, zone_minutes
 from mycoach.email.coach_notes import NO_VALUE
 from mycoach.models.plan import SessionIntent
 
@@ -391,13 +391,8 @@ class ZoneBar:
     """ "Target: Z2", from the session's intent; None when the intent names no zone."""
 
 
-# The bar's bands (Z4 and Z5 share one) and their colour classes (tones.ZONE_STYLES).
-_BANDS: tuple[tuple[str, tuple[int, ...], str], ...] = (
-    ("Z1", (1,), "zone-z1"),
-    ("Z2", (2,), "zone-z2"),
-    ("Z3", (3,), "zone-z3"),
-    ("Z4–5", (4, 5), "zone-z45"),
-)
+# Each band's colour class (tones.ZONE_STYLES).
+_BAND_CSS = {"Z1": "zone-z1", "Z2": "zone-z2", "Z3": "zone-z3", "Z4–5": "zone-z45"}
 
 INTENT_ZONE_TARGET: dict[str, str] = {
     SessionIntent.AEROBIC_BASE: "Z2",
@@ -434,9 +429,9 @@ def zone_bar(activity: Activity | None, intent: str | None) -> ZoneBar | None:
     if total <= 0:
         return None
     bands = []
-    for label, zones, css in _BANDS:
+    for label, zones in ZONE_BANDS:
         band = sum(minutes.get(z, 0.0) for z in zones)
-        bands.append(ZoneBand(label, _minutes(band), round(band / total * 100), css))
+        bands.append(ZoneBand(label, _minutes(band), round(band / total * 100), _BAND_CSS[label]))
     target = INTENT_ZONE_TARGET.get(intent or "")
     return ZoneBar(bands, f"Target: {target}" if target else None)
 

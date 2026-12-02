@@ -19,15 +19,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mycoach.coaching.context import get_activities_for_week
-from mycoach.coaching.substitution import zone_minutes
-
-BANDS: tuple[tuple[str, tuple[int, ...]], ...] = (
-    ("Z1", (1,)),
-    ("Z2", (2,)),
-    ("Z3", (3,)),
-    ("Z4–5", (4, 5)),
-)
-"""The bands the post-workout zone bar uses (Z4 and Z5 share one)."""
+from mycoach.coaching.substitution import ZONE_BANDS, zone_minutes
 
 
 @dataclass(frozen=True)
@@ -49,13 +41,28 @@ class Zone2Summary:
     without_zone_data: int
     """This week's activities without usable HR zone data: they add nothing."""
     last_week_with_zone_data: int
+    """Last week's activities with usable HR zone data."""
+
+    @property
+    def target_met(self) -> bool:
+        return self.this_week_minutes >= self.target
+
+    @property
+    def minutes_to_go(self) -> int:
+        """Zone 2 minutes still short of the target this week; 0 once it is met."""
+        return max(0, self.target - self.this_week_minutes)
 
     @property
     def fill_pct(self) -> int:
         """This week's Zone 2 as a share of the target, capped at 100."""
-        if self.target <= 0:
+        if self.target_met:
             return 100
         return min(100, round(self.this_week_minutes * 100 / self.target))
+
+    @property
+    def other_bands(self) -> dict[str, int]:
+        """This week's minutes in the bands with no target: all but Z2."""
+        return {band: m for band, m in self.bands.items() if band != "Z2"}
 
     @property
     def has_data(self) -> bool:
@@ -73,7 +80,9 @@ def _start_day(activity: dict[str, Any]) -> date | None:
         return None
 
 
-def _in(activities: Sequence[dict[str, Any]], first: date, last: date) -> list[dict[str, Any]]:
+def _started_between(
+    activities: Sequence[dict[str, Any]], first: date, last: date
+) -> list[dict[str, Any]]:
     out = []
     for a in activities:
         day = _start_day(a)
@@ -111,15 +120,19 @@ def summarize_zone2(
     """
     monday = today - timedelta(days=today.weekday())
     prev_monday = monday - timedelta(days=7)
-    now, with_data, without = _tally(_in(this_week, monday, today))
-    before, last_with_data, _ = _tally(_in(last_week, prev_monday, monday - timedelta(days=1)))
-    bands = {label: round(sum(now.get(z, 0.0) for z in zones)) for label, zones in BANDS}
+    this_week_zones, with_data, without = _tally(_started_between(this_week, monday, today))
+    last_week_zones, last_with_data, _ = _tally(
+        _started_between(last_week, prev_monday, monday - timedelta(days=1))
+    )
+    bands = {
+        label: round(sum(this_week_zones.get(z, 0.0) for z in zones)) for label, zones in ZONE_BANDS
+    }
     return Zone2Summary(
         target=target,
         week_start=monday,
         days_elapsed=today.weekday() + 1,
         this_week_minutes=bands["Z2"],
-        last_week_minutes=round(before.get(2, 0.0)),
+        last_week_minutes=round(last_week_zones.get(2, 0.0)),
         bands=bands,
         with_zone_data=with_data,
         without_zone_data=without,

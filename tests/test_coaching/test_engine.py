@@ -356,8 +356,7 @@ class TestGenerateDailyBriefing:
             user_message = mock_llm.call.call_args.kwargs["user_message"]
             assert "Weekly Zone 2 target: 150 min" in user_message
             assert (
-                "This week so far (Mon 10 Jun to today, day 3 of 7): 95 min in Zone 2,"
-                " 63% of target, 55 min to go"
+                "This week so far (Mon 10 Jun to today, day 3 of 7): 95 min in Zone 2, 55 min to go"
             ) in user_message
             assert "Last week (Mon 3 Jun to Sun 9 Jun): 50 min in Zone 2" in user_message
 

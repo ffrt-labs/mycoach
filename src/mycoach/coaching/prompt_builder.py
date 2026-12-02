@@ -552,23 +552,21 @@ _NO_ZONE2 = (
 
 
 def _format_zone2(zone2: "Zone2Summary | None") -> str:
-    """The weekly Zone 2 figures the email shows, for the coach to interpret (#203)."""
+    """The weekly Zone 2 figures the email shows, for the coach to interpret (#203).
+
+    The week's dates and the day of the week are context the email leaves out.
+    """
     if zone2 is None or not zone2.has_data:
         return _NO_ZONE2
     monday = zone2.week_start
     prev_monday, prev_sunday = monday - timedelta(days=7), monday - timedelta(days=1)
-    left = zone2.target - zone2.this_week_minutes
-    progress = (
-        "target met"
-        if left <= 0
-        else f"{round(zone2.this_week_minutes * 100 / zone2.target)}% of target, {left} min to go"
-    )
-    others = ", ".join(f"{band} {m} min" for band, m in zone2.bands.items() if band != "Z2")
+    progress = "target met" if zone2.target_met else f"{zone2.minutes_to_go} min to go"
+    other_bands = ", ".join(f"{band} {m} min" for band, m in zone2.other_bands.items())
     lines = [
         f"Weekly Zone 2 target: {zone2.target} min (Garmin's HR zones, all sports)",
         f"This week so far ({monday:%a} {monday.day} {monday:%b} to today,"
         f" day {zone2.days_elapsed} of 7): {zone2.this_week_minutes} min in Zone 2, {progress}",
-        f"Other bands this week: {others}",
+        f"Other bands this week: {other_bands}",
         f"Last week ({prev_monday:%a} {prev_monday.day} {prev_monday:%b} to"
         f" {prev_sunday:%a} {prev_sunday.day} {prev_sunday:%b}):"
         f" {zone2.last_week_minutes} min in Zone 2",

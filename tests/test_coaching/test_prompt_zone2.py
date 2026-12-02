@@ -46,7 +46,7 @@ def test_the_block_carries_the_codes_numbers() -> None:
     assert _block(summary) == (
         "Weekly Zone 2 target: 180 min (Garmin's HR zones, all sports)\n"
         "This week so far (Mon 30 Nov to today, day 4 of 7): 95 min in Zone 2,"
-        " 53% of target, 85 min to go\n"
+        " 85 min to go\n"
         "Other bands this week: Z1 5 min, Z3 3 min, Z4–5 3 min\n"
         "Last week (Mon 23 Nov to Sun 29 Nov): 120 min in Zone 2\n"
         "Activities this week without HR zone data: 1 (they add nothing)"

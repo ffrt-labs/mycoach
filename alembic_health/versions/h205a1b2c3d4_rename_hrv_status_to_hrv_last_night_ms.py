@@ -34,20 +34,21 @@ def _is_postgres() -> bool:
     return op.get_bind().dialect.name == "postgresql"
 
 
-def _daily_metrics(hrv_status: str, appended: str) -> str:
-    """``daily_metrics`` as h184a1b2c3d4 defined it, with the HRV column and a tail swapped in."""
+def _daily_metrics(hrv_select: str, appended: Sequence[str] = ()) -> str:
+    """``daily_metrics`` as h184a1b2c3d4 defined it, with the HRV select and extra columns."""
+    tail = "".join(f", {column}" for column in appended)
     return f"""
         SELECT
             id, athlete_id, athlete_id AS user_id, snapshot_date,
             resting_hr, max_hr, avg_hr,
-            {hrv_status}, hrv_7day_avg, hrv_status_text,
+            {hrv_select}, hrv_7day_avg, hrv_status_text,
             sleep_duration_minutes, sleep_score, sleep_deep_minutes,
             sleep_light_minutes, sleep_rem_minutes, sleep_awake_minutes,
             body_battery_high, body_battery_low, body_battery_morning, avg_stress,
             training_readiness, training_load, training_status, vo2_max,
             recovery_time_hours, load_focus,
             steps, respiration_avg, spo2_avg, intensity_minutes,
-            data_source, created_at, updated_at{appended}
+            data_source, created_at, updated_at{tail}
         FROM {db_roles.HEALTH_SCHEMA}.{TABLE}
         """
 
@@ -61,7 +62,7 @@ def upgrade() -> None:
     op.execute(f"ALTER TABLE {db_roles.HEALTH_SCHEMA}.{TABLE} RENAME COLUMN {OLD} TO {NEW}")
     op.execute(
         "CREATE OR REPLACE VIEW health_analytics.daily_metrics AS "
-        + _daily_metrics(f"{NEW} AS {OLD}", f",\n            {NEW}")
+        + _daily_metrics(f"{NEW} AS {OLD}", [NEW])
     )
 
 
@@ -73,7 +74,7 @@ def downgrade() -> None:
 
     op.execute("DROP VIEW health_analytics.daily_metrics")
     op.execute(f"ALTER TABLE {db_roles.HEALTH_SCHEMA}.{TABLE} RENAME COLUMN {NEW} TO {OLD}")
-    op.execute("CREATE VIEW health_analytics.daily_metrics AS " + _daily_metrics(OLD, ""))
+    op.execute("CREATE VIEW health_analytics.daily_metrics AS " + _daily_metrics(OLD))
     op.execute(f"ALTER VIEW health_analytics.daily_metrics OWNER TO {db_roles.HEALTH.owner}")
     op.execute(
         "DO $$ BEGIN IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'grafana_role') THEN "

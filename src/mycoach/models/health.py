@@ -29,7 +29,7 @@ class DailyHealthSnapshot(Base):
     avg_hr: Mapped[int | None] = mapped_column(default=None)
 
     # HRV
-    hrv_status: Mapped[float | None] = mapped_column(Float, default=None)  # ms
+    hrv_last_night_ms: Mapped[float | None] = mapped_column(Float, default=None)
     hrv_7day_avg: Mapped[float | None] = mapped_column(Float, default=None)
     hrv_status_text: Mapped[str | None] = mapped_column(
         String(50), default=None

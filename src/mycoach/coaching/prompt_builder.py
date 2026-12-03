@@ -231,7 +231,7 @@ def _format_load_focus(val: Any) -> str:
     return result
 
 
-_HRV_KEYS = {"hrv_status", "hrv_7day_avg", "hrv_status_text"}
+_HRV_KEYS = {"hrv_last_night_ms", "hrv_7day_avg", "hrv_status_text"}
 
 
 def _format_hrv_band(snapshot: dict[str, Any]) -> str:
@@ -244,8 +244,8 @@ def _format_hrv_band(snapshot: dict[str, Any]) -> str:
     line = (
         f"7d avg {format_ms(weekly)} ms ({band})" if weekly is not None else f"7d avg n/a ({band})"
     )
-    if snapshot.get("hrv_status") is not None:
-        line += f", last night {format_ms(snapshot['hrv_status'])} ms"
+    if snapshot.get("hrv_last_night_ms") is not None:
+        line += f", last night {format_ms(snapshot['hrv_last_night_ms'])} ms"
     if snapshot.get("hrv_baseline_low_upper") is not None:
         line += f"; Low below {format_ms(snapshot['hrv_baseline_low_upper'])} ms"
     return f"- HRV: {line}"
@@ -261,7 +261,7 @@ def _format_health(snapshot: dict[str, Any]) -> str:
         "resting_hr": "Resting Heart Rate",
         "avg_hr": "Avg HR",
         "max_hr": "Max HR (all day)",
-        "hrv_status": "HRV last night avg (ms)",
+        "hrv_last_night_ms": "HRV last night avg (ms)",
         "hrv_7day_avg": "HRV 7-day avg",
         "sleep_duration_minutes": "Sleep duration (min)",
         "sleep_score": "Sleep score",
@@ -1597,7 +1597,7 @@ def _format_health_trends_averaged(averaged: dict[str, Any]) -> str:
     metric_labels = {
         "resting_hr": "Avg Resting HR",
         "avg_hr": "Avg HR",
-        "hrv_status": "Avg HRV (ms)",
+        "hrv_last_night_ms": "Avg HRV (ms)",
         "sleep_duration_minutes": "Avg Sleep (min)",
         "sleep_score": "Avg Sleep Score",
         "avg_stress": "Avg Stress",

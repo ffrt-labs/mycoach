@@ -17,7 +17,7 @@ from typing import Any
 RECOVERY_FIELDS = (
     "sleep_duration_minutes",
     "sleep_score",
-    "hrv_status",
+    "hrv_last_night_ms",
     "hrv_7day_avg",
     "hrv_status_text",
     "body_battery_morning",

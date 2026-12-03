@@ -12,7 +12,7 @@ class DailyHealthSnapshotBase(BaseModel):
     avg_hr: int | None = None
 
     # HRV
-    hrv_status: float | None = None
+    hrv_last_night_ms: float | None = None
     hrv_7day_avg: float | None = None
     hrv_status_text: str | None = None
     hrv_baseline_low: float | None = None

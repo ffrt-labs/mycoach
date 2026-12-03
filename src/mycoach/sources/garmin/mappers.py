@@ -95,7 +95,7 @@ def map_health_snapshot(
     avg_hr = _safe_int(stats.get("averageHeartRate"))
 
     # HRV
-    hrv_status_val = None
+    hrv_last_night_ms_val = None
     hrv_7day_avg_val = None
     hrv_status_text_val = None
     hrv_baseline_low_val = None
@@ -104,7 +104,7 @@ def map_health_snapshot(
     if isinstance(hrv, dict):
         hrv_summary = hrv.get("hrvSummary") or hrv
         if isinstance(hrv_summary, dict):
-            hrv_status_val = _safe_float(hrv_summary.get("lastNightAvg"))
+            hrv_last_night_ms_val = _safe_float(hrv_summary.get("lastNightAvg"))
             hrv_7day_avg_val = _safe_float(hrv_summary.get("weeklyAvg"))
             hrv_status_text_val = hrv_summary.get("status")
             baseline = hrv_summary.get("baseline")
@@ -258,7 +258,7 @@ def map_health_snapshot(
         resting_hr=resting_hr,
         max_hr=max_hr,
         avg_hr=avg_hr,
-        hrv_status=hrv_status_val,
+        hrv_last_night_ms=hrv_last_night_ms_val,
         hrv_7day_avg=hrv_7day_avg_val,
         hrv_baseline_low=hrv_baseline_low_val,
         hrv_baseline_high=hrv_baseline_high_val,
@@ -370,7 +370,7 @@ _UPDATABLE_FIELDS = [
     "resting_hr",
     "max_hr",
     "avg_hr",
-    "hrv_status",
+    "hrv_last_night_ms",
     "hrv_7day_avg",
     "hrv_status_text",
     "hrv_baseline_low",

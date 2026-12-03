@@ -227,7 +227,7 @@ class TestHealthReads:
                 DailyHealthSnapshot(
                     user_id=ATHLETE,
                     snapshot_date=day,
-                    hrv_status=48.0,
+                    hrv_last_night_ms=48.0,
                     hrv_7day_avg=52.0,
                     hrv_baseline_low=47.0,
                     hrv_baseline_high=58.0,
@@ -249,6 +249,33 @@ class TestHealthReads:
         ) == (47.0, 58.0, 43.0)
         trends = await health.get_health_trends(ATHLETE, days=3, today=day)
         assert trends[0]["hrv_baseline_low"] == 46.0
+
+    async def test_last_nights_hrv_is_read_as_hrv_last_night_ms(self):
+        """#205: the key names what the value is (ms), not a status."""
+        from mycoach.models.health import DailyHealthSnapshot
+        from tests.conftest import test_session
+
+        day = date(2026, 11, 2)
+        async with test_session() as session:
+            for offset, hrv in ((0, 48.0), (1, 40.0), (2, 50.0)):
+                session.add(
+                    DailyHealthSnapshot(
+                        user_id=ATHLETE,
+                        snapshot_date=day - timedelta(days=offset),
+                        hrv_last_night_ms=hrv,
+                    )
+                )
+            await session.commit()
+
+        snapshot = await health.get_snapshot(ATHLETE, day)
+        assert snapshot is not None
+        assert snapshot["hrv_last_night_ms"] == 48.0
+        assert "hrv_status" not in snapshot
+        trends = await health.get_health_trends(ATHLETE, days=3, today=day)
+        assert [t["hrv_last_night_ms"] for t in trends] == [40.0, 50.0]
+        averaged = await health.get_health_trends_averaged(ATHLETE, days=3, today=day)
+        assert averaged["hrv_last_night_ms"] == 45.0
+        assert "hrv_status" not in averaged
 
     async def test_the_snapshot_carries_the_wake_time_from_garmin_sleep(self):
         """Wake time is read from the stored Garmin sleep payload; nothing new is tracked."""

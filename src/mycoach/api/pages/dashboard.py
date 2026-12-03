@@ -41,7 +41,7 @@ USER_ID = 1  # Single-user MVP
 
 _AVG_FIELDS = [
     "resting_hr",
-    "hrv_status",
+    "hrv_last_night_ms",
     "sleep_score",
     "sleep_duration_minutes",
     "steps",

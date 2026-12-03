@@ -43,7 +43,7 @@ _SNAPSHOT_FIELDS = [
     "resting_hr",
     "max_hr",
     "avg_hr",
-    "hrv_status",
+    "hrv_last_night_ms",
     "hrv_7day_avg",
     "sleep_duration_minutes",
     "sleep_score",
@@ -372,7 +372,7 @@ async def get_health_trends_averaged(
     numeric_fields = [
         "resting_hr",
         "avg_hr",
-        "hrv_status",
+        "hrv_last_night_ms",
         "sleep_duration_minutes",
         "sleep_score",
         "avg_stress",

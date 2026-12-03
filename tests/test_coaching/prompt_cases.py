@@ -115,7 +115,7 @@ WEEK_2026_11_02_ADHERENCE: dict[str, Any] = {
 _HEALTH_TODAY: dict[str, Any] = {
     "resting_hr": 55,
     "sleep_score": 82,
-    "hrv_status": 82.0,
+    "hrv_last_night_ms": 82.0,
     "hrv_status_text": "BALANCED",
     "training_status": "4",
 }
@@ -344,7 +344,7 @@ CASES: dict[str, tuple[str, dict[str, Any]]] = {
             "health_today": {
                 "resting_hr": 61,
                 "sleep_score": 64,
-                "hrv_status": 41.0,
+                "hrv_last_night_ms": 41.0,
                 "hrv_7day_avg": 44.0,
                 "hrv_status_text": "UNBALANCED",
                 "hrv_baseline_low": 47.0,
@@ -354,7 +354,7 @@ CASES: dict[str, tuple[str, dict[str, Any]]] = {
             "health_trends": [
                 {
                     "snapshot_date": "2024-06-09",
-                    "hrv_status": 42.0,
+                    "hrv_last_night_ms": 42.0,
                     "hrv_7day_avg": 46.0,
                     "hrv_status_text": "UNBALANCED",
                     "hrv_baseline_low": 47.0,

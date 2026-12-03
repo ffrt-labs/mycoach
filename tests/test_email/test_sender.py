@@ -450,7 +450,7 @@ def test_briefing_alert_works_without_an_upload_time(mock_send: MagicMock) -> No
 # --- HRV line (#197): rendered by code from the DB, never by the LLM ---
 
 _HRV_WITH_BAND = {
-    "hrv_status": 48.0,
+    "hrv_last_night_ms": 48.0,
     "hrv_7day_avg": 52.0,
     "hrv_status_text": "BALANCED",
     "hrv_baseline_low": 47.0,
@@ -473,7 +473,7 @@ def test_daily_briefing_says_building_baseline_before_garmin_has_a_band(
     send_daily_briefing(
         None,
         settings=_make_settings(),
-        hrv={"hrv_status": 48.0, "hrv_7day_avg": 52.0},
+        hrv={"hrv_last_night_ms": 48.0, "hrv_7day_avg": 52.0},
     )
     html = mock_send.call_args[0][2]
     assert "HRV 52 ms 7-day avg · Building baseline · last night 48 ms" in html

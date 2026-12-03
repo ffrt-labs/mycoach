@@ -75,7 +75,7 @@ class TestFormatHealth:
     def test_hrv_leads_with_the_7_day_avg_against_the_baseline_band(self) -> None:
         data = {
             "resting_hr": 55,
-            "hrv_status": 48.0,
+            "hrv_last_night_ms": 48.0,
             "hrv_7day_avg": 52.0,
             "hrv_status_text": "BALANCED",
             "hrv_baseline_low": 47.0,
@@ -97,7 +97,7 @@ class TestFormatHealth:
         assert _format_health(data) == "- HRV: 7d avg 61.5 ms (range 47–58, Unbalanced)"
 
     def test_hrv_without_a_band_keeps_the_old_wording(self) -> None:
-        data = {"hrv_status": 48.0, "hrv_7day_avg": 52.0, "hrv_status_text": "BALANCED"}
+        data = {"hrv_last_night_ms": 48.0, "hrv_7day_avg": 52.0, "hrv_status_text": "BALANCED"}
         assert _format_health(data) == (
             "- HRV last night avg (ms): 48.0\n- HRV 7-day avg: 52.0\n- HRV Status: BALANCED"
         )
@@ -292,7 +292,7 @@ class TestBuildDailyBriefingPrompt:
         """The response schema must not ask for a number in a field named `hrv_status`,
         which is what makes the model answer 'BALANCED' and lose the briefing."""
         prompt = build_daily_briefing_prompt(
-            health_today={"hrv_status": 82.0, "hrv_status_text": "BALANCED"},
+            health_today={"hrv_last_night_ms": 82.0, "hrv_status_text": "BALANCED"},
             health_trends=[],
             recent_activities=[],
             version=version,

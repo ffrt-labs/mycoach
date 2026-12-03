@@ -505,60 +505,157 @@ def test_the_week_strip_day_cells_share_one_width_and_one_height() -> None:
     assert len(re.findall(r'<td class="ws-gap"[^>]*width="4"', strip)) == 6
 
 
-# --- Tiles in a row (#248): flush with the content edge, equal widths, an 8px gap ----
+# --- Boxes in a row (#248, #276): each box is a row cell, so a row's boxes share one
+# height; 8px spacer cells between them, so the row is flush with the content edge -----
 
 
-def _px(value: str) -> int:
-    """A whole-pixel length: fractional px round differently across clients (Outlook)."""
-    assert re.fullmatch(r"\d+px", value), value
-    return int(value[:-2])
-
-
-def _tile_table(html: str, cls: str) -> tuple[str, list[list[dict[str, str]]]]:
-    """The first table of class ``cls``: its opening tag, and each row's cell styles."""
-    start = html.index(f'class="{cls}"')
+def _box_table(html: str, cls: str) -> tuple[str, list[list[tuple[set[str], dict[str, str]]]]]:
+    """The first table of class ``cls``: its opening tag, and each row's cells as
+    (classes, inline style)."""
+    start = html.index(f'class="{cls}')
     tag = html[html.rindex("<table", 0, start) : html.index(">", start) + 1]
     body = html[start : html.index("</table>", start)]
-    rows = [
-        [_style(s) for s in re.findall(r'<td\b[^>]*style="([^"]*)"', row)]
-        for row in body.split("<tr>")[1:]
-    ]
+    rows = []
+    for row in body.split("<tr")[1:]:
+        cells = []
+        for td in re.findall(r"<td\b[^>]*>", row):
+            classes = re.search(r'class="([^"]*)"', td)
+            style = re.search(r'style="([^"]*)"', td)
+            cells.append(
+                (
+                    set(classes.group(1).split()) if classes else set(),
+                    _style(style.group(1)) if style else {},
+                )
+            )
+        rows.append(cells)
     return tag, rows
 
 
-def _assert_flush_equal_tiles(html: str, cls: str) -> None:
-    table, rows = _tile_table(html, cls)
-    assert "border-spacing:8px" not in table, "cellspacing insets the tiles"
+def _assert_boxes_in_rows(html: str, cls: str, box: str, per_row: int) -> None:
+    """``per_row`` boxes (cells of class ``box``, or an empty filler) to a row, an 8px
+    spacer cell between them, and an 8px spacer row between rows."""
+    table, rows = _box_table(html, cls)
     assert "table-layout:fixed" in table, "content must not widen a column"
-    assert rows
-    for cells in rows:
-        widths = {c["width"] for c in cells}
-        assert len(widths) == 1, f"uneven columns: {widths}"
-        assert len(cells) * float(widths.pop().rstrip("%")) <= 100.01
-        left = [_px(c["padding-left"]) for c in cells]
-        right = [_px(c["padding-right"]) for c in cells]
-        assert left[0] == 0 and right[-1] == 0, "the row is flush with the content edge"
-        lost = [lft + rgt for lft, rgt in zip(left, right, strict=True)]
-        assert max(lost) - min(lost) <= 1, "every tile gives the gaps the same width, ±1px"
-        for i in range(len(cells) - 1):
-            assert right[i] + left[i + 1] == 8, "an 8px gap between tiles"
+    # Separate borders, or the cells' rounded corners are ignored; no spacing, which
+    # would inset the boxes from the content edge.
+    assert "border-collapse:separate;border-spacing:0;" in table
+    box_rows = [r for r in rows if not any("grid-vgap" in c for c, _ in r)]
+    gaps = [r for r in rows if any("grid-vgap" in c for c, _ in r)]
+    assert box_rows
+    assert len(gaps) == len(box_rows) - 1
+    for cells in gaps:
+        assert {s["height"] for c, s in cells if "grid-vgap" in c} == {"8px"}
+    for cells in box_rows:
+        boxes = [(c, s) for c, s in cells if "grid-gap" not in c]
+        spacers = [s for c, s in cells if "grid-gap" in c]
+        assert len(boxes) == per_row
+        assert [s["width"] for s in spacers] == ["8px"] * (per_row - 1)
+        assert cells[0] == boxes[0] and cells[-1] == boxes[-1], "flush with the edge"
+        for classes, style in boxes:
+            assert "width" not in style, "the fixed layout shares the width equally"
+            if box in classes:
+                assert style["border-radius"] == "10px", "the cell is the box"
 
 
 @pytest.mark.parametrize("name", ["post_workout", "daily_briefing"])
-def test_the_stat_grid_is_flush_with_equal_columns_and_8px_gaps(name: str) -> None:
-    _assert_flush_equal_tiles(_render(name), "stat-grid")
+def test_stat_tiles_sit_three_to_a_row_in_equal_height_boxes(name: str) -> None:
+    _assert_boxes_in_rows(_render(name), "stat-grid", "tile", 3)
 
 
-def test_the_stat_grid_rows_are_8px_apart() -> None:
-    _, rows = _tile_table(_render("post_workout"), "stat-grid")
-    assert len(rows) > 1, "the fixture fills two rows"
-    for cells in rows[:-1]:
-        assert {c["padding-bottom"] for c in cells} == {"8px"}
-    assert {c.get("padding-bottom", "0px") for c in rows[-1]} == {"0px"}
+@pytest.mark.parametrize("name", ["post_workout", "daily_briefing"])
+def test_stat_tiles_sit_two_to_a_row_on_phones(name: str) -> None:
+    html = _render(name)
+    _assert_boxes_in_rows(html, "stat-grid-phone", "tile", 2)
+    phone, _ = _box_table(html, "stat-grid-phone")
+    # Hidden unless the phone media query shows it: clients without media queries
+    # keep the 600 px grid (the accepted limitation).
+    assert "display:none" in phone and "mso-hide:all" in phone
+    narrow = _media_block(html, "max-width:480px")
+    assert re.search(r"\.stat-grid\s*\{[^}]*display:none !important", narrow)
+    assert re.search(r"\.stat-grid-phone\s*\{[^}]*display:table !important", narrow)
 
 
-def test_the_tonight_tips_are_flush_with_equal_columns_and_8px_gaps() -> None:
-    _assert_flush_equal_tiles(_render("daily_briefing"), "tonight")
+def test_the_tonight_tips_sit_in_one_row_of_equal_height_boxes() -> None:
+    _assert_boxes_in_rows(_render("daily_briefing"), "tonight", "tip", 3)
+
+
+def test_the_tonight_tips_and_notices_stack_full_width_on_phones() -> None:
+    narrow = _media_block(_render("daily_briefing"), "max-width:480px")
+    for cls in ("tip", "notice-label", "notice-text"):
+        rule = re.search(r"\." + cls + r"[^{]*\{([^}]*)\}", narrow)
+        assert rule, cls
+        assert "display:block !important" in rule.group(1), cls
+        assert "width:auto !important" in rule.group(1), cls
+    gap = re.search(r"\.tip-gap[^{]*\{([^}]*)\}", narrow)
+    assert gap and "height:8px !important" in gap.group(1), "8px between stacked tips"
+
+
+def test_the_notice_label_sits_above_its_text_on_phones() -> None:
+    html = _render("weekly_plan")
+    assert 'class="notice-label"' in html and 'class="notice-text"' in html
+    rule = re.search(r"\.notice-label[^{]*\{([^}]*)\}", _media_block(html, "max-width:480px"))
+    assert rule and "padding:0 0 4px !important" in rule.group(1)
+
+
+@pytest.mark.parametrize("name", ["daily_briefing", "post_workout"])
+def test_a_section_headers_aside_drops_under_its_heading_on_phones(name: str) -> None:
+    html = _render(name)
+    assert 'class="sec hd-main"' in html and "hd-aside" in html
+    rule = re.search(r"\.hd-aside[^{]*\{([^}]*)\}", _media_block(html, "max-width:480px"))
+    assert rule and "display:block !important" in rule.group(1)
+    assert "text-align:left !important" in rule.group(1)
+
+
+def test_the_open_this_week_detail_line_is_in_the_text_font() -> None:
+    html = _render("daily_briefing")
+    detail = re.search(r'<div class="([^"]*)"[^>]*>[^<]*gym · strength', html)
+    assert detail and "msub" not in detail.group(1).split()
+
+
+def test_the_week_strip_is_a_list_of_days_on_phones() -> None:
+    html = _render("weekly_plan")
+    start = html.index('class="ws-list')
+    tag = html[html.rindex("<table", 0, start) : html.index(">", start) + 1]
+    assert "display:none" in tag and "mso-hide:all" in tag
+    body = html[start : html.index("</table>", start)]
+    assert re.findall(r'class="ws-list-day[^"]*"[^>]*>([A-Z]{3})<', body) == [
+        "MON",
+        "TUE",
+        "WED",
+        "THU",
+        "FRI",
+        "SAT",
+        "SUN",
+    ]
+    assert "GYM 75′ · strength" in body and "SWIM 45′ · threshold" in body
+    assert body.count(">Travel<") == 3
+    narrow = _media_block(html, "max-width:480px")
+    assert re.search(r"\.ws-strip\s*\{[^}]*display:none !important", narrow)
+    assert re.search(r"\.ws-list\s*\{[^}]*display:table !important", narrow)
+
+
+# --- No page background (#276): every client shows its own --------------------------
+
+
+def test_the_email_sets_no_page_background_in_either_mode(html: str) -> None:
+    sheet = html[html.index("<style>") : html.index("</style>")]
+    for selectors, body in re.findall(r"([^{}]+)\{([^{}]*)\}", sheet):
+        names = {n.strip() for n in selectors.split(",")}
+        if names & {"body", ".wrap", ".email"}:
+            assert "background" not in body, (selectors, body)
+    body = html[html.index("<body") :]
+    for tag in re.findall(r"<(?:body|div|table)\b[^>]*>", body):
+        if re.search(r'class="(wrap|email)"', tag):
+            assert "background" not in tag, tag
+
+
+def test_a_box_that_is_white_in_light_mode_is_transparent_in_dark_mode(html: str) -> None:
+    dark = _media_block(html, "prefers-color-scheme: dark")
+    option = re.search(r"\.option\s*\{([^}]*)\}", dark)
+    assert option and "background:transparent !important" in option.group(1)
+    for name, style in CHIP_STYLES.items():
+        if style.light.bg == "#ffffff":
+            assert style.dark.bg == "transparent", name
 
 
 def test_the_recommended_chip_sits_8px_after_the_option_title() -> None:

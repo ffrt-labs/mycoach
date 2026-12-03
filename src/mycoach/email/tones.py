@@ -17,7 +17,8 @@ from mycoach.coaching.life_context import ACTIVITY_LABEL, STATUS_LABEL, DayEffec
 from mycoach.models.plan import INTENT_LABEL
 
 DARK_PAGE = "#0b0c0e"
-"""The dark-mode page background the dark chip colours sit on."""
+"""A near-black for dark mode: the gap between sleep-stage bands. The email sets no page
+background of its own (#276); the client's shows."""
 
 
 @dataclass(frozen=True)
@@ -38,8 +39,10 @@ def _filled(light_bg: str, light_fg: str, dark_bg: str, dark_fg: str) -> ChipSty
 
 
 def _outlined(light_border: str, light_fg: str, dark_border: str, dark_fg: str) -> ChipStyle:
+    # White on the light page; in dark mode no fill (#276), so the client's own dark
+    # background shows through the outline rather than a box of our page colour.
     return ChipStyle(
-        Colours("#ffffff", light_fg, light_border), Colours(DARK_PAGE, dark_fg, dark_border)
+        Colours("#ffffff", light_fg, light_border), Colours("transparent", dark_fg, dark_border)
     )
 
 

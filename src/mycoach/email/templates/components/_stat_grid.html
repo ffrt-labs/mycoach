@@ -1,26 +1,48 @@
-{#- The stat grid (#239): code-rendered tiles laid out in rows by
-    ``email/workout_stats.stat_grid``, which also gives each cell's width and side
-    padding (#248): the gaps come out of the cells, so the row is flush with the
-    content edge, and the fixed layout keeps the columns equal. Tables, not CSS grid,
-    so every mail client lays them out. -#}
+{#- Boxes in rows (#239, #248, #276): each box is a row cell itself, so the boxes in a
+    row share its height; 8 px spacer cells sit between them and an 8 px spacer row
+    between rows, so a row is flush with the content edge, and the fixed layout gives
+    the boxes one width. Tables, not CSS grid, so every mail client lays them out.
 
-{% macro stat_grid(grid) -%}
-<table role="presentation" class="stat-grid" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;table-layout:fixed;">
-  {% for row in grid.rows %}
-  {% set last_row = loop.last %}
+    ``rows`` holds the items (None for an empty filler cell); ``box_class`` and
+    ``box_style`` style each box; the caller renders one item:
+
+      {% call(item) box_rows(rows, "stat-grid", "tile bd-rule", "…") %}…{% endcall %} -#}
+{% macro box_rows(rows, table_class, box_class, box_style, table_style="", gap_class="grid-gap") -%}
+<table role="presentation" class="{{ table_class }}" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;border-spacing:0;table-layout:fixed;{{ table_style }}">
+  {%- for row in rows %}
+  {%- if not loop.first %}
   <tr>
-    {% for tile in row %}
-    <td style="width:{{ grid.cell_width }}%;vertical-align:top;{{ grid.gutters[loop.index0] }}padding-bottom:{{ '0' if last_row else '8' }}px;">
-      {% if tile %}
-      <div class="tile bd-rule" style="border:1px solid {{ border_styles.rule.light }};border-radius:10px;padding:16px;">
-        <div class="muted">{{ tile.label }}</div>
-        <div class="strong tile-v" style="font:600 22px/1.2 'IBM Plex Mono',ui-monospace,Menlo,monospace;margin-top:6px;white-space:nowrap;">{{ tile.value }}{% if tile.unit %}<span class="munit" style="font-weight:400;">{{ tile.unit }}</span>{% endif %}</div>
-        {% if tile.sub %}<div class="muted{% if tile.tone %} tone-{{ tile.tone }}{% endif %}" style="margin-top:6px;">{{ tile.sub }}</div>{% endif %}
-      </div>
-      {% endif %}
-    </td>
-    {% endfor %}
+    {%- for _ in row %}{% if not loop.first %}<td class="grid-gap" style="width:8px;"></td>{% endif %}<td class="grid-vgap" style="height:8px;font-size:0;line-height:0;">&nbsp;</td>{% endfor %}
   </tr>
-  {% endfor %}
+  {%- endif %}
+  <tr>
+    {%- for item in row %}
+    {%- if not loop.first %}
+    <td class="{{ gap_class }}" width="8" style="width:8px;font-size:0;line-height:0;"></td>
+    {%- endif %}
+    {%- if item %}
+    <td class="{{ box_class }}" style="vertical-align:top;{{ box_style }}">{{ caller(item) }}</td>
+    {%- else %}
+    <td class="grid-empty"></td>
+    {%- endif %}
+    {%- endfor %}
+  </tr>
+  {%- endfor %}
 </table>
+{%- endmacro %}
+
+{#- The stat grid: code-rendered tiles from ``email/workout_stats.stat_grid``, 3 to a
+    row on the 600 px email and 2 to a row on phones. The phone grid is hidden unless
+    the ≤ 480 px media query in base.html swaps the two; a client that ignores media
+    queries keeps the 600 px grid. -#}
+{% macro stat_grid(grid) -%}
+{%- set box = "border:1px solid " ~ border_styles.rule.light ~ ";border-radius:10px;padding:16px;" -%}
+{%- call(tile) box_rows(grid.rows, "stat-grid", "tile bd-rule", box) %}{{ _tile(tile) }}{% endcall %}
+{%- call(tile) box_rows(grid.phone_rows, "stat-grid-phone", "tile bd-rule", box, "display:none;mso-hide:all;") %}{{ _tile(tile) }}{% endcall %}
+{%- endmacro %}
+
+{% macro _tile(tile) -%}
+<div class="muted">{{ tile.label }}</div>
+<div class="strong tile-v" style="font:600 22px/1.2 'IBM Plex Mono',ui-monospace,Menlo,monospace;margin-top:6px;white-space:nowrap;">{{ tile.value }}{% if tile.unit %}<span class="munit" style="font-weight:400;">{{ tile.unit }}</span>{% endif %}</div>
+{% if tile.sub %}<div class="muted{% if tile.tone %} tone-{{ tile.tone }}{% endif %}" style="margin-top:6px;">{{ tile.sub }}</div>{% endif %}
 {%- endmacro %}

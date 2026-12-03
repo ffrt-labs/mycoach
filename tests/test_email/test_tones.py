@@ -170,8 +170,16 @@ def _contrast(a: str, b: str) -> float:
 @pytest.mark.parametrize("name", sorted(tones.CHIP_STYLES))
 def test_every_chip_is_legible_in_dark_mode(name: str) -> None:
     dark = tones.CHIP_STYLES[name].dark
-    assert re.fullmatch(r"#[0-9a-f]{6}", dark.bg) and re.fullmatch(r"#[0-9a-f]{6}", dark.fg)
-    assert _contrast(dark.fg, dark.bg) >= 4.5
+    assert re.fullmatch(r"#[0-9a-f]{6}", dark.fg)
+    # An outlined chip has no dark fill (#276): it sits on the client's own dark page,
+    # from black to the Gmail app's dark grey.
+    pages = DARK_PAGES if dark.bg == "transparent" else (dark.bg,)
+    for bg in pages:
+        assert re.fullmatch(r"#[0-9a-f]{6}", bg)
+        assert _contrast(dark.fg, bg) >= 4.5, bg
+
+
+DARK_PAGES = ("#000000", "#0b0c0e", "#1f1f1f", "#2c2c2c")
 
 
 @pytest.mark.parametrize("name", sorted(tones.TONES))

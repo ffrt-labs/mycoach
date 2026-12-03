@@ -178,9 +178,9 @@ def test_stat_tiles_sit_three_to_a_row_with_the_last_row_padded() -> None:
     html = _render({**SWIM, "avg_swolf": None})  # five tiles: a row of 3, then 2 + 1 empty
     grid = html.split('class="stat-grid"', 1)[1].split("</table>", 1)[0]
 
-    rows = grid.split("<tr>")[1:]
-    assert [len(re.findall(r"<td ", row)) for row in rows] == [3, 3]
-    assert set(re.findall(r'<td [^>]*style="width:([\d.]+)%', grid)) == {"33.33"}
+    rows = [r for r in grid.split("<tr>")[1:] if "grid-vgap" not in r]
+    assert [len(re.findall(r'<td class="tile ', row)) for row in rows] == [3, 2]
+    assert [len(re.findall(r'<td class="grid-empty"', row)) for row in rows] == [0, 1]
 
 
 def test_an_activity_with_no_numbers_has_no_stat_grid() -> None:

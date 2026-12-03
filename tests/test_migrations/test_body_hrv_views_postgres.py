@@ -9,6 +9,7 @@ import pytest
 from alembic.config import Config
 
 from alembic import command
+from tests.test_migrations.test_body_hrv_views import NOT_PUBLISHED
 from tests.test_migrations.test_schema_seam_postgres import (  # noqa: F401  (fixtures)
     PG_URL,
     _as_role,
@@ -120,7 +121,7 @@ def test_the_views_publish_no_note_raw_data_or_push_state(
             before, "SELECT definition FROM pg_views WHERE schemaname = 'health_analytics'"
         )
     )
-    for excluded in ("note", "raw_data", "garmin_push_", "garmin_weigh_in_id"):
+    for excluded in NOT_PUBLISHED:
         assert excluded not in definitions
 
 

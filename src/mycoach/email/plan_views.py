@@ -28,7 +28,7 @@ from mycoach.email.coach_notes import (
 )
 from mycoach.email.life_views import EQUIPMENT_LABEL
 from mycoach.email.links import default_schedule_url
-from mycoach.email.tones import LIFE_CONTEXT_STYLE, QUALITY_INTENTS
+from mycoach.email.tones import LIFE_CONTEXT_STYLE, QUALITY_INTENTS, TRAVEL_CHIP
 from mycoach.models.life_context import EpisodeKind, IllnessSeverity
 from mycoach.models.plan import INTENT_LABEL, PlannedSession, Track, WeeklyPlan
 from mycoach.models.routine import ROUTINE_ERROR_PLANNED_SETS, is_routine_error
@@ -239,12 +239,17 @@ def week_strip(
     travel_days: set[int],
 ) -> list[dict]:  # type: ignore[type-arg]
     """Seven cells, Monday first: each day's sessions (sport, minutes, intent label), whether
-    a quality intent is planned that day, and whether a trip covers it.
+    a quality intent is planned that day, and the Travel chip of a day a trip covers.
 
     Each day's ``line`` ("GYM 50′ · strength", "Rest") is its row in the phone list
     (#276): a 5-letter label ("PADEL") does not fit a 7-column strip at phone width."""
     days: list[dict] = [  # type: ignore[type-arg]
-        {"abbr": name[:3].upper(), "sessions": [], "quality": False, "travel": i in travel_days}
+        {
+            "abbr": name[:3].upper(),
+            "sessions": [],
+            "quality": False,
+            "travel": TRAVEL_CHIP if i in travel_days else None,
+        }
         for i, name in enumerate(_WEEKDAYS)
     ]
     for s in sessions:

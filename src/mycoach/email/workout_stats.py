@@ -344,14 +344,14 @@ class StatGrid:
     rows: list[list[Tile | None]]
     """The 600 px layout: ``per_row`` cells to a row."""
     phone_rows: list[list[Tile | None]]
-    """The phone layout (≤ 480 px): ``phone_per_row`` cells to a row."""
+    """The phone layout (≤ 480 px): 2 cells to a row."""
 
 
-def stat_grid(tiles: Sequence[Tile], per_row: int = 3, phone_per_row: int = 2) -> StatGrid | None:
-    """The tiles ``per_row`` to a row (``phone_per_row`` on phones), or None without tiles."""
+def stat_grid(tiles: Sequence[Tile], per_row: int = 3) -> StatGrid | None:
+    """The tiles ``per_row`` to a row (2 on phones), or None without tiles."""
     if not tiles:
         return None
-    return StatGrid(_rows(tiles, per_row), _rows(tiles, phone_per_row))
+    return StatGrid(_rows(tiles, per_row), _rows(tiles, 2))
 
 
 # --- Heart rate zones -----------------------------------------------------------------

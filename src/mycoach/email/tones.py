@@ -16,10 +16,6 @@ from dataclasses import dataclass
 from mycoach.coaching.life_context import ACTIVITY_LABEL, STATUS_LABEL, DayEffect
 from mycoach.models.plan import INTENT_LABEL
 
-DARK_PAGE = "#0b0c0e"
-"""A near-black for dark mode: the gap between sleep-stage bands. The email sets no page
-background of its own (#276); the client's shows."""
-
 
 @dataclass(frozen=True)
 class Colours:
@@ -94,8 +90,6 @@ BORDER_STYLES: dict[str, Shade] = {
     "rule": Shade("#e7e5e4", "rgba(255,255,255,.10)"),
     # The rule between a table's rows.
     "row": Shade("#f4f4f5", "rgba(255,255,255,.06)"),
-    # The page-coloured gap between the sleep-stage bands.
-    "stage-gap": Shade("#ffffff", DARK_PAGE),
 }
 """Border colours (#252); ``base.html`` makes them ``.bd-<name>`` classes, light and
 dark. A template types the light colour inline from here (clients that drop the style
@@ -200,6 +194,9 @@ LIFE_CONTEXT_STYLE: dict[str, str] = {
     "ramp_back": "good",
 }
 """Life context state (the day's ``DayEffect``, or a ramp-back day) → banner/chip style."""
+
+TRAVEL_CHIP = Chip("Travel", LIFE_CONTEXT_STYLE[DayEffect.TRAVEL])
+"""The weekly plan's week strip mark on a day a trip covers."""
 
 JINJA_GLOBALS = {
     "chip_styles": CHIP_STYLES,

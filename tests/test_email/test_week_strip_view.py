@@ -2,6 +2,7 @@
 strip at phone width, so phones list the days, one line each."""
 
 from mycoach.email.plan_views import week_strip
+from mycoach.email.tones import TRAVEL_CHIP
 
 
 def test_each_day_has_a_phone_line_with_its_sessions_sport_minutes_and_intent() -> None:
@@ -29,4 +30,4 @@ def test_each_day_has_a_phone_line_with_its_sessions_sport_minutes_and_intent() 
         "Rest",
         "Rest",
     ]
-    assert [d["travel"] for d in days] == [False] * 4 + [True, False, False]
+    assert [d["travel"] for d in days] == [None] * 4 + [TRAVEL_CHIP, None, None]

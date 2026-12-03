@@ -760,15 +760,16 @@ def test_no_template_types_a_border_colour() -> None:
     assert not typed, typed
 
 
-def test_only_the_gaps_between_sleep_stage_bands_carry_the_stage_gap_class() -> None:
-    """Each band but the last ends in a page-coloured gap; the last has no border, so
-    no gap class either."""
-    bands = re.findall(r'<td class="(sl-[\w-]+[^"]*)" style="([^"]*)"', _render("daily_briefing"))
+def test_the_gaps_between_sleep_stage_bands_show_the_clients_page() -> None:
+    """The 2px gaps are border spacing, not a border painted in a page colour the email
+    no longer has (#276)."""
+    html = _render("daily_briefing")
+    bands = re.findall(r'<td class="(sl-[\w-]+)" style="([^"]*)"', html)
     assert len(bands) == 3, bands
-    for i, (classes, style) in enumerate(bands):
-        gap = i < len(bands) - 1
-        assert ("bd-stage-gap" in classes.split()) is gap, classes
-        assert ("border-right" in _style(style)) is gap, style
+    for _, style in bands:
+        assert "border" not in style, style
+    table = html[html.rindex("<table", 0, html.index('class="sl-')) :]
+    assert "border-collapse:separate;border-spacing:2px 0;" in table.split(">", 1)[0]
 
 
 def test_tones_text_colours_are_inline_in_light_and_overridden_in_dark(html: str) -> None:

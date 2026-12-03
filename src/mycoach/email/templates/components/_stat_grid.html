@@ -1,35 +1,4 @@
-{#- Boxes in rows (#239, #248, #276): each box is a row cell itself, so the boxes in a
-    row share its height; 8 px spacer cells sit between them and an 8 px spacer row
-    between rows, so a row is flush with the content edge, and the fixed layout gives
-    the boxes one width. Tables, not CSS grid, so every mail client lays them out.
-
-    ``rows`` holds the items (None for an empty filler cell); ``box_class`` and
-    ``box_style`` style each box; the caller renders one item:
-
-      {% call(item) box_rows(rows, "stat-grid", "tile bd-rule", "…") %}…{% endcall %} -#}
-{% macro box_rows(rows, table_class, box_class, box_style, table_style="", gap_class="grid-gap") -%}
-<table role="presentation" class="{{ table_class }}" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;border-spacing:0;table-layout:fixed;{{ table_style }}">
-  {%- for row in rows %}
-  {%- if not loop.first %}
-  <tr>
-    {%- for _ in row %}{% if not loop.first %}<td class="grid-gap" style="width:8px;"></td>{% endif %}<td class="grid-vgap" style="height:8px;font-size:0;line-height:0;">&nbsp;</td>{% endfor %}
-  </tr>
-  {%- endif %}
-  <tr>
-    {%- for item in row %}
-    {%- if not loop.first %}
-    <td class="{{ gap_class }}" width="8" style="width:8px;font-size:0;line-height:0;"></td>
-    {%- endif %}
-    {%- if item %}
-    <td class="{{ box_class }}" style="vertical-align:top;{{ box_style }}">{{ caller(item) }}</td>
-    {%- else %}
-    <td class="grid-empty"></td>
-    {%- endif %}
-    {%- endfor %}
-  </tr>
-  {%- endfor %}
-</table>
-{%- endmacro %}
+{% from "components/_box_rows.html" import box_rows %}
 
 {#- The stat grid: code-rendered tiles from ``email/workout_stats.stat_grid``, 3 to a
     row on the 600 px email and 2 to a row on phones. The phone grid is hidden unless

@@ -1,17 +1,20 @@
 {#- Last night (#241): tiles, the sleep-stage bar and the HRV line, all from the day's
     health snapshot (``email.briefing_views.last_night_view``), the Resting HR line
     (#201), then the coach's sleep note. Expects ``ui`` (the layout macros) imported by the caller. -#}
-{% from "components/_stat_grid.html" import box_rows, stat_grid %}
+{% from "components/_box_rows.html" import box_rows %}
+{% from "components/_stat_grid.html" import stat_grid %}
 {% from "components/_resting_hr_line.html" import resting_hr_line %}
 {% macro last_night(ui, layout, view, hrv_line, sleep_note, rhr_line=none) -%}
 {% if view or hrv_line or rhr_line or sleep_note %}
 {% call ui.section(layout, "Last night") %}
     {% if view and view.grid %}{{ stat_grid(view.grid) }}{% endif %}
     {% if view and view.stages %}
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:16px;">
+    {#- The 2 px gaps between bands are border spacing, so the client's own page shows
+        through (#276: the email has no page colour to paint them with). -#}
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:16px;border-collapse:separate;border-spacing:2px 0;">
       <tr>
         {% for stage in view.stages %}
-        <td class="{{ stage.css }}{% if not loop.last %} bd-stage-gap{% endif %}" style="width:{{ stage.width }}%;height:8px;line-height:8px;font-size:0;{% if not loop.last %}border-right:2px solid {{ border_styles["stage-gap"].light }};{% endif %}">&nbsp;</td>
+        <td class="{{ stage.css }}" style="width:{{ stage.width }}%;height:8px;line-height:8px;font-size:0;">&nbsp;</td>
         {% endfor %}
       </tr>
     </table>

@@ -8,6 +8,10 @@
     days, one line each (#276): a 5-letter sport label ("PADEL") does not fit a
     7-column strip at phone width. The full intent and trip detail stay in the plan's
     day cards. -#}
+{% import "components/_layout.html" as ui %}
+{#- The Travel chip, small: one shape in the strip and the list. -#}
+{% set travel_chip_style = "font-size:10px;padding:1px 6px;" %}
+
 {% macro week_strip(days) -%}
 <table role="presentation" class="ws-strip" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:20px;border-collapse:separate;border-spacing:0;table-layout:fixed;">
   <tr>
@@ -25,7 +29,7 @@
       {%- else %}
       <div class="msub" style="margin-top:6px;">—</div>
       {%- endfor %}
-      {%- if day.travel %}<div class="chip c-info" style="font-size:10px;padding:1px 6px;margin-top:6px;">Travel</div>{% endif %}
+      {%- if day.travel %}<div style="margin-top:6px;">{{ ui.chip(day.travel, travel_chip_style) }}</div>{% endif %}
     </td>
     {%- endfor %}
   </tr>
@@ -34,7 +38,7 @@
   {%- for day in days %}
   <tr>
     <td class="ws-list-day {{ 'tx-warm' if day.quality else 'msub' }}" style="width:44px;vertical-align:top;padding:{{ '0' if loop.first else '8px' }} 0 0;font:600 12px/20px 'IBM Plex Mono',monospace;letter-spacing:.04em;{% if day.quality %}color:{{ text_styles.warm.light }};{% endif %}">{{ day.abbr }}</td>
-    <td class="{{ 'p' if day.sessions else 'muted' }}" style="vertical-align:top;padding:{{ '0' if loop.first else '8px' }} 0 0;font-size:14px;line-height:20px;">{{ day.line }}{% if day.travel %} <span class="chip c-info" style="font-size:11px;padding:0 6px;margin-left:4px;">Travel</span>{% endif %}</td>
+    <td class="{{ 'p' if day.sessions else 'muted' }}" style="vertical-align:top;padding:{{ '0' if loop.first else '8px' }} 0 0;font-size:14px;line-height:20px;">{{ day.line }}{% if day.travel %} {{ ui.chip(day.travel, travel_chip_style ~ "margin-left:4px;") }}{% endif %}</td>
   </tr>
   {%- endfor %}
 </table>

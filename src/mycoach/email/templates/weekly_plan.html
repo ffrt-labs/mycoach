@@ -40,16 +40,17 @@
 {% endcall %}
 {% endif %}
 
-{#- Day cards: header, focus, exercise (gym) or block (cardio) table, foot. -#}
+{#- Day cards: header, focus, exercise (gym) or block (cardio) table, foot. On phones the
+    header's chips drop under the title (#276). -#}
 {% for session in sessions %}
 {% call ui.section(layout) %}
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
       <tr>
-        <td style="vertical-align:top;">
+        <td class="dc-head" style="vertical-align:top;">
           <div class="msub" style="text-transform:uppercase;letter-spacing:.1em;">{{ session.day_name }}</div>
           <div class="strong" style="font:600 17px 'IBM Plex Sans',sans-serif;margin-top:4px;">{{ session.title }}</div>
         </td>
-        <td style="vertical-align:top;text-align:right;white-space:nowrap;">
+        <td class="dc-chips" style="vertical-align:top;text-align:right;white-space:nowrap;padding-left:12px;">
           {%- set ic = intent_chip(session.intent) %}
           {%- if ic %}<span class="{{ ic.css }}">{{ ic.label }}{% if session.intent in quality_intents %} · quality{% endif %}</span> {% endif -%}
           <span class="chip c-{{ session.sport_style|default('neutral') }}">{{ session.sport }}</span>

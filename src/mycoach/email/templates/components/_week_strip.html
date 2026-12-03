@@ -2,9 +2,14 @@
     plan_views.week_strip. Each cell lists the day's sport, minutes and intent; a quality
     day (threshold, intervals) is outlined orange; a trip day is marked "Travel".
     The day cells are the boxes themselves, so the row gives them one height; the
-    4 px gaps are spacer cells, so the fixed layout gives the days one width. -#}
+    4 px gaps are spacer cells, so the fixed layout gives the days one width.
+
+    On phones the ≤ 480 px media query in base.html swaps the strip for a list of the
+    days, one line each (#276): a 5-letter sport label ("PADEL") does not fit a
+    7-column strip at phone width. The full intent and trip detail stay in the plan's
+    day cards. -#}
 {% macro week_strip(days) -%}
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:20px;table-layout:fixed;">
+<table role="presentation" class="ws-strip" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:20px;border-collapse:separate;border-spacing:0;table-layout:fixed;">
   <tr>
     {% for day in days %}
     {%- set first = day.sessions[0] if day.sessions else none %}
@@ -24,5 +29,13 @@
     </td>
     {%- endfor %}
   </tr>
+</table>
+<table role="presentation" class="ws-list" width="100%" cellpadding="0" cellspacing="0" border="0" style="display:none;mso-hide:all;margin-top:20px;">
+  {%- for day in days %}
+  <tr>
+    <td class="ws-list-day {{ 'tx-warm' if day.quality else 'msub' }}" style="width:44px;vertical-align:top;padding:{{ '0' if loop.first else '8px' }} 0 0;font:600 12px/20px 'IBM Plex Mono',monospace;letter-spacing:.04em;{% if day.quality %}color:{{ text_styles.warm.light }};{% endif %}">{{ day.abbr }}</td>
+    <td class="{{ 'p' if day.sessions else 'muted' }}" style="vertical-align:top;padding:{{ '0' if loop.first else '8px' }} 0 0;font-size:14px;line-height:20px;">{{ day.line }}{% if day.travel %} <span class="chip c-info" style="font-size:11px;padding:0 6px;margin-left:4px;">Travel</span>{% endif %}</td>
+  </tr>
+  {%- endfor %}
 </table>
 {%- endmacro %}

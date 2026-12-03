@@ -1,7 +1,7 @@
 {#- Last night (#241): tiles, the sleep-stage bar and the HRV line, all from the day's
     health snapshot (``email.briefing_views.last_night_view``), the Resting HR line
     (#201), then the coach's sleep note. Expects ``ui`` (the layout macros) imported by the caller. -#}
-{% from "components/_stat_grid.html" import stat_grid %}
+{% from "components/_stat_grid.html" import box_rows, stat_grid %}
 {% from "components/_resting_hr_line.html" import resting_hr_line %}
 {% macro last_night(ui, layout, view, hrv_line, sleep_note, rhr_line=none) -%}
 {% if view or hrv_line or rhr_line or sleep_note %}
@@ -26,22 +26,15 @@
 {% endif %}
 {%- endmacro %}
 
-{#- Tonight (#241): up to 3 of the coach's tips, as tiles. -#}
+{#- Tonight (#241): up to 3 of the coach's tips, boxes in one row; on phones the ≤ 480 px
+    media query in base.html stacks them one per row, full width (#276). -#}
 {% macro tonight(ui, layout, tips) -%}
 {% if tips %}
 {% call ui.section(layout, "Tonight") %}
-    <table role="presentation" class="tonight" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;table-layout:fixed;">
-      <tr>
-        {% for tip in tips %}
-        <td style="width:{{ tip.width }}%;vertical-align:top;{{ tip.gutter }}">
-          <div class="c-neutral" style="padding:16px;border-radius:10px;">
+    {%- call(tip) box_rows([tips], "tonight", "tip c-neutral", "padding:16px;border-radius:10px;", gap_class="grid-gap tip-gap") %}
             {% if tip.chip %}<div style="margin-bottom:8px;">{{ ui.chip(tip.chip) }}</div>{% endif %}
             <div class="strong" style="font:600 14px/1.5 'IBM Plex Sans',sans-serif;">{{ tip.text }}</div>
-          </div>
-        </td>
-        {% endfor %}
-      </tr>
-    </table>
+    {%- endcall %}
 {% endcall %}
 {% endif %}
 {%- endmacro %}

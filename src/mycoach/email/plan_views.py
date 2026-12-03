@@ -239,7 +239,10 @@ def week_strip(
     travel_days: set[int],
 ) -> list[dict]:  # type: ignore[type-arg]
     """Seven cells, Monday first: each day's sessions (sport, minutes, intent label), whether
-    a quality intent is planned that day, and whether a trip covers it."""
+    a quality intent is planned that day, and whether a trip covers it.
+
+    Each day's ``line`` ("GYM 50′ · strength", "Rest") is its row in the phone list
+    (#276): a 5-letter label ("PADEL") does not fit a 7-column strip at phone width."""
     days: list[dict] = [  # type: ignore[type-arg]
         {"abbr": name[:3].upper(), "sessions": [], "quality": False, "travel": i in travel_days}
         for i, name in enumerate(_WEEKDAYS)
@@ -260,7 +263,15 @@ def week_strip(
         )
         if intent in QUALITY_INTENTS:
             days[i]["quality"] = True
+    for day in days:
+        day["line"] = " + ".join(_session_line(s) for s in day["sessions"]) or "Rest"
     return days
+
+
+def _session_line(session: Mapping[str, Any]) -> str:
+    """A week-strip session on one line: "GYM 50′ · strength"."""
+    head = f"{session['sport']} {session['minutes']}′" if session["minutes"] else session["sport"]
+    return f"{head} · {session['intent']}" if session["intent"] else head
 
 
 def _trip_days(trip: Episode, week_start: date) -> list[int]:

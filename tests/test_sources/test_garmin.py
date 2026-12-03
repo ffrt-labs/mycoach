@@ -138,7 +138,7 @@ class TestMapHealthSnapshot:
         assert snapshot.resting_hr == 58
         assert snapshot.max_hr == 172
         assert snapshot.avg_hr == 68
-        assert snapshot.hrv_status == 42.5
+        assert snapshot.hrv_last_night_ms == 42.5
         assert snapshot.hrv_7day_avg == 40.0
         assert snapshot.sleep_duration_minutes == 480
         assert snapshot.sleep_score == 82
@@ -179,7 +179,7 @@ class TestMapHealthSnapshot:
         assert snapshot.resting_hr == 58
         assert snapshot.steps == 10234
         assert snapshot.sleep_duration_minutes is None
-        assert snapshot.hrv_status is None
+        assert snapshot.hrv_last_night_ms is None
         assert snapshot.body_battery_high is None
         assert snapshot.vo2_max is None
         assert snapshot.hrv_status_text is None
@@ -211,7 +211,7 @@ class TestMapHealthSnapshot:
             respiration=[],
             spo2=[],
         )
-        assert snapshot.hrv_status is None
+        assert snapshot.hrv_last_night_ms is None
         assert snapshot.sleep_duration_minutes is None
         assert snapshot.avg_stress is None
         assert snapshot.training_readiness is None
@@ -252,7 +252,7 @@ class TestMapHealthSnapshot:
             sleep={"dailySleepDTO": [{"unexpected": "shape"}]},
             body_battery=[{"charged": 80}, ["not", "a", "dict"], {"drained": 10}],
         )
-        assert snapshot.hrv_status is None
+        assert snapshot.hrv_last_night_ms is None
         assert snapshot.sleep_duration_minutes is None
         assert snapshot.body_battery_high == 80
         assert snapshot.body_battery_low == 10

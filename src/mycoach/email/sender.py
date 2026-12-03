@@ -210,7 +210,7 @@ def _format_hrv_line(snapshot: dict | None) -> str | None:  # type: ignore[type-
     if not snapshot:
         return None
     weekly = snapshot.get("hrv_7day_avg")
-    last_night = snapshot.get("hrv_status")  # last night's ms (rename is #205)
+    last_night = snapshot.get("hrv_last_night_ms")
     if weekly is None and last_night is None:
         return None
     parts = [f"HRV {format_ms(weekly)} ms 7-day avg" if weekly is not None else "HRV"]

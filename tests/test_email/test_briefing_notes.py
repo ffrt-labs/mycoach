@@ -88,7 +88,7 @@ SNAPSHOT = {
     "sleep_awake_minutes": 1,
     "resting_hr": 43,
     "hrv_7day_avg": 52.0,
-    "hrv_status": 48.0,
+    "hrv_last_night_ms": 48.0,
 }
 
 

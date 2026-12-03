@@ -83,7 +83,7 @@ Takeaway: of the four metrics #191 adds, waist and steps rank high, HRV earns it
 
 ### Decisions (#191)
 
-- **New snapshot columns** `hrv_baseline_low`, `hrv_baseline_high` and `hrv_baseline_low_upper`, backfilled from stored `raw_data`. (`hrv_status` actually holds last night's ms; renaming it is #205.)
+- **New snapshot columns** `hrv_baseline_low`, `hrv_baseline_high` and `hrv_baseline_low_upper`, backfilled from stored `raw_data`. (`hrv_status`, which held last night's ms, was renamed `hrv_last_night_ms` in #205.)
 - **Email line:** `HRV 52 ms 7-day avg · your range 47–58 · Balanced · last night 48 ms`. Before Garmin has a band it shows "Building baseline".
 
 ### Coach rules

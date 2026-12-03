@@ -28,7 +28,7 @@ VALID_BRIEFING_CONTENT = json.dumps(
         "sleep_recommendation": "Aim for 10:30 PM.",
         "key_metrics": {
             "body_battery": 80,
-            "hrv_status": 45.0,
+            "hrv_last_night_ms": 45.0,
             "sleep_score": 82,
             "training_readiness": 75,
             "resting_hr": 55,

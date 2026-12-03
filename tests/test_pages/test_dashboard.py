@@ -50,7 +50,7 @@ async def test_dashboard_with_health(client: AsyncClient) -> None:
             user_id=1,
             snapshot_date=_local_today(),
             resting_hr=52,
-            hrv_status=65.0,
+            hrv_last_night_ms=65.0,
             body_battery_high=85,
             sleep_score=82,
             sleep_duration_minutes=450,

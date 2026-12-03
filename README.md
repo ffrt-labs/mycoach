@@ -331,7 +331,7 @@ When a login still fails, the reason (wrong password, rate limited, Garmin unrea
 ### Database Models
 
 **DailyHealthSnapshot** — one record per day, 23 fields:
-- Heart: `resting_hr`, `max_hr`, `avg_hr`, `hrv_status`, `hrv_7day_avg`
+- Heart: `resting_hr`, `max_hr`, `avg_hr`, `hrv_last_night_ms`, `hrv_7day_avg`
 - Sleep: `sleep_duration_minutes`, `sleep_score`, `sleep_deep_minutes`, `sleep_light_minutes`, `sleep_rem_minutes`, `sleep_awake_minutes`
 - Recovery: `body_battery_high`, `body_battery_low`, `avg_stress`
 - Training: `training_readiness`, `training_load`, `training_status`, `vo2_max`

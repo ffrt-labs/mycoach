@@ -49,7 +49,7 @@ def _daily_briefing(s: Settings) -> None:
         s,
         hrv={
             "hrv_7day_avg": 52,
-            "hrv_status": 48,
+            "hrv_last_night_ms": 48,
             "sleep_score": 84,
             "sleep_duration_minutes": 470,
             "sleep_deep_minutes": 90,

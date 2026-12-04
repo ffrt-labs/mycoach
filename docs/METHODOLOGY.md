@@ -1,0 +1,120 @@
+# Methodology
+
+How MyCoach decides what to track, how it reads the data, and what it is allowed to advise. This is a rule as well as a description: every new metric, threshold or coaching rule has to pass [the checklist at the end](#adding-or-changing-a-rule) before it merges.
+
+## 1. Principle
+
+MyCoach only tracks, flags or advises on things that published evidence supports, and it says how strong that evidence is. When the evidence is weak, the coach says so or stays quiet. When a number is shown, code computed it from the athlete's own data.
+
+## 2. Evidence hierarchy
+
+| Tier | What counts | How MyCoach uses it |
+|------|-------------|---------------------|
+| **1. Primary research** | Peer-reviewed meta-analyses and systematic reviews first, then large cohort studies and RCTs, then validation studies for device accuracy | Sets what is tracked, the thresholds, and how much a change has to be before it counts |
+| **2. Expert synthesis** | Protocol summaries by recognised researchers and practitioners: the *Huberman Lab Neural Network Digest*, and later professional guidelines (e.g. ACSM) and other expert reviews | The source of practical protocols (habit rules, timing, doses of training). Each adopted rule should trace back to tier 1 where tier 1 exists |
+| **3. Device-proprietary scores** | Garmin Body Battery, Stress, Training Readiness, Training Status: composites with no published outcome validation | Context only. Never a trigger on their own, never a target |
+
+When sources disagree, the higher tier wins. When a tier-2 rule conflicts with tier-1 evidence, the rule is reworded or dropped.
+
+Further rules:
+
+- **Associations stay associations.** Most outcome evidence is observational and population-level, so the coach writes "associated with", never "causes". It never diagnoses, and it never compares the athlete to other people.
+- **A figure that couldn't be checked is marked.** If only an abstract or a secondary summary could be read, the figure is marked *(unverified)* in the research notes.
+- **Attribution has to be real.** A claim is credited to a source only if that source makes it. For example, the research found no Huberman guidance on weight or waist, so none is attributed to him.
+
+## 3. From data to advice
+
+```mermaid
+flowchart LR
+  subgraph In["Observed health facts"]
+    G[Garmin Connect<br/>sleep, HRV, RHR, steps,<br/>VO2max, activities + HR zones]
+    L[Logger<br/>performed sets]
+    B[Body page<br/>waist, weight, strength tests]
+    LC[Life context<br/>illness, travel]
+  end
+  G & L --> R[Reconciliation<br/>one Canonical activity per session]
+  R --> D
+  B --> D
+  LC --> D
+  subgraph D["Derived summaries (code)"]
+    D1[Personal baselines<br/>HRV band, 7-day RHR]
+    D2[Trends<br/>VO2max 8 weeks, body EMA]
+    D3[Weekly volumes<br/>Zone 2 minutes, steps avg]
+    D4[Regularity<br/>wake-time spread]
+  end
+  D --> T{Triggers<br/>does the data give<br/>a reason?}
+  P[Coaching principles<br/>tier 2, versioned] --> T
+  T --> C[LLM writes Coach notes<br/>interprets, never computes]
+  C --> O[Briefing · plan ·<br/>post-workout · recap]
+  D -. same numbers, rendered by code .-> O
+```
+
+1. **Ingest.** Garmin and the Logger write immutable source records, which the health side reconciles into the Observed athlete record. Body-page readings are entered directly. Illness and travel are told to the coach as Life context (see [architecture.md](architecture.md)).
+2. **Derive.** Code turns raw readings into the signals the evidence supports. These are personal baselines rather than population norms, rolling averages rather than single nights, and trends over a window long enough to beat device error. Each summary lives in its own module (`coaching/hrv.py`, `zone2.py`, `resting_hr.py`, `sleep_regularity.py`, `steps.py`, `vo2max.py`, `body.py`, `strength.py`), and every threshold is a named constant there.
+3. **Trigger.** A Coaching principle or coach rule is used only when its trigger condition holds in the derived data. With no trigger, the coach doesn't bring it up.
+4. **Interpret.** The LLM gets the derived numbers and writes Coach notes: judgments, instructions and Guardrails, in typed, length-limited slots. It never computes or restates a number itself. The email shows the same numbers, rendered by code.
+5. **Measure.** The coach's output is checked against what the athlete actually did (Completion, Substitution, Adherence scores), and every run is traced in Langfuse.
+
+## 4. Coaching principles
+
+The [Coaching principles](../src/mycoach/prompts/principles/v1.md) are the coach's habit rules. They come from the *Huberman Lab Neural Network Digest Vol. 1* (Toolkit for Sleep, Foundational Fitness Protocol, The Science & Use of Cold Exposure) and are appended to the system message of every coaching operation.
+
+- **Each principle has a trigger.** It's written after "When:" and names the data that has to show it, e.g. *wake times vary by more than about 1 h*. Principles without a trigger are background, mentioned briefly and not every day.
+- **The coach doesn't nag.** It never repeats a principle the athlete already follows.
+- **No supplements.** The coach never recommends a supplement or a dose. It only refers to one the athlete already reports taking.
+- **Versioned.** The file is `principles/v1.md` (`PRINCIPLES_VERSION` in `prompt_builder.py`). A change is a new version with golden prompt files ([ADR 0003](adr/0003-langfuse-source-of-truth-for-coaching-prompts.md)).
+
+**Evidence status: tier 2, primary-source audit pending (AUDIT_ISSUE).** Each principle is being traced back to peer-reviewed research and marked supported, weak/extrapolated or contested. Two are already flagged:
+
+- **Zone 2 at 180–200 min a week.** Storoschuk 2025 (*Sports Med*) disputes that Zone 2 is the optimal intensity, and Garmin's default zones rarely match lactate-defined Zone 2.
+- **Minute counts for morning light.** These are extrapolated. Windred 2024 (*PNAS*) supports daytime light in general.
+
+## 5. What we track and how we read it
+
+Ranked by the strength of the outcome evidence × how well a Garmin watch or a tape measure can measure it. The full evidence, with citations and the reasoning behind each decision, is in [research/health-metrics.md](research/health-metrics.md).
+
+| Metric | Key evidence | How MyCoach reads it |
+|--------|--------------|----------------------|
+| VO2max | Strongest modifiable mortality predictor (Mandsager 2018) | 8 weekly means. A 4-week change of 1 ml/kg/min or less is steady (Garmin is off by about 5–8%) |
+| Weekly Zone 2 / HR zones | The lever that moves VO2max. Huberman: ≥150–200 min/wk plus 1 hard session | Mon–Sun minutes in zone 2 from every sport against a target (default 180) |
+| Resting HR | RR 1.09 per +10 bpm (Zhang 2016) | 7-day average and its trend. Today ≥5 bpm above the average counts as elevated |
+| Waist / waist-to-height | Visceral-fat proxy, HR about 1.11 per +10 cm independent of BMI (Jayedi 2020) | Waist-to-height against 0.5. A change counts at 2 cm or more |
+| Sleep regularity | Predicted mortality better than duration (Windred 2024) | SD of wake time over 7 nights (at least 5): ≤30 min regular, ≤60 variable, else irregular |
+| Daily steps | Benefit levels off around 8–10k/day under 60 (Paluch 2022) | 7-day average against a target (default 10,000). ±10% is device noise |
+| Strength tests | Grip −5 kg → HR 1.16 (Leong 2015) | Grip (best hand), dead hang and carry. Each is due after 90 days |
+| Sleep duration | U-shaped risk (Cappuccio 2010) | Stored and in the prompt. Garmin sleep stages are unreliable |
+| HRV | Good daily readiness signal, weak long-term outcome evidence for wearables | 7-day average against Garmin's personal baseline band. A drop counts only alongside elevated RHR or poor sleep |
+| Weight | Can't tell fat from muscle on its own | A trend over at least 2 weeks, read next to waist |
+| Body Battery / Stress | Proprietary, no outcome validation | Tier 3, context only |
+
+## 6. Limits
+
+- **One athlete, observational evidence.** The research describes populations. MyCoach applies it to one person's trend against their own baseline, which is a judgment, not a prediction.
+- **Device error.** Wrist step counts are about ±10%. Garmin VO2max is off by about 5–8%. Sleep stages are unreliable, though sleep onset and offset are usable. Garmin's default HR zones aren't lactate-defined. The thresholds in §5 are wider than these errors on purpose.
+- **Missing data.** With no baseline yet, or with too few readings, the coach says so and doesn't infer anything.
+- **Not medical advice.** MyCoach doesn't diagnose. For illness it tells you to rest and ramps you back. It doesn't treat.
+
+## Adding or changing a rule
+
+A new metric, a new threshold, a new or reworded Coaching principle, or a coach rule in a prompt template merges only when all of these hold:
+
+1. **Source and tier.** The change cites its source with a link (DOI, PubMed or PMC for tier 1) and names the tier. A tier-2 rule names the tier-1 evidence behind it, or says that there isn't any.
+2. **Recorded.** The evidence and the decision are added to [research/health-metrics.md](research/health-metrics.md), or to a sibling doc in `docs/research/`, and §5 above is updated if the change affects a tracked metric.
+3. **Trigger.** A coach rule names the data condition that triggers it.
+4. **Computed by code.** Any number the rule depends on is computed in a coaching module as a named constant. The LLM is never asked to work it out.
+5. **Versioned and tested.** A prompt or principles change ships as a new bundled version with golden files (ADR 0003), and the constant has a test.
+
+## References
+
+Every source is cited with a link in [research/health-metrics.md](research/health-metrics.md). The sources quoted above:
+
+- Huberman Lab, *Neural Network Digest Vol. 1*: Toolkit for Sleep; Foundational Fitness Protocol; The Science & Use of Cold Exposure
+- Mandsager 2018, *JAMA Netw Open*: cardiorespiratory fitness and mortality
+- Zhang 2016, *CMAJ*: resting heart rate and mortality
+- Jayedi 2020, *BMJ*: waist circumference and mortality
+- Windred 2024, *Sleep*: sleep regularity and mortality
+- Windred 2024, *PNAS*: daytime and night-time light exposure
+- Paluch 2022, *Lancet Public Health*: daily steps and mortality, 15 cohorts
+- Leong 2015, *Lancet*: grip strength and mortality
+- Cappuccio 2010: sleep duration and mortality
+- Storoschuk 2025, *Sports Med*: Zone 2 intensity

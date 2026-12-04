@@ -68,6 +68,10 @@ _Avoid_: Health-data projection, prompt-ready health response
 The versioned habit rules (`prompts/principles/v1.md`, from the Huberman Lab Neural Network Digest Vol. 1) appended to every coaching operation's system message. Each principle names the data that triggers it; the coach applies one only when the athlete's data gives a reason. It never recommends a supplement or a dose.
 _Avoid_: Protocols, Huberman rules, supplement advice
 
+**Evidence tier**:
+How much weight a source carries in `docs/METHODOLOGY.md`. Tier 1 is peer-reviewed primary research (meta-analyses, cohorts, RCTs). Tier 2 is expert synthesis (such as the Huberman Lab Digest the Coaching principles come from), which should trace back to tier 1. Tier 3 is device-proprietary scores (Body Battery, Stress, Training Readiness), which are context only and never a trigger on their own. The higher tier wins when sources disagree.
+_Avoid_: Evidence level, source quality, science-backed
+
 **Coach note**:
 Text the coach writes into a typed, length-limited slot of a coaching insight: a judgment, an instruction or a prescribed target. Every observed or derived number, count and status around it is rendered by code, never written by the coach.
 _Avoid_: LLM output, coach text, analysis

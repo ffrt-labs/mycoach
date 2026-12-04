@@ -22,15 +22,8 @@ MIGRATION_PATH = (
 )
 BEFORE = "h205a1b2c3d4"
 H206 = "h206a1b2c3d4"
-NOT_PUBLISHED = (
-    "note",
-    "raw_data",
-    "garmin_push_status",
-    "garmin_push_attempts",
-    "garmin_push_error",
-    "garmin_pushed_at",
-    "garmin_weigh_in_id",
-)
+# Matched as substrings of the view SQL, so "garmin_push" covers every garmin_push_* column.
+NOT_PUBLISHED = ("note", "raw_data", "garmin_push", "garmin_weigh_in_id")
 
 
 class _FakeDialect:
@@ -95,7 +88,7 @@ def test_the_body_measurements_view_publishes_readings_with_waist_to_height() ->
     assert "FROM health.body_measurements b LEFT JOIN health.athletes a" in sql
 
 
-def test_no_free_text_internal_id_or_push_state_column_is_published() -> None:
+def test_the_views_publish_no_note_raw_data_or_garmin_push_column() -> None:
     joined = "\n".join(_emitted("upgrade") + _emitted("downgrade"))
     for excluded in NOT_PUBLISHED:
         assert excluded not in joined

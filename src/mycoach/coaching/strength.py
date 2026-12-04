@@ -33,6 +33,10 @@ class StrengthTestSummary:
     due: bool = True
     duration_s: float | None = None
     """The carry only: how long the latest load was carried."""
+    duration_change_s: float | None = None
+    """The carry only: latest duration minus the previous carry's. Shown next to the load
+    change, so a longer carry at the same load reads as progress and a heavier, much
+    shorter one doesn't hide."""
 
 
 @dataclass(frozen=True)
@@ -68,6 +72,8 @@ def _summarize_test(
     (latest_row, latest), previous = readings[0], readings[1:2]
     measured_on = local_day(latest_row["measured_at"], tz)
     days_ago = (today - measured_on).days
+    latest_duration = duration(latest_row)
+    previous_duration = duration(previous[0][0]) if previous else None
     return StrengthTestSummary(
         name=name,
         unit=unit,
@@ -77,7 +83,12 @@ def _summarize_test(
         when=when_text(measured_on, today),
         change=float(latest) - float(previous[0][1]) if previous else None,
         due=days_ago >= STRENGTH_TEST_DUE_DAYS,
-        duration_s=duration(latest_row),
+        duration_s=latest_duration,
+        duration_change_s=(
+            latest_duration - previous_duration
+            if latest_duration is not None and previous_duration is not None
+            else None
+        ),
     )
 
 

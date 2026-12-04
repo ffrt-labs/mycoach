@@ -328,6 +328,17 @@ async def delete_body_measurement(
     return record
 
 
+STRENGTH_TEST_LIMITS: dict[str, float] = {
+    "grip_left_kg": 150.0,
+    "grip_right_kg": 150.0,
+    "dead_hang_s": 1800.0,
+    "carry_load_kg": 400.0,
+    "carry_duration_s": 1800.0,
+}
+"""The largest plausible value of each test (ticket #207). Above it, or at zero or below, a
+value is a typo. The bounds catch typos; they don't judge how strong the athlete is."""
+
+
 @dataclass(frozen=True)
 class StrengthTestRecord:
     """A Strength test reading as plain data: what was recorded, or what a delete removed.
@@ -376,9 +387,21 @@ async def record_strength_test(
     """Record a grip, dead hang and/or carry reading (ticket #207). ``measured_at`` is naive
     UTC.
 
-    Raises ``ValueError`` for a reading with no test, or a carry load without its duration
-    (or the reverse); the table refuses both too.
+    Raises ``ValueError`` for a reading with no test, a carry load without its duration (or
+    the reverse), or a value outside ``(0, STRENGTH_TEST_LIMITS]``. The table refuses the
+    first two too.
     """
+    values = {
+        "grip_left_kg": grip_left_kg,
+        "grip_right_kg": grip_right_kg,
+        "dead_hang_s": dead_hang_s,
+        "carry_load_kg": carry_load_kg,
+        "carry_duration_s": carry_duration_s,
+    }
+    for field_name, value in values.items():
+        if value is not None and not 0 < value <= STRENGTH_TEST_LIMITS[field_name]:
+            limit = STRENGTH_TEST_LIMITS[field_name]
+            raise ValueError(f"{field_name} must be above 0 and at most {limit:g}")
     if (carry_load_kg is None) != (carry_duration_s is None):
         raise ValueError("A carry needs both its load and its duration")
     if all(v is None for v in (grip_left_kg, grip_right_kg, dead_hang_s, carry_load_kg)):
@@ -441,6 +464,7 @@ __all__ = [
     "RecordedWorkout",
     "RecordedWorkouts",
     "StrengthTestRecord",
+    "STRENGTH_TEST_LIMITS",
     "SyncOutcome",
     "delete_body_measurement",
     "delete_source_credentials",

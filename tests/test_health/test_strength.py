@@ -75,3 +75,38 @@ async def test_the_list_is_bounded_by_since_and_limit() -> None:
 
     assert [r["dead_hang_s"] for r in since] == [63.0, 62.0]
     assert [r["dead_hang_s"] for r in limited] == [63.0]
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        {"grip_left_kg": 0.0},
+        {"grip_right_kg": 150.5},
+        {"dead_hang_s": -1.0},
+        {"dead_hang_s": 1800.5},
+        {"carry_load_kg": 400.5, "carry_duration_s": 60.0},
+        {"carry_load_kg": 64.0, "carry_duration_s": 1800.5},
+    ],
+    ids=["zero-grip", "grip-over-150", "negative-hang", "hang-over-1800", "load-over-400",
+         "duration-over-1800"],
+)  # fmt: skip
+async def test_a_non_positive_or_implausible_value_is_refused(values: dict[str, float]) -> None:
+    with pytest.raises(ValueError):
+        await health.record_strength_test(
+            ATHLETE, measured_at=datetime(2026, 11, 10, 7, 0), **values
+        )
+
+    assert await health.list_strength_tests(ATHLETE) == []
+
+
+async def test_the_limits_themselves_are_plausible() -> None:
+    await health.record_strength_test(
+        ATHLETE,
+        measured_at=datetime(2026, 11, 10, 7, 0),
+        grip_left_kg=150.0,
+        dead_hang_s=1800.0,
+        carry_load_kg=400.0,
+        carry_duration_s=1800.0,
+    )
+
+    assert len(await health.list_strength_tests(ATHLETE)) == 1

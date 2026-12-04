@@ -101,3 +101,18 @@ async def test_strength_tests_show_the_latest_its_change_and_the_history(
     assert "fresh" in resp.text
     assert f"deleteStrengthTest({latest.id})" in resp.text
     assert resp.text.count("data-strength-due") == 2  # grip and carry: never recorded
+
+
+async def test_the_carry_shows_its_load_and_duration_changes(client: AsyncClient) -> None:
+    now = datetime.utcnow()
+    await health.record_strength_test(
+        1, measured_at=now - timedelta(days=30), carry_load_kg=64.0, carry_duration_s=30.0
+    )
+    await health.record_strength_test(
+        1, measured_at=now - timedelta(days=1), carry_load_kg=64.0, carry_duration_s=90.0
+    )
+
+    resp = await client.get("/body")
+
+    assert "64 kg · 90 s" in resp.text
+    assert "(+0 kg, +60 s)" in resp.text

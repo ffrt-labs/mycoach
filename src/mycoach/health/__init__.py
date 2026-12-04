@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from mycoach.health.commands import (
+        STRENGTH_TEST_LIMITS,
         BodyMeasurementRecord,
         LinkOutcome,
         RecordedWorkout,
@@ -87,6 +88,7 @@ if TYPE_CHECKING:
     from mycoach.models.body_measurement import GarminPushStatus
 
 _EXPORTS = {
+    "STRENGTH_TEST_LIMITS": "mycoach.health.commands",
     "BodyMeasurementRecord": "mycoach.health.commands",
     "LinkOutcome": "mycoach.health.commands",
     "RecordedWorkout": "mycoach.health.commands",
@@ -169,6 +171,7 @@ def __dir__() -> list[str]:
 __all__ = [
     "BODY_HISTORY_LIMIT",
     "STRENGTH_HISTORY_LIMIT",
+    "STRENGTH_TEST_LIMITS",
     "UNPUSHED",
     "BodyMeasurementRecord",
     "CanonicalActivityRecorded",

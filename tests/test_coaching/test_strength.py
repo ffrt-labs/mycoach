@@ -81,6 +81,7 @@ def test_the_carry_is_its_load_with_the_duration_it_was_held() -> None:
     assert summary.carry.latest == 64.0
     assert summary.carry.duration_s == 60.0
     assert summary.carry.change == 4.0
+    assert summary.carry.duration_change_s == -15.0
     assert summary.grip.latest == 46.0
     assert summary.grip.change is None
 
@@ -90,3 +91,16 @@ def test_the_order_of_the_readings_does_not_matter() -> None:
 
     assert summary.dead_hang.latest == 62.0
     assert summary.dead_hang.change == 12.0
+
+
+def test_a_longer_carry_at_the_same_load_shows_as_a_duration_change() -> None:
+    summary = _summary(
+        [
+            _r(0, carry_load_kg=64.0, carry_duration_s=90.0),
+            _r(30, carry_load_kg=64.0, carry_duration_s=30.0),
+        ]
+    )
+
+    assert summary.carry.change == 0.0
+    assert summary.carry.duration_change_s == 60.0
+    assert summary.dead_hang.duration_change_s is None

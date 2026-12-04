@@ -116,7 +116,7 @@
                     </div>
                     {% if t.latest is not none %}
                     <div class="font-mono text-sm text-zinc-200 mt-1">
-                        {{ '%g' % t.latest }} {{ t.unit }}{% if t.duration_s is not none %} · {{ '%g' % t.duration_s }} s{% endif %}{% if t.change is not none %} <span class="text-zinc-500">({{ '%+g' % t.change }} {{ t.unit }})</span>{% endif %}
+                        {{ '%g' % t.latest }} {{ t.unit }}{% if t.duration_s is not none %} · {{ '%g' % t.duration_s }} s{% endif %}{% if t.change is not none %} <span class="text-zinc-500">({{ '%+g' % t.change }} {{ t.unit }}{% if t.duration_change_s is not none %}, {{ '%+g' % t.duration_change_s }} s{% endif %})</span>{% endif %}
                     </div>
                     <div class="text-xs text-zinc-500 mt-0.5">{{ t.when }}</div>
                     {% else %}

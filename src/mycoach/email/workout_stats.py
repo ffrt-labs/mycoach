@@ -12,7 +12,7 @@ from datetime import datetime
 from typing import Any
 
 from mycoach.coaching.context import PlanAdherence
-from mycoach.coaching.substitution import ZONE_BANDS, zone_minutes
+from mycoach.coaching.substitution import ZONE_BANDS
 from mycoach.email.coach_notes import NO_VALUE
 from mycoach.models.plan import SessionIntent
 
@@ -409,7 +409,7 @@ def _minutes(value: float) -> str:
 
 def zone_bar(activity: Activity | None, intent: str | None) -> ZoneBar | None:
     """Minutes per zone as a bar and legend, or None without zone data."""
-    minutes = zone_minutes((activity or {}).get("hr_zones"))
+    minutes: dict[int, float] = (activity or {}).get("zone_minutes") or {}
     total = sum(minutes.values())
     if total <= 0:
         return None

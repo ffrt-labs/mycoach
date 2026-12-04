@@ -113,6 +113,22 @@ class TestReadShapes:
         assert "data_source" not in activity
         assert activity["sources"] == ["logger"]
 
+    async def test_heart_rate_zones_are_minutes_per_zone_not_the_stored_json(self):
+        zones = [{"zoneNumber": 1, "secsInZone": 336}, {"zoneNumber": 2, "secsInZone": 1038}]
+        await health.record_garmin_activities(
+            ATHLETE, [_garmin_raw(12, START, heartRateZones=zones)]
+        )
+        activity, _ = await health.get_activity_with_details(ATHLETE, "12")
+        facts = await health.get_activity_facts(ATHLETE, START.date() - timedelta(days=1))
+        for read in (activity, facts[0]):
+            assert read["zone_minutes"] == {1: 5.6, 2: 17.3}
+            assert "hr_zones" not in read
+
+    async def test_an_activity_without_zones_has_empty_zone_minutes(self):
+        await health.record_workout(ATHLETE, "logger", _workout())
+        activity, _ = await health.get_activity_with_details(ATHLETE, "uuid-1")
+        assert activity["zone_minutes"] == {}
+
     async def test_unknown_activity_is_a_value_error(self):
         with pytest.raises(ValueError):
             await health.get_activity_with_details(ATHLETE, "nope")

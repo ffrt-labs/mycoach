@@ -815,34 +815,14 @@ def _format_availability(slots: list[dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
-def _format_hr_zones(hr_zones_json: str) -> str:
-    """Parse JSON hr_zones into a readable format for the LLM.
-
-    Handles Garmin format: list of objects with zone/zoneNumber and
-    minutes/secsInZone fields.
-    """
-    try:
-        zones = json.loads(hr_zones_json)
-    except (json.JSONDecodeError, TypeError):
-        return hr_zones_json  # fall back to raw string
-
-    if not isinstance(zones, list):
-        return hr_zones_json
-
+def _format_zone_minutes(zone_minutes: Mapping[int, float]) -> str:
+    """``Zone N: X min`` per zone, X rounded to one decimal with a trailing ``.0`` dropped."""
     parts = []
-    for z in zones:
-        zone_num = z.get("zoneNumber") or z.get("zone")
-        if zone_num is None:
-            continue
-        minutes = z.get("minutes")
-        if minutes is None:
-            secs = z.get("secsInZone")
-            if secs is not None:
-                minutes = round(secs / 60, 1)
-        if minutes is not None:
-            parts.append(f"Zone {zone_num}: {minutes} min")
-
-    return ", ".join(parts) if parts else hr_zones_json
+    for zone in sorted(zone_minutes):
+        minutes = round(zone_minutes[zone], 1)
+        shown = int(minutes) if minutes == int(minutes) else minutes
+        parts.append(f"Zone {zone}: {shown} min")
+    return ", ".join(parts)
 
 
 def _format_seconds_as_pace(seconds: float) -> str:
@@ -877,9 +857,9 @@ def _format_swimming_activity_detail(activity: dict[str, Any]) -> str:
         lines.append(f"- Avg pace: {_format_seconds_as_pace(pace_per_100)}/100m")
 
     # 4. HR time in zones
-    hr_zones = activity.get("hr_zones")
-    if hr_zones:
-        lines.append(f"- HR time in zones: {_format_hr_zones(hr_zones)}")
+    zone_minutes = activity.get("zone_minutes")
+    if zone_minutes:
+        lines.append(f"- HR time in zones: {_format_zone_minutes(zone_minutes)}")
 
     # 5. Aerobic training effect
     te = activity.get("training_effect_aerobic")
@@ -958,9 +938,9 @@ def _format_activity_detail(activity: dict[str, Any]) -> str:
         cadence_label = "Avg stroke rate (spm)" if sport == "swimming" else "Avg cadence (spm)"
         lines.append(f"- {cadence_label}: {cadence}")
 
-    hr_zones = activity.get("hr_zones")
-    if hr_zones:
-        lines.append(f"- HR zones: {_format_hr_zones(hr_zones)}")
+    zone_minutes = activity.get("zone_minutes")
+    if zone_minutes:
+        lines.append(f"- HR zones: {_format_zone_minutes(zone_minutes)}")
     return "\n".join(lines) if lines else "No activity data."
 
 

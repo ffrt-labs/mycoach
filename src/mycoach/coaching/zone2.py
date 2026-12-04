@@ -3,7 +3,8 @@
 Zone 2 time in the current Mon-Sun week to date against a weekly target, last full
 week's total next to it (on a Monday the week to date is near 0), and the week's
 minutes in the other bands. Every sport counts; an activity without usable HR zone
-data adds nothing and is counted as such. Zones are Garmin's, as stored.
+data adds nothing and is counted as such. Zones are Garmin's, as the Health-data API
+returns them (``zone_minutes``).
 
 The numbers are computed here and rendered by code in the email; the LLM only
 interprets them (``zone2_summary``). Evidence: docs/research/health-metrics.md section 6.
@@ -19,7 +20,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mycoach.coaching.context import get_activities_for_week
-from mycoach.coaching.substitution import ZONE_BANDS, zone_minutes
+from mycoach.coaching.substitution import ZONE_BANDS
 
 
 @dataclass(frozen=True)
@@ -96,7 +97,7 @@ def _tally(activities: Sequence[dict[str, Any]]) -> tuple[dict[int, float], int,
     totals: dict[int, float] = {}
     with_data = without = 0
     for a in activities:
-        minutes = zone_minutes(a.get("hr_zones"))
+        minutes: dict[int, float] = a.get("zone_minutes") or {}
         if sum(minutes.values()) <= 0:
             without += 1
             continue

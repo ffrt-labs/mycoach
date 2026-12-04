@@ -1,7 +1,6 @@
 """The code-rendered "Zone 2 this week" block of the daily briefing email (#203)."""
 
 import html as html_lib
-import json
 import re
 from datetime import date
 from typing import Any
@@ -25,8 +24,7 @@ def _settings() -> Settings:
 
 
 def _activity(start: str, **minutes: float) -> dict[str, Any]:
-    zones = [{"zoneNumber": int(z[1:]), "secsInZone": round(m * 60)} for z, m in minutes.items()]
-    return {"start_time": start, "hr_zones": json.dumps(zones) if zones else None}
+    return {"start_time": start, "zone_minutes": {int(z[1:]): float(m) for z, m in minutes.items()}}
 
 
 def _summary(

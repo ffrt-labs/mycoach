@@ -4,7 +4,6 @@ Code sums the week's Zone 2 minutes; the prompt hands the coach the same figures
 email shows, and when to apply the Zone 2 principle.
 """
 
-import json
 from datetime import date
 from typing import Any
 
@@ -19,8 +18,7 @@ TODAY = date(2026, 12, 3)  # a Thursday: the week runs Mon 30 Nov to Sun 6 Dec
 
 
 def _activity(start: str, **minutes: float) -> dict[str, Any]:
-    zones = [{"zoneNumber": int(z[1:]), "secsInZone": round(m * 60)} for z, m in minutes.items()]
-    return {"start_time": start, "hr_zones": json.dumps(zones) if zones else None}
+    return {"start_time": start, "zone_minutes": {int(z[1:]): float(m) for z, m in minutes.items()}}
 
 
 def _block(summary: Zone2Summary | None) -> str:

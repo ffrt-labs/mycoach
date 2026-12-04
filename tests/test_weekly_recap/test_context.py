@@ -9,7 +9,7 @@ from mycoach.coaching.context import (
     get_activities_for_week,
     get_gym_details_for_week,
     get_gym_performance_history,
-    get_plan_adherence_for_week,
+    get_week_completion,
 )
 from mycoach.coaching.workout_log import log_workouts
 from mycoach.models.activity import Activity, GymWorkoutDetail
@@ -84,13 +84,13 @@ class TestGetPlanAdherenceForWeek:
             session.add_all([s1, s2])
             await session.commit()
 
-            result = await get_plan_adherence_for_week(
+            result = await get_week_completion(
                 session, user_id, week_start, today=week_start + timedelta(days=7)
             )
             assert result is not None
             assert result["total_sessions"] == 2
             assert result["completed_sessions"] == 1
-            assert result["adherence_pct"] == 50.0
+            assert result["completion_pct"] == 50.0
             assert len(result["sessions"]) == 2
 
     async def test_auto_detects_completion_from_activities(self) -> None:
@@ -131,13 +131,13 @@ class TestGetPlanAdherenceForWeek:
             session.add(GymWorkoutDetail(activity_id=a1.id, exercise_title="Bench", set_index=1))
             await session.commit()
 
-            result = await get_plan_adherence_for_week(
+            result = await get_week_completion(
                 session, user_id, week_start, today=week_start + timedelta(days=7)
             )
             assert result is not None
             assert result["total_sessions"] == 2
             assert result["completed_sessions"] == 1
-            assert result["adherence_pct"] == 50.0
+            assert result["completion_pct"] == 50.0
 
             # Check per-session: gym=DONE, swimming=MISSED
             sessions_by_sport = {s["sport"]: s for s in result["sessions"]}
@@ -179,12 +179,12 @@ class TestGetPlanAdherenceForWeek:
             session.add(GymWorkoutDetail(activity_id=a1.id, exercise_title="Bench", set_index=1))
             await session.commit()
 
-            result = await get_plan_adherence_for_week(
+            result = await get_week_completion(
                 session, user_id, week_start, today=week_start + timedelta(days=7)
             )
             assert result is not None
             assert result["completed_sessions"] == 1
-            assert result["adherence_pct"] == 100.0
+            assert result["completion_pct"] == 100.0
 
     async def test_greedy_one_activity_per_session(self) -> None:
         """One activity consumes exactly one planned session of that sport."""
@@ -224,13 +224,13 @@ class TestGetPlanAdherenceForWeek:
             session.add(GymWorkoutDetail(activity_id=a1.id, exercise_title="Bench", set_index=1))
             await session.commit()
 
-            result = await get_plan_adherence_for_week(
+            result = await get_week_completion(
                 session, user_id, week_start, today=week_start + timedelta(days=7)
             )
             assert result is not None
             assert result["total_sessions"] == 2
             assert result["completed_sessions"] == 1
-            assert result["adherence_pct"] == 50.0
+            assert result["completion_pct"] == 50.0
 
     async def test_unlinked_logger_session_fills_a_slot_in_the_week(
         self, monkeypatch: pytest.MonkeyPatch
@@ -292,7 +292,7 @@ class TestGetPlanAdherenceForWeek:
                 session, user_id, [logged("fri", 14, "Barbell_Deadlift", deadlift.id)], "logger"
             )
 
-            result = await get_plan_adherence_for_week(
+            result = await get_week_completion(
                 session, user_id, WEEK, today=WEEK + timedelta(days=7)
             )
 
@@ -321,7 +321,7 @@ class TestGetPlanAdherenceForWeek:
             await _gym(session, user_id, sets=1, day=13)
             await session.commit()
 
-            result = await get_plan_adherence_for_week(
+            result = await get_week_completion(
                 session, user_id, WEEK, today=WEEK + timedelta(days=7)
             )
 
@@ -358,7 +358,7 @@ class TestGetPlanAdherenceForWeek:
             )
             await session.commit()
 
-            result = await get_plan_adherence_for_week(
+            result = await get_week_completion(
                 session, user_id, WEEK, today=WEEK + timedelta(days=7)
             )
 
@@ -369,7 +369,7 @@ class TestGetPlanAdherenceForWeek:
     async def test_no_plan_returns_none(self) -> None:
         async with test_session() as session:
             user_id = await _create_user(session)
-            result = await get_plan_adherence_for_week(
+            result = await get_week_completion(
                 session, user_id, date(2024, 6, 10), today=date(2024, 6, 10) + timedelta(days=7)
             )
             assert result is None
@@ -398,11 +398,11 @@ class TestGetPlanAdherenceForWeek:
             session.add_all([s1, s2])
             await session.commit()
 
-            result = await get_plan_adherence_for_week(
+            result = await get_week_completion(
                 session, user_id, week_start, today=week_start + timedelta(days=7)
             )
             assert result is not None
-            assert result["adherence_pct"] == 100.0
+            assert result["completion_pct"] == 100.0
 
     async def test_empty_gym_activity_does_not_complete_session(self) -> None:
         async with test_session() as session:
@@ -411,7 +411,7 @@ class TestGetPlanAdherenceForWeek:
             await _gym(session, user_id, sets=0)
             await session.commit()
 
-            result = await get_plan_adherence_for_week(
+            result = await get_week_completion(
                 session, user_id, WEEK, today=WEEK + timedelta(days=7)
             )
             assert result is not None
@@ -433,7 +433,7 @@ class TestGetPlanAdherenceForWeek:
             )
             await session.commit()
 
-            result = await get_plan_adherence_for_week(
+            result = await get_week_completion(
                 session, user_id, WEEK, today=WEEK + timedelta(days=7)
             )
             assert result is not None
@@ -461,7 +461,7 @@ class TestGetPlanAdherenceForWeek:
             await session.commit()
             assert first.id != second.id
 
-            result = await get_plan_adherence_for_week(
+            result = await get_week_completion(
                 session, user_id, WEEK, today=WEEK + timedelta(days=7)
             )
             assert result is not None
@@ -491,7 +491,7 @@ class TestGetPlanAdherenceForWeek:
             )
             await session.commit()
 
-            result = await get_plan_adherence_for_week(
+            result = await get_week_completion(
                 session, user_id, WEEK, today=WEEK + timedelta(days=7)
             )
             assert result is not None
@@ -504,7 +504,7 @@ class TestGetPlanAdherenceForWeek:
             session.add(PlannedSession(plan_id=plan_id, day_of_week=3, sport="gym", title="Pull"))
             await session.commit()
 
-            result = await get_plan_adherence_for_week(
+            result = await get_week_completion(
                 session, user_id, WEEK, today=WEEK + timedelta(days=7)
             )
             assert result is not None
@@ -524,7 +524,7 @@ class TestGetPlanAdherenceForWeek:
             )
             await session.commit()
 
-            result = await get_plan_adherence_for_week(
+            result = await get_week_completion(
                 session, user_id, WEEK, today=WEEK + timedelta(days=7)
             )
             assert result is not None
@@ -547,7 +547,7 @@ class TestGetPlanAdherenceForWeek:
             )
             await session.commit()
 
-            result = await get_plan_adherence_for_week(
+            result = await get_week_completion(
                 session, user_id, WEEK, today=WEEK + timedelta(days=7)
             )
             assert result is not None

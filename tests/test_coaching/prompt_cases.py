@@ -27,7 +27,7 @@ WEEK_2026_11_02_ADHERENCE: dict[str, Any] = {
     "total_sessions": 5,
     "completed_sessions": 4,
     "substituted_sessions": 1,
-    "adherence_pct": 80.0,
+    "completion_pct": 80.0,
     "sessions": [
         {
             "id": 1,
@@ -568,7 +568,7 @@ CASES: dict[str, tuple[str, dict[str, Any]]] = {
                 "plan_summary": "Test",
                 "total_sessions": 2,
                 "completed_sessions": 1,
-                "adherence_pct": 50.0,
+                "completion_pct": 50.0,
                 "sessions": [
                     {"day": "Monday", "sport": "gym", "title": "Push", "completed": True},
                     {"day": "Wednesday", "sport": "gym", "title": "Pull", "completed": False},

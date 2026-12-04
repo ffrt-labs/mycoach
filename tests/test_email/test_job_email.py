@@ -166,7 +166,7 @@ async def test_weekly_recap_email_gets_the_recapped_weeks_adherence(
         patch("mycoach.scheduler.jobs.CoachingEngine", return_value=mock_engine),
         patch("mycoach.scheduler.jobs.async_session", return_value=mock_session),
         patch("mycoach.scheduler.jobs._get_user_email_pref", AsyncMock(return_value=True)),
-        patch("mycoach.scheduler.jobs.get_plan_adherence_for_week", load),
+        patch("mycoach.scheduler.jobs.get_week_completion", load),
         patch("mycoach.scheduler.jobs.send_weekly_recap") as mock_send,
     ):
         await _weekly_recap()
@@ -191,7 +191,7 @@ async def test_weekly_recap_email_gets_the_episodes_touching_the_recapped_week(
         patch("mycoach.scheduler.jobs.CoachingEngine", return_value=mock_engine),
         patch("mycoach.scheduler.jobs.async_session", return_value=mock_session),
         patch("mycoach.scheduler.jobs._get_user_email_pref", AsyncMock(return_value=True)),
-        patch("mycoach.scheduler.jobs.get_plan_adherence_for_week", AsyncMock(return_value=None)),
+        patch("mycoach.scheduler.jobs.get_week_completion", AsyncMock(return_value=None)),
         patch("mycoach.scheduler.jobs.episodes_between", load),
         patch("mycoach.scheduler.jobs.send_weekly_recap") as mock_send,
     ):
@@ -214,7 +214,7 @@ async def test_weekly_recap_email_still_goes_when_the_episodes_cannot_be_read(
         patch("mycoach.scheduler.jobs.CoachingEngine", return_value=mock_engine),
         patch("mycoach.scheduler.jobs.async_session", return_value=mock_session),
         patch("mycoach.scheduler.jobs._get_user_email_pref", AsyncMock(return_value=True)),
-        patch("mycoach.scheduler.jobs.get_plan_adherence_for_week", AsyncMock(return_value=None)),
+        patch("mycoach.scheduler.jobs.get_week_completion", AsyncMock(return_value=None)),
         patch("mycoach.scheduler.jobs.episodes_between", AsyncMock(side_effect=RuntimeError)),
         patch("mycoach.scheduler.jobs.send_weekly_recap") as mock_send,
     ):
@@ -798,7 +798,7 @@ async def _send_post_workout(
             ("async_session", MagicMock(return_value=session)),
             ("_get_user_email_pref", AsyncMock(return_value=True)),
             ("local_today", MagicMock(return_value=THURSDAY)),
-            ("get_plan_adherence_for_week", adherence),
+            ("get_week_completion", adherence),
             ("life_context_for", life),
             ("get_open_this_week", open_week),
             ("find_matching_planned_session", planned or AsyncMock(return_value=None)),

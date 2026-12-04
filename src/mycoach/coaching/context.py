@@ -1,7 +1,7 @@
 """Database queries that gather context data for prompt building."""
 
 import logging
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, Literal, TypedDict
 from zoneinfo import ZoneInfo
@@ -12,19 +12,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from mycoach import health
 from mycoach.coaching.athlete import athlete_id_for
 from mycoach.coaching.body import BodySummary, summarize_body
-from mycoach.coaching.life_context import (
-    ExcusedStatus,
-    episodes_between,
-    excusing_days,
-    travel_on,
-)
+from mycoach.coaching.life_context import episodes_between
 from mycoach.coaching.prescriptions import NO_PRESCRIPTION, prescriptions_for
-from mycoach.coaching.substitution import (
-    DEFAULT_RULES,
-    TRAVEL_RULES,
-    SubstitutionRules,
-    can_substitute,
-    classify_activity_intent,
+from mycoach.coaching.week_completion import (
+    OWED_STATUSES,
+    PlannedSessionInput,
+    WeekCompletion,
+    compute_week_completion,
 )
 from mycoach.config import get_settings
 from mycoach.localtime import WEEKDAY_NAMES
@@ -106,130 +100,19 @@ async def get_mesocycle_context(session: AsyncSession, user_id: int) -> str | No
     return "Current mesocycle status:\n" + "\n".join(parts)
 
 
-SessionStatus = (
-    Literal["done", "substituted", "adapted_travel", "not_done", "not_done_travelling"]
-    | ExcusedStatus
-)
-
-OWED_STATUSES: frozenset[str] = frozenset({"not_done", "not_done_travelling"})
-"""Statuses of a session still owed this week (open in the briefing and the Logger)."""
-
-
-class SubstituteActivity(TypedDict):
-    """The unplanned activity that filled a leftover session by intent (#216)."""
-
-    external_id: str
-    sport: str
-    title: str
-    day: str  # its own weekday name, for the recap's "← Padel Sun" row (#232)
-    # The classified intent it delivered (a SessionIntent value); None only when a
-    # relaxed rule accepted an activity the classifier can't read.
-    intent: str | None
-    # Key metrics, for judging the stimulus delivered (#217).
-    duration_minutes: int | None
-    avg_hr: int | None
-    training_effect_aerobic: float | None
-
-
-class ExtraActivity(TypedDict):
-    """An in-week activity that filled no planned session (#216)."""
-
-    external_id: str
-    sport: str
-    title: str
-    day: str
-    duration_minutes: int | None
-    intent: str | None  # classified intent; None when unclassifiable
-
-
-class SessionAdherence(TypedDict):
-    """One planned session of the week and whether it was done.
-
-    ``completed`` is week-scoped (ADR 0005) and true for ``status`` "done",
-    "substituted" and "adapted_travel" (#221: substituted under the relaxed travel
-    rules on a travel day). "excused_ill" (#220) and "excused_travel" (a "no
-    training possible" travel day) are not-done sessions an episode excused: out
-    of the week's denominator. "not_done_travelling" is not done, planned on a
-    travel day, and still in the denominator. ``actual_day`` names the day of the activity that
-    completed it and ``on_planned_day`` says whether that was the planned day;
-    both are ``None`` when no activity completed it (not done, or ticked by hand).
-    On planned day is informational, never a penalty. ``substitute`` is set
-    only when ``status`` is "substituted" or "adapted_travel". ``done_by`` is the
-    external id of the activity that completed it (its substitute's included), so a
-    post-workout email can say which session its activity did (#235); None when no
-    activity completed it.
-    """
-
-    id: int
-    day: str
-    sport: str
-    title: str
-    intent: str | None
-    completed: bool
-    status: SessionStatus
-    on_planned_day: bool | None
-    actual_day: str | None
-    substitute: SubstituteActivity | None
-    done_by: str | None
-
-
-class PlanAdherence(TypedDict):
-    """How much of a week's plan was done (``get_plan_adherence_for_week``).
-
-    ``completed_sessions`` counts substituted sessions too; ``substituted_sessions``
-    says how many of them were ("4/5 done · 1 substituted"), ``adapted_sessions``
-    how many were adapted on a trip (#221). ``extras`` are the week's activities
-    that filled no session.
-
-    ``total_sessions`` is the denominator: the planned sessions minus the
-    ``excused_sessions`` (#220), which life context episodes excused.
-    ``excused_days`` counts the week's excusing days by the status they give
-    (``{"excused_ill": 3}``), however many sessions they found to excuse.
-    """
-
-    plan_id: int
-    plan_summary: str | None
-    total_sessions: int
-    completed_sessions: int
-    substituted_sessions: int
-    adapted_sessions: int
-    excused_sessions: int
-    excused_days: dict[str, int]
-    adherence_pct: float
-    sessions: list[SessionAdherence]
-    extras: list[ExtraActivity]
-
-
-def _intent_value(activity: dict[str, Any]) -> str | None:
-    intent = classify_activity_intent(activity)
-    return None if intent is None else intent.value
-
-
-async def get_plan_adherence_for_week(
+async def get_week_completion(
     session: AsyncSession,
     user_id: int,
     week_start: date,
     *,
     today: date,
-) -> PlanAdherence | None:
-    """Get plan adherence data for a given week.
+) -> WeekCompletion | None:
+    """The week's Completion of its latest plan (``week_completion.compute_week_completion``).
 
-    Returns a dict with the plan_id it measured (the week's latest plan),
-    total_sessions, completed_sessions, adherence_pct, per-session breakdown
-    and the week's extra activities. Returns None if no plan exists for the week.
-
-    A substitute's own day picks its rules: an activity on a travel day (#221)
-    is judged by ``substitution.TRAVEL_RULES`` and fills the session as Adapted
-    (travel); any other by ``DEFAULT_RULES``, as Substituted, whatever day the
-    session was planned on. A session planned on a travel day and left is Not
-    done (travelling).
-
-    Life context episodes (#220) then excuse leftover sessions: each excusing
-    day (a sick day) excuses at most one not-done session, its own day's first,
-    then the earliest one planned on or before it, never a later one.
-
-    ``today`` is the athlete's local day (``localtime.local_today``): it bounds
-    an open episode, which covers days up to today, never the future.
+    Loads the plan's sessions, the health activity facts (the week's plus any
+    linked from outside it) and the week's life context episodes. Returns None
+    if no plan exists for the week. ``today`` is the athlete's local day
+    (``localtime.local_today``): it bounds an open episode.
     """
     stmt = (
         select(WeeklyPlan)
@@ -240,8 +123,7 @@ async def get_plan_adherence_for_week(
         .order_by(WeeklyPlan.created_at.desc())
         .limit(1)
     )
-    result = await session.execute(stmt)
-    plan = result.scalar_one_or_none()
+    plan = (await session.execute(stmt)).scalar_one_or_none()
     if plan is None:
         return None
 
@@ -250,242 +132,33 @@ async def get_plan_adherence_for_week(
         .where(PlannedSession.plan_id == plan.id)
         .order_by(PlannedSession.day_of_week)
     )
-    sessions_result = await session.execute(sessions_stmt)
-    sessions = sessions_result.scalars().all()
-
-    # Cross-reference actual activities to detect completions missed by post-workout flow.
+    planned = [
+        PlannedSessionInput.from_row(s) for s in (await session.execute(sessions_stmt)).scalars()
+    ]
     # The facts come from the health module, keyed by external id (never SQL on health).
-    linked_ids = {s.activity_external_id for s in sessions if s.activity_external_id is not None}
+    linked_ids = {s.activity_external_id for s in planned if s.activity_external_id is not None}
     facts = await health.get_activity_facts(
         await athlete_id_for(session, user_id), week_start, sorted(linked_ids)
     )
-    by_id = {f["external_id"]: f for f in facts}
-    in_week = [f for f in facts if f["in_week"]]
-
-    # Claim guard (#129): a gym activity with no performed sets never fulfils a
-    # prescription. Other sports count as before.
-    def fulfils(external_id: str, sport: str) -> bool:
-        return sport != "gym" or by_id[external_id]["has_performed_sets"]
-
-    # Pass 1: a session whose linked activity still fulfils it consumes exactly
-    # that activity, so it can't also fill a different session.
-    done: set[int] = set()
-    consumed: set[str] = set()
-    done_on: dict[int, date] = {}  # session id -> day of the activity that completed it
-    done_by: dict[int, str] = {}  # session id -> external id of that activity
-    for s in sessions:
-        if s.activity_external_id is None:
-            continue
-        fact = by_id.get(s.activity_external_id)
-        if (
-            fact is not None
-            and s.activity_external_id not in consumed
-            and fulfils(s.activity_external_id, fact["sport"])
-        ):
-            done.add(s.id)
-            consumed.add(s.activity_external_id)
-            done_on[s.id] = fact["start_date"]
-            done_by[s.id] = s.activity_external_id
-
-    # Manual completes: no linked activity, nothing consumed.
-    for s in sessions:
-        if s.completed and s.activity_external_id is None:
-            done.add(s.id)
-
-    # Pass 2: match remaining eligible activities to leftover sessions by sport
-    # within the week, not by day (ADR 0005): a session done on another day was
-    # still done. One activity fills one session, so extras never inflate
-    # completion. A session whose link no longer fulfils it is unlinked here:
-    # its activity returns to the pool.
-    #
-    # Unlinked Logger activities feed the pool too (#214, revisiting #146): not
-    # picking the plan in the Logger says the athlete didn't follow the
-    # prescription to the set, not that the session wasn't done. Set-level
-    # adherence scores still need the explicit link (``plan_linking``).
-    def planned_on(s: PlannedSession) -> date:
-        return week_start + timedelta(days=s.day_of_week)
-
-    def fill(
-        pool: list[dict[str, Any]], accepts: Callable[[PlannedSession, dict[str, Any]], bool]
-    ) -> dict[int, dict[str, Any]]:
-        """Fill leftover sessions from ``pool``, one activity each; returns session id ->
-        activity. Day is a soft preference: activities on a session's own day go to
-        it first, then the rest fill leftover sessions in day order. What is left
-        stays in ``pool``."""
-        pool.sort(key=lambda a: (a["start_date"], a["external_id"]))
-        filled: dict[int, dict[str, Any]] = {}
-        for same_day_only in (True, False):
-            for s in sessions:
-                if s.id in done:
-                    continue
-                match = next(
-                    (
-                        a
-                        for a in pool
-                        if (not same_day_only or a["start_date"] == planned_on(s)) and accepts(s, a)
-                    ),
-                    None,
-                )
-                if match is not None:
-                    pool.remove(match)
-                    done.add(s.id)
-                    done_on[s.id] = match["start_date"]
-                    done_by[s.id] = match["external_id"]
-                    filled[s.id] = match
-        return filled
-
-    matched = fill(
-        [
-            a
-            for a in in_week
-            if a["external_id"] not in consumed and fulfils(a["external_id"], a["sport"])
-        ],
-        lambda s, a: a["sport"] == s.sport,
-    )
-    consumed.update(a["external_id"] for a in matched.values())
-
-    # Pass 3 (#216): a leftover session with an intent can be filled by an
-    # unplanned activity that delivered that intent and enough of its volume:
-    # Substituted. Same-sport matches above go first, and one activity still
-    # fills at most one session. The substitute pool is every in-week activity
-    # not yet credited; the claim guard is a same-sport rule, and an empty gym
-    # session never classifies as strength anyway.
     episodes = await episodes_between(session, user_id, week_start, week_start + timedelta(days=6))
-
-    def travelling(day: date) -> bool:
-        return travel_on(episodes, day, today=today) is not None
-
-    def rules_for(activity: dict[str, Any]) -> SubstitutionRules:
-        return TRAVEL_RULES if travelling(activity["start_date"]) else DEFAULT_RULES
-
-    substitutes = [a for a in in_week if a["external_id"] not in consumed]
-    substituted = fill(
-        substitutes, lambda s, a: can_substitute(a, s.intent, s.duration_minutes, rules_for(a))
+    return compute_week_completion(
+        plan_id=plan.id,
+        plan_summary=plan.summary,
+        planned=planned,
+        facts=facts,
+        episodes=episodes,
+        week_start=week_start,
+        today=today,
     )
-
-    # Excusal (#220): after every way of being done, so a session done while ill
-    # is done, never excused. A day excuses once however many episodes cover it.
-    excusing = excusing_days(episodes, week_start, today=today)
-    excused: dict[int, ExcusedStatus] = {}
-    leftover_days: list[tuple[date, ExcusedStatus]] = []
-    for day, excused_status in excusing.items():
-        own = next(
-            (
-                s
-                for s in sessions
-                if s.id not in done and s.id not in excused and planned_on(s) == day
-            ),
-            None,
-        )
-        if own is not None:
-            excused[own.id] = excused_status
-        else:
-            leftover_days.append((day, excused_status))
-    # A sick day with nothing of its own excuses the earliest not-done session
-    # planned on or before it: owed work it kept the athlete from, never a later one.
-    for day, excused_status in leftover_days:
-        other = next(
-            (
-                s
-                for s in sessions
-                if s.id not in done and s.id not in excused and planned_on(s) <= day
-            ),
-            None,
-        )
-        if other is not None:
-            excused[other.id] = excused_status
-    session_list: list[SessionAdherence] = []
-    statuses: list[str] = []
-    completed = 0
-    for s in sessions:
-        is_done = s.id in done
-        if is_done:
-            completed += 1
-        actual = done_on.get(s.id)
-        sub = substituted.get(s.id)
-        on_trip = travelling(planned_on(s))
-        status: SessionStatus
-        if sub is not None:
-            status = "adapted_travel" if travelling(sub["start_date"]) else "substituted"
-        elif is_done:
-            status = "done"
-        elif s.id in excused:
-            status = excused[s.id]
-        elif on_trip:
-            status = "not_done_travelling"
-        else:
-            status = "not_done"
-        statuses.append(status)
-        session_list.append(
-            {
-                "id": s.id,
-                "day": WEEKDAY_NAMES[s.day_of_week],
-                "sport": s.sport,
-                "title": s.title,
-                "intent": s.intent,
-                "completed": is_done,
-                "status": status,
-                "on_planned_day": None if actual is None else actual == planned_on(s),
-                "actual_day": None if actual is None else WEEKDAY_NAMES[actual.weekday()],
-                "substitute": (
-                    None
-                    if sub is None
-                    else {
-                        "external_id": sub["external_id"],
-                        "sport": sub["sport"],
-                        "title": sub["title"],
-                        "day": WEEKDAY_NAMES[sub["start_date"].weekday()],
-                        "intent": _intent_value(sub),
-                        "duration_minutes": sub["duration_minutes"],
-                        "avg_hr": sub["avg_hr"],
-                        "training_effect_aerobic": sub["training_effect_aerobic"],
-                    }
-                ),
-                "done_by": done_by.get(s.id),
-            }
-        )
-
-    extras: list[ExtraActivity] = []
-    for a in substitutes:
-        extras.append(
-            {
-                "external_id": a["external_id"],
-                "sport": a["sport"],
-                "title": a["title"],
-                "day": WEEKDAY_NAMES[a["start_date"].weekday()],
-                "duration_minutes": a["duration_minutes"],
-                "intent": _intent_value(a),
-            }
-        )
-
-    total = len(sessions) - len(excused)
-    adherence_pct = round(completed / total * 100, 1) if total > 0 else 0.0
-    excused_days: dict[str, int] = {}
-    for excused_status in excusing.values():
-        excused_days[excused_status] = excused_days.get(excused_status, 0) + 1
-
-    return {
-        "plan_id": plan.id,
-        "plan_summary": plan.summary,
-        "total_sessions": total,
-        "completed_sessions": completed,
-        "substituted_sessions": statuses.count("substituted"),
-        "adapted_sessions": statuses.count("adapted_travel"),
-        "excused_sessions": len(excused),
-        "excused_days": excused_days,
-        "adherence_pct": adherence_pct,
-        "sessions": session_list,
-        "extras": extras,
-    }
 
 
 async def week_completion_of(
     session: AsyncSession, user_id: int, plan: WeeklyPlan, today: date
-) -> PlanAdherence | None:
+) -> WeekCompletion | None:
     """``plan``'s week completion, or None when its week measures another plan
     (a newer one for the same week): then only the plan's own ticks are known."""
-    adherence = await get_plan_adherence_for_week(session, user_id, plan.week_start, today=today)
-    return adherence if adherence is not None and adherence["plan_id"] == plan.id else None
+    completion = await get_week_completion(session, user_id, plan.week_start, today=today)
+    return completion if completion is not None and completion["plan_id"] == plan.id else None
 
 
 async def sessions_excused_ill_between(
@@ -500,19 +173,19 @@ async def sessions_excused_ill_between(
     count = 0
     monday = start - timedelta(days=start.weekday())
     while monday <= end:
-        adherence = await get_plan_adherence_for_week(session, user_id, monday, today=today)
-        if adherence is not None:
-            count += sum(1 for s in adherence["sessions"] if s["status"] == "excused_ill")
+        completion = await get_week_completion(session, user_id, monday, today=today)
+        if completion is not None:
+            count += sum(1 for s in completion["sessions"] if s["status"] == "excused_ill")
         monday += timedelta(days=7)
     return count
 
 
 def done_session_ids(
-    adherence: PlanAdherence | None, planned: Sequence[PlannedSession]
+    completion: WeekCompletion | None, planned: Sequence[PlannedSession]
 ) -> set[int]:
     """The planned sessions counted done: by week completion when measured, else ticked."""
-    if adherence is not None:
-        return {s["id"] for s in adherence["sessions"] if s["completed"]}
+    if completion is not None:
+        return {s["id"] for s in completion["sessions"] if s["completed"]}
     return {ps.id for ps in planned if ps.completed}
 
 
@@ -549,17 +222,17 @@ async def get_open_this_week(
 ) -> OpenThisWeek | None:
     """The planned sessions of ``today``'s week not yet completed, in planned-day order.
 
-    Completion is the week-scoped one from ``get_plan_adherence_for_week``, so a
+    Completion is the week-scoped one from ``get_week_completion``, so a
     session done on another day is not open and one whose day passed undone is.
     None when the week has no plan.
     """
     week_start = today - timedelta(days=today.weekday())
-    adherence = await get_plan_adherence_for_week(session, user_id, week_start, today=today)
-    if adherence is None:
+    completion = await get_week_completion(session, user_id, week_start, today=today)
+    if completion is None:
         return None
 
     # An excused session (#220) is no longer owed; one on a trip (#221) still is.
-    open_ids = [s["id"] for s in adherence["sessions"] if s["status"] in OWED_STATUSES]
+    open_ids = [s["id"] for s in completion["sessions"] if s["status"] in OWED_STATUSES]
     rows = (
         (
             await session.execute(

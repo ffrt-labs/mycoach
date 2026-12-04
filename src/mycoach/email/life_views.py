@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
-from mycoach.coaching.context import OpenThisWeek, PlanAdherence
+from mycoach.coaching.context import OpenThisWeek
 from mycoach.coaching.life_context import (
     DayEffect,
     Episode,
@@ -21,6 +21,7 @@ from mycoach.coaching.life_context import (
     is_jet_lag,
     travel_on,
 )
+from mycoach.coaching.week_completion import WeekCompletion
 from mycoach.email.tones import LIFE_CONTEXT_STYLE, SESSION_STATUS_CHIP, Chip, intent_chip
 from mycoach.models.life_context import EpisodeKind, Equipment
 from mycoach.models.plan import INTENT_LABEL
@@ -128,7 +129,7 @@ _STATUS_VERB: dict[str, str] = {
 
 
 def week_status(
-    week: PlanAdherence | None, activity: Mapping[str, Any] | None
+    week: WeekCompletion | None, activity: Mapping[str, Any] | None
 ) -> WeekStatus | None:
     """The activity's place in its week's Completion, or None (no plan that week, or
     the Completion doesn't name the activity)."""

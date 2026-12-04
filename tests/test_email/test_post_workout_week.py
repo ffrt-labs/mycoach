@@ -6,14 +6,9 @@ from datetime import date
 from typing import Any
 from unittest.mock import patch
 
-from mycoach.coaching.context import (
-    ExtraActivity,
-    OpenSession,
-    OpenThisWeek,
-    PlanAdherence,
-    SessionAdherence,
-)
+from mycoach.coaching.context import OpenSession, OpenThisWeek
 from mycoach.coaching.life_context import Episode, LifeContext, RampBack
+from mycoach.coaching.week_completion import ExtraActivity, SessionCompletion, WeekCompletion
 from mycoach.config import Settings
 from mycoach.email.sender import send_post_workout
 from mycoach.models.life_context import EpisodeKind, Equipment
@@ -55,7 +50,7 @@ def _session(
     intent: str | None = None,
     done_by: str | None = None,
     substitute_id: str | None = None,
-) -> SessionAdherence:
+) -> SessionCompletion:
     return {
         "id": hash(title) % 1000,
         "day": day,
@@ -83,8 +78,8 @@ def _session(
 
 
 def _week(
-    sessions: list[SessionAdherence], extras: list[ExtraActivity] | None = None
-) -> PlanAdherence:
+    sessions: list[SessionCompletion], extras: list[ExtraActivity] | None = None
+) -> WeekCompletion:
     return {
         "plan_id": 1,
         "plan_summary": None,
@@ -94,7 +89,7 @@ def _week(
         "adapted_sessions": 0,
         "excused_sessions": 0,
         "excused_days": {},
-        "adherence_pct": 0.0,
+        "completion_pct": 0.0,
         "sessions": sessions,
         "extras": extras or [],
     }

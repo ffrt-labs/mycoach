@@ -1283,7 +1283,7 @@ def _format_plan_adherence(adherence: Mapping[str, Any] | None) -> str:
         counts.append(excused)
     lines = [
         f"Completion: {adherence['completed_sessions']}/{adherence['total_sessions']} "
-        f"planned sessions done ({adherence['adherence_pct']:g}%) — {', '.join(counts)}"
+        f"planned sessions done ({adherence['completion_pct']:g}%) — {', '.join(counts)}"
     ]
     dated = [s for s in sessions if s.get("on_planned_day") is not None]
     if dated:

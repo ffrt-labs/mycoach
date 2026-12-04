@@ -2,7 +2,7 @@
 
 from datetime import date, datetime
 
-from mycoach.coaching.context import get_open_this_week, get_plan_adherence_for_week
+from mycoach.coaching.context import get_open_this_week, get_week_completion
 from mycoach.models.activity import Activity, GymWorkoutDetail
 from mycoach.models.life_context import LifeContextEpisode
 from mycoach.models.plan import PlannedSession, WeeklyPlan
@@ -84,12 +84,12 @@ async def test_five_planned_sick_three_days_two_done_is_two_of_two() -> None:
         session.add(_ran(user_id, 7))
         await session.commit()
 
-        result = await get_plan_adherence_for_week(session, user_id, WEEK, today=AFTER)
+        result = await get_week_completion(session, user_id, WEEK, today=AFTER)
 
     assert result is not None
     assert result["total_sessions"] == 2
     assert result["completed_sessions"] == 2
-    assert result["adherence_pct"] == 100.0
+    assert result["completion_pct"] == 100.0
     assert result["excused_sessions"] == 3
     assert result["excused_days"] == {"excused_ill": 3}
     by_title = {s["title"]: s["status"] for s in result["sessions"]}
@@ -108,7 +108,7 @@ async def test_a_sick_day_with_nothing_planned_excuses_an_earlier_not_done_sessi
         session.add(_ill(user_id, 4, 4))  # Wednesday, a rest day
         await session.commit()
 
-        result = await get_plan_adherence_for_week(session, user_id, WEEK, today=AFTER)
+        result = await get_week_completion(session, user_id, WEEK, today=AFTER)
 
     assert result is not None
     assert [s["status"] for s in result["sessions"]] == ["excused_ill", "not_done"]
@@ -121,7 +121,7 @@ async def test_a_sick_day_never_excuses_a_later_session() -> None:
         session.add(_ill(user_id, 2, 2))  # Monday, a rest day
         await session.commit()
 
-        result = await get_plan_adherence_for_week(session, user_id, WEEK, today=AFTER)
+        result = await get_week_completion(session, user_id, WEEK, today=AFTER)
 
     assert result is not None
     assert [s["status"] for s in result["sessions"]] == ["not_done"]
@@ -136,7 +136,7 @@ async def test_done_sessions_are_never_excused_and_extra_sick_days_excuse_nothin
         session.add(_ran(user_id, 7))
         await session.commit()
 
-        result = await get_plan_adherence_for_week(session, user_id, WEEK, today=AFTER)
+        result = await get_week_completion(session, user_id, WEEK, today=AFTER)
 
     assert result is not None
     assert [s["status"] for s in result["sessions"]] == ["excused_ill", "done"]
@@ -151,7 +151,7 @@ async def test_mild_days_excuse_nothing() -> None:
         session.add(_ill(user_id, 2, 4, "mild"))
         await session.commit()
 
-        result = await get_plan_adherence_for_week(session, user_id, WEEK, today=AFTER)
+        result = await get_week_completion(session, user_id, WEEK, today=AFTER)
 
     assert result is not None
     assert result["excused_sessions"] == 0
@@ -166,7 +166,7 @@ async def test_overlapping_episodes_excuse_each_day_once() -> None:
         session.add(_ill(user_id, 3, 3))
         await session.commit()
 
-        result = await get_plan_adherence_for_week(session, user_id, WEEK, today=AFTER)
+        result = await get_week_completion(session, user_id, WEEK, today=AFTER)
 
     assert result is not None
     assert result["excused_sessions"] == 2

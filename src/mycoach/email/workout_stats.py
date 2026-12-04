@@ -11,8 +11,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from mycoach.coaching.context import PlanAdherence
 from mycoach.coaching.substitution import ZONE_BANDS
+from mycoach.coaching.week_completion import WeekCompletion
 from mycoach.email.coach_notes import NO_VALUE
 from mycoach.models.plan import SessionIntent
 
@@ -391,7 +391,7 @@ INTENT_ZONE_TARGET: dict[str, str] = {
 def session_intent(
     activity: Activity | None,
     planned: Mapping[str, Any] | None,
-    week: PlanAdherence | None,
+    week: WeekCompletion | None,
 ) -> str | None:
     """The intent of the session the activity did: its planned session's, else the one
     its week's Completion says it did."""

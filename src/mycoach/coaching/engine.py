@@ -13,7 +13,6 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mycoach.coaching.context import (
-    PlanAdherence,
     find_matching_planned_session,
     get_active_routine,
     get_activities_for_week,
@@ -29,12 +28,12 @@ from mycoach.coaching.context import (
     get_last_week_cardio_performance,
     get_mesocycle_context,
     get_open_this_week,
-    get_plan_adherence_for_week,
     get_recent_activities,
     get_similar_activities,
     get_sport_profiles,
     get_today_health,
     get_today_planned_sessions,
+    get_week_completion,
 )
 from mycoach.coaching.email_schemas import (
     CardioPlanV5,
@@ -74,6 +73,7 @@ from mycoach.coaching.sleep_regularity import (
 from mycoach.coaching.steps import load_steps_summary
 from mycoach.coaching.strict_schema import ResponseSchema, response_schema
 from mycoach.coaching.vo2max import Vo2maxSummary, load_vo2max_summary
+from mycoach.coaching.week_completion import WeekCompletion
 from mycoach.coaching.zone2 import Zone2Summary, load_zone2_summary
 from mycoach.config import get_settings
 from mycoach.localtime import local_today
@@ -521,7 +521,9 @@ class CoachingEngine:
                 )
             )
 
-    def _score_plan_completion(self, plan_adherence: PlanAdherence | None, *, at: datetime) -> None:
+    def _score_plan_completion(
+        self, plan_adherence: WeekCompletion | None, *, at: datetime
+    ) -> None:
         """Emit ``plan_sessions_completed_ratio`` on the recapped week's plan trace.
 
         A skipped session never reaches prescription fulfillment, so only the
@@ -1260,9 +1262,7 @@ class CoachingEngine:
 
         # Gather context. ``today`` bounds an open life context episode (#220).
         today = local_today(get_settings().timezone, now=self._clock())
-        plan_adherence = await get_plan_adherence_for_week(
-            session, user_id, week_start, today=today
-        )
+        plan_adherence = await get_week_completion(session, user_id, week_start, today=today)
         weekly_activities = await get_activities_for_week(session, user_id, week_start)
         health_trends = await get_health_trends(session, user_id, days=7, today=week_start)
         mesocycle_ctx = await get_mesocycle_context(session, user_id)

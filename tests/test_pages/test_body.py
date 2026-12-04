@@ -81,7 +81,7 @@ async def test_with_no_strength_tests_the_section_invites_a_first_reading(
                   'name="carry_load_kg"', 'name="carry_duration_s"'):  # fmt: skip
         assert field in resp.text
     assert "No strength tests yet" in resp.text
-    assert resp.text.count("Due") == 3
+    assert resp.text.count("data-strength-due") == 3
 
 
 async def test_strength_tests_show_the_latest_its_change_and_the_history(
@@ -100,4 +100,4 @@ async def test_strength_tests_show_the_latest_its_change_and_the_history(
     assert "(2 days ago)" in resp.text
     assert "fresh" in resp.text
     assert f"deleteStrengthTest({latest.id})" in resp.text
-    assert resp.text.count("Due") == 2  # grip and carry: never recorded
+    assert resp.text.count("data-strength-due") == 2  # grip and carry: never recorded

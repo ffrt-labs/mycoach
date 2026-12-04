@@ -118,6 +118,7 @@ async def list_strength_tests(session: AsyncSession = Depends(get_db)) -> list[d
 
 @router.delete("/strength-tests/{test_id}", status_code=204)
 async def delete_strength_test(test_id: int, session: AsyncSession = Depends(get_db)) -> Response:
+    """Delete one of the athlete's readings; 404 for an unknown id or another athlete's."""
     deleted = await health.delete_strength_test(
         await athlete_id_for(session, DEFAULT_USER_ID), test_id
     )

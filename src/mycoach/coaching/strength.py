@@ -19,7 +19,8 @@ STRENGTH_TEST_DUE_DAYS = 90
 
 @dataclass(frozen=True)
 class StrengthTestSummary:
-    """One test's latest reading. ``latest`` is None when the test was never recorded."""
+    """One test (grip, dead hang or carry) across the athlete's readings. ``latest`` is
+    None when that test was never recorded."""
 
     name: str
     unit: str
@@ -50,13 +51,15 @@ def _grip(row: dict[str, Any]) -> float | None:
     return max(hands) if hands else None
 
 
-def _test(
+def _summarize_test(
     name: str,
     unit: str,
     rows: list[dict[str, Any]],
     value: Callable[[dict[str, Any]], float | None],
     today: date,
     tz: ZoneInfo,
+    *,
+    duration: Callable[[dict[str, Any]], float | None] = lambda _row: None,
 ) -> StrengthTestSummary:
     """``rows`` are newest first; only the ones with a value for this test count."""
     readings = [(row, v) for row in rows if (v := value(row)) is not None]
@@ -74,7 +77,7 @@ def _test(
         when=when_text(measured_on, today),
         change=float(latest) - float(previous[0][1]) if previous else None,
         due=days_ago >= STRENGTH_TEST_DUE_DAYS,
-        duration_s=latest_row.get("carry_duration_s") if name == "Farmer's carry" else None,
+        duration_s=duration(latest_row),
     )
 
 
@@ -88,7 +91,17 @@ def summarize_strength(
     today = local_today(tz, now)
     rows = sorted(readings, key=lambda r: str(r["measured_at"]), reverse=True)
     return StrengthSummary(
-        grip=_test("Grip", "kg", rows, _grip, today, tz),
-        dead_hang=_test("Dead hang", "s", rows, lambda r: r.get("dead_hang_s"), today, tz),
-        carry=_test("Farmer's carry", "kg", rows, lambda r: r.get("carry_load_kg"), today, tz),
+        grip=_summarize_test("Grip", "kg", rows, _grip, today, tz),
+        dead_hang=_summarize_test(
+            "Dead hang", "s", rows, lambda r: r.get("dead_hang_s"), today, tz
+        ),
+        carry=_summarize_test(
+            "Farmer's carry",
+            "kg",
+            rows,
+            lambda r: r.get("carry_load_kg"),
+            today,
+            tz,
+            duration=lambda r: r.get("carry_duration_s"),
+        ),
     )

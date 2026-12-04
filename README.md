@@ -30,7 +30,7 @@ Each principle names the **data that triggers it**, and the coach raises one onl
 
 The coach never repeats a principle you already follow, and it never recommends a supplement or a dose. The principles are part of every coaching prompt, versioned like the prompts themselves, in [`prompts/principles/v1.md`](src/mycoach/prompts/principles/v1.md).
 
-Under the methodology, the Digest is an expert synthesis (tier 2). Tracing each principle back to primary research is in progress (AUDIT_ISSUE).
+Under the methodology, the Digest is an expert synthesis (tier 2). Tracing each principle back to primary research is in progress ([#285](https://github.com/ffrt-labs/mycoach/issues/285)).
 
 ## Features
 

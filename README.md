@@ -1,127 +1,111 @@
 # MyCoach
 
-AI-powered personal fitness coaching app. Ingests data from Garmin (biometrics, activities) and Hevy CSV exports (gym workouts), analyzes it with the Claude API, and delivers personalized training plans and coaching feedback via a PWA and email.
+[![Python quality](https://github.com/ffrt-labs/mycoach/actions/workflows/quality.yml/badge.svg)](https://github.com/ffrt-labs/mycoach/actions/workflows/quality.yml)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
 
-Built for a single technically-proficient user training across multiple sports (gym, swimming, padel).
+**A personal AI coach that reads your Garmin and gym data through published research, not guesswork.**
+
+<img src="docs/superpowers/specs/assets/2026-12-03-mobile-email/after/daily_briefing-344-light.png" alt="The daily briefing email on a phone: readiness verdict, the session to do today, a guardrail for tomorrow, last night's sleep and recovery, and tonight's habits" width="300" align="right">
+
+MyCoach pulls health metrics and activities from Garmin Connect and gym sets from its own offline logger. It turns them into a weekly training plan, a morning briefing, post-workout feedback and a weekly recap, delivered as a phone-first web app and as email.
+
+It is built for one athlete training across gym, swimming, padel and running. Two rules shape every piece of advice:
+
+- **Code computes the numbers and the LLM interprets them.** HRV against your baseline, resting-HR trend, weekly Zone 2 minutes, sleep regularity and the rest are calculated by code and shown as they are. The model writes the judgment around them and never invents a figure.
+- **Every metric, threshold and habit rule must cite a source.** Peer-reviewed research comes first and expert syntheses second. Device scores are used as context only. See [Methodology](#methodology).
+
+<br clear="right">
+
+## Coaching principles
+
+The coach's habit advice comes from a versioned set of **Coaching principles**, taken from the *Huberman Lab Neural Network Digest Vol. 1* (Toolkit for Sleep, Foundational Fitness Protocol, The Science & Use of Cold Exposure). They cover sleep timing, caffeine and alcohol, training time of day, Zone 2 volume, cold exposure, jet lag, illness and stress.
+
+Each principle names the **data that triggers it**, and the coach raises one only when your data gives a reason:
+
+> *Wake at the same time every day.* **When:** wake times in the health data vary by more than about 1 h.
+>
+> *Weekly Zone 2 target 180–200 min.* **When:** this week's Zone 2 minutes are well short of the target.
+>
+> *No caffeine 8–10 h before bed.* **When:** sleep score is poor or awake time long, and you mention caffeine or a late pre-workout drink.
+
+The coach never repeats a principle you already follow, and it never recommends a supplement or a dose. The principles are part of every coaching prompt, versioned like the prompts themselves, in [`prompts/principles/v1.md`](src/mycoach/prompts/principles/v1.md).
+
+Under the methodology, the Digest is an expert synthesis (tier 2). Tracing each principle back to primary research is in progress (AUDIT_ISSUE).
 
 ## Features
 
-- **Multi-source data ingestion** — Garmin Connect for health metrics (HRV, sleep, Body Battery, training readiness, VO2 max) and activities (swimming, padel); Hevy CSV for detailed gym data (exercises, weights, reps, RPE)
-- **Weekly workout plans** — AI-generated training plans across gym, swimming, and padel based on availability, biometrics, performance history, and mesocycle position. Gym and cardio days are automatically interleaved for optimal recovery spacing
-- **Daily coaching feedback** — Morning briefing with sleep assessment, recovery status, training readiness verdict, and workout adjustments
-- **Post-workout analysis** — Actual vs. planned comparison, HR zone analysis, training effect, and recommendations
-- **Progressive programming** — Mesocycle tracking (4-6 week blocks), auto-progression, and fatigue management
-- **Mesocycle management** — Configure periodized training blocks (build/peak/deload phases) per sport, with week tracking and progression rules that guide the AI's programming decisions
-- **PWA interface** — Mobile-first dashboard with HTMX for real-time interactivity
-- **Email delivery** — Weekly plans, daily briefings, post-workout reports, and weekly recaps
+### Coaching
+- **Daily briefing.** A readiness verdict, the session to do today (picked from the week's open sessions), guardrails for tomorrow, last night's sleep and recovery, and tonight's habits.
+- **Weekly plan.** Your routine's gym days with weights and RPE adjusted from last week's performance, plus cardio sessions designed around your goals, availability and mesocycle phase. Each session has an intent (strength, aerobic base, threshold, intervals, recovery, skill).
+- **Post-workout analysis.** Actual against planned, time in HR zones, training effect and what to change next time. It runs once the activity has settled across all its sources.
+- **Weekly recap.** Completion per Mon–Sun week, with Substitutions (an unplanned activity that delivered the planned stimulus) counted separately, and a look at the last four weeks.
+- **Life context.** Tell the coach you're ill or travelling. Sick days excuse sessions, a Ramp-back eases you in afterwards, and trips adapt the plan to the equipment you'll have and apply jet-lag advice.
+- **Mesocycles.** Build, peak and deload blocks per sport, which set the volume and intensity the plan aims for.
 
-## Getting Started
+### Evidence-based tracking
+Every one of these is computed by code and backed by a citation in [the research notes](docs/research/health-metrics.md):
+- **VO2max trend**: 8 weekly means, because a single Garmin estimate is noise
+- **Weekly Zone 2 minutes** against a target (default 180)
+- **Resting HR**: 7-day average and trend
+- **HRV**: the 7-day average against your personal baseline band
+- **Sleep regularity**: how much your wake time moves across the week
+- **Daily steps**: 7-day average against a target (default 10,000)
+- **Waist, waist-to-height and weight trend**, entered on the Body page
+- **Strength tests**: grip, dead hang and farmer's carry, due every 90 days
 
-### Prerequisites
+### Logging and data
+- **Offline gym logger.** An installable PWA for the gym floor. It shows the week's prescriptions, works without signal and syncs when you're back on Wi-Fi.
+- **Garmin Connect sync.** Daily health metrics and activities. Weight entered in MyCoach is pushed to Garmin.
 
-- Python 3.11+
-- [uv](https://docs.astral.sh/uv/) package manager
-- A Garmin Connect account (for biometric data)
-- An OpenRouter API key with prepaid credits (for AI coaching)
+### Delivery and observability
+- **Phone-first web app** (HTMX) and **email**, laid out for phones and dark mode.
+- **Grafana dashboards** over read-only Analytics views of your data.
+- **Langfuse tracing.** Every coaching run is one trace with code-computed quality scores. Prompts are versioned in Langfuse, and a change can be tested on a dataset before it's promoted.
+- **Privacy.** Health context goes only to an LLM provider that keeps no data and doesn't train on it ([ADR 0004](docs/adr/0004-coaching-provider-must-not-train-on-health-context.md)).
 
-### Installation
+## Methodology
+
+MyCoach ranks its sources: **peer-reviewed research** (meta-analyses, cohort studies, RCTs) above **expert syntheses** (such as the Huberman Lab Digest), and **device-proprietary scores** (Body Battery, Training Readiness) as context only. Associations are described as associations, never as causes. Every number the coach reads is computed by code from the data, and every rule names the data that triggers it.
+
+How data becomes advice, the evidence tiers, the limits, and the checklist every new metric or rule has to pass are in **[docs/METHODOLOGY.md](docs/METHODOLOGY.md)**. The per-metric evidence is in [docs/research/health-metrics.md](docs/research/health-metrics.md).
+
+## Quick start
+
+You need Python 3.11+, [uv](https://docs.astral.sh/uv/), a Garmin Connect account and an [OpenRouter](https://openrouter.ai) API key with prepaid credits.
 
 ```bash
-# Clone the repository
-git clone https://github.com/your-username/mycoach.git
-cd mycoach
-
-# Install dependencies
+git clone git@github.com:ffrt-labs/mycoach.git && cd mycoach
 uv sync --dev
-
-# Configure environment
-cp .env.example .env
-# Edit .env with your credentials (Garmin, Claude API key, etc.)
-
-# Run database migrations
-uv run alembic upgrade head
-```
-
-### Running
-
-```bash
-# Start the development server
+cp .env.example .env              # then fill in the values below
+uv run python -m mycoach.tools.migrate
 uv run uvicorn src.mycoach.main:app --reload
 ```
 
-The app will be available at `http://localhost:8000`.
-
-### Importing Gym Data
-
-Export your workouts from the Hevy app (Profile > Settings > Export Workouts), then upload the CSV via the PWA or the API:
-
-```bash
-curl -X POST http://localhost:8000/api/sources/hevy/import \
-  -F "file=@hevy_export.csv"
-```
-
-### Configuring Mesocycles
-
-Mesocycles are periodized training blocks (typically 4-6 weeks) that tell the AI coach where you are in your training cycle. Each sport can have one active mesocycle with three phases:
-
-| Phase | Purpose |
-|-------|---------|
-| **Build** | Progressive overload — increasing volume and intensity each week |
-| **Peak** | Highest intensity — performance testing and competition prep |
-| **Deload** | Reduced volume — recovery and adaptation before the next block |
-
-Navigate to `/mesocycles` in the PWA to create and manage mesocycles. For each sport, you configure:
-
-- **Block length** — how many weeks the cycle lasts (e.g., 4)
-- **Current week** — where you are in the block (e.g., week 3 of 4)
-- **Phase** — build, peak, or deload
-- **Start date** — when the block began
-- **Progression rules** — optional JSON with sport-specific parameters (e.g., `{"weight_increment_kg": 2.5}`)
-
-The mesocycle context is included in weekly plan generation prompts (`gym_adjustment` and `cardio_plan`). Without a mesocycle configured, the LLM falls back to general progressive programming. With one configured, it tailors volume, intensity, and exercise selection to your current phase and week position — e.g., pushing harder in build week 3 vs. cutting volume in a deload week.
-
-You can also manage mesocycles via the REST API:
-
-```bash
-# Create a mesocycle
-curl -X POST http://localhost:8000/api/mesocycles \
-  -H "Content-Type: application/json" \
-  -d '{"sport": "gym", "block_length_weeks": 4, "start_date": "2026-03-03", "phase": "build"}'
-
-# List all mesocycles
-curl http://localhost:8000/api/mesocycles
-
-# Update phase and week
-curl -X PUT http://localhost:8000/api/mesocycles/gym \
-  -H "Content-Type: application/json" \
-  -d '{"phase": "deload", "current_week": 4}'
-
-# Delete a mesocycle
-curl -X DELETE http://localhost:8000/api/mesocycles/gym
-```
+Open <http://localhost:8000>. Local development uses SQLite. Production runs on Postgres with Docker Compose (see [deployment](docs/deployment.md)).
 
 ## Configuration
 
-All configuration is via environment variables (or a `.env` file). See `.env.example` for the full list. Key settings:
+Everything is configured through environment variables, and [`.env.example`](.env.example) documents every one. The ones you need first:
 
-| Variable | Description |
-|----------|-------------|
-| `MYCOACH_DB_URL` | Database connection string |
-| `MYCOACH_GARMIN_EMAIL` | Garmin Connect email |
-| `MYCOACH_GARMIN_PASSWORD` | Garmin Connect password |
-| `MYCOACH_LLM_PROVIDER` | `openrouter` (default) or `claude_code` |
-| `MYCOACH_OPENROUTER_API_KEY` | OpenRouter API key; boot fails without it when the provider is `openrouter`. Spend is capped by the prepaid credits (keep auto top-up off). Requests demand zero data retention, but OpenRouter still routes to "Safety Retention" endpoints unless the account's privacy setting is **ZDR only**, so set it |
-| `MYCOACH_OPENROUTER_MODEL_DAILY` | OpenRouter model for every operation except `cardio-plan` |
-| `MYCOACH_OPENROUTER_MODEL_WEEKLY` | OpenRouter model for `cardio-plan` |
-| `MYCOACH_EMAIL_ENABLED` | Enable email delivery |
-| `LANGFUSE_BASE_URL` | Langfuse server, e.g. `http://langfuse-web:3000` over the `langfuse-ingest` network (a deploy *variable*, not a secret) |
-| `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` | Keys of the `mycoach` Langfuse project. Tracing is on only when all three Langfuse variables are set; the boot log says which |
+| Variable | Purpose |
+|----------|---------|
+| `MYCOACH_ENCRYPTION_KEY` | Encrypts stored credentials. Generate one with the command in `.env.example` |
+| `MYCOACH_GARMIN_EMAIL` / `MYCOACH_GARMIN_PASSWORD` | Garmin Connect login |
+| `MYCOACH_OPENROUTER_API_KEY` | LLM access. Set the OpenRouter account's privacy setting to **ZDR only** and keep auto top-up off |
+| `MYCOACH_EMAIL_ENABLED` | Turns on email delivery (Resend or SMTP) |
+| `LANGFUSE_BASE_URL` / `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` | Optional tracing. It's on only when all three are set |
 
-## More docs
+## Documentation
 
-- [Architecture](docs/architecture.md): tech stack, project structure, data pipeline, decisions
-- [Deployment](docs/deployment.md): HTTPS for the logger PWA, homelab-edge, Android install
-- [Development](docs/development.md): tests, lint, migrations, scripts, tracing and evals
+| Doc | What's in it |
+|-----|--------------|
+| [METHODOLOGY.md](docs/METHODOLOGY.md) | Evidence hierarchy, how data becomes advice, the rule for adding metrics and rules |
+| [research/health-metrics.md](docs/research/health-metrics.md) | The evidence behind each tracked metric |
+| [CONTEXT.md](CONTEXT.md) | Domain vocabulary: Canonical activity, Completion, Substitution, Coach note… |
+| [architecture.md](docs/architecture.md) | Stack, code layout, data ingestion, coaching runs, prompts |
+| [deployment.md](docs/deployment.md) | Docker Compose, HTTPS for the logger, installing on Android |
+| [development.md](docs/development.md) | Tests, lint, migrations, scripts, tracing and evals |
+| [adr/](docs/adr/) | Architecture decision records |
 
 ## License
 

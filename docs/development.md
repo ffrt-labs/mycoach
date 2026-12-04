@@ -17,9 +17,18 @@ uv run mypy src/mycoach/
 # Apply formatting
 uv run ruff format .
 
-# Create a new database migration
+# Apply both migration histories (coaching + health, in the required order)
+uv run python -m mycoach.tools.migrate
+
+# Create a new migration: coaching schema, or health schema
 uv run alembic revision --autogenerate -m "description"
+uv run alembic -c alembic_health.ini revision --autogenerate -m "description"
 ```
+
+Any change to a prompt template or the Coaching principles ships as a new bundled
+version with updated golden files in `tests/test_coaching/golden_prompts/` (ADR 0003).
+A change to what the coach tracks, or to a threshold it reads, also follows the
+checklist in [METHODOLOGY.md](METHODOLOGY.md#adding-or-changing-a-rule).
 
 ## Scripts
 
@@ -51,9 +60,9 @@ Requires saved Garmin tokens in `.garmin_tokens/` (created automatically on firs
 ## Tracing and evals
 
 To check that every scheduled coaching run has a trace, run
-`python -m mycoach.tools.trace_coverage --days 30`. See [docs/trace-coverage.md](docs/trace-coverage.md).
+`uv run python -m mycoach.tools.trace_coverage --days 30`. See [trace-coverage.md](trace-coverage.md).
 
 To test a prompt change on a Langfuse dataset before promoting it, run
-`python -m mycoach.evals run --dataset <name> --label staging --limit N`, or a
-prompt experiment in the Langfuse UI. See [docs/evals.md](docs/evals.md) for the
+`uv run python -m mycoach.evals run --dataset <name> --label staging --limit N`, or a
+prompt experiment in the Langfuse UI. See [evals.md](evals.md) for the
 UI's LLM connection setup, the dataset item contract and dataset sizes.

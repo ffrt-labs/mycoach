@@ -64,7 +64,7 @@ The [Coaching principles](../src/mycoach/prompts/principles/v1.md) are the coach
 - **No supplements.** The coach never recommends a supplement or a dose. It only refers to one the athlete already reports taking.
 - **Versioned.** The file is `principles/v1.md` (`PRINCIPLES_VERSION` in `prompt_builder.py`). A change is a new version with golden prompt files ([ADR 0003](adr/0003-langfuse-source-of-truth-for-coaching-prompts.md)).
 
-**Evidence status: tier 2, primary-source audit pending (AUDIT_ISSUE).** Each principle is being traced back to peer-reviewed research and marked supported, weak/extrapolated or contested. Two are already flagged:
+**Evidence status: tier 2, primary-source audit pending ([#285](https://github.com/ffrt-labs/mycoach/issues/285)).** Each principle is being traced back to peer-reviewed research and marked supported, weak/extrapolated or contested. Two are already flagged:
 
 - **Zone 2 at 180–200 min a week.** Storoschuk 2025 (*Sports Med*) disputes that Zone 2 is the optimal intensity, and Garmin's default zones rarely match lactate-defined Zone 2.
 - **Minute counts for morning light.** These are extrapolated. Windred 2024 (*PNAS*) supports daytime light in general.

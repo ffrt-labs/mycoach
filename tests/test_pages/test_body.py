@@ -1,6 +1,6 @@
 """The Body page and its dashboard shortcut (ticket #198)."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from unittest.mock import MagicMock
 
 import pytest
@@ -69,3 +69,35 @@ async def test_the_dashboard_has_a_log_weight_waist_shortcut(client: AsyncClient
 
     assert 'href="/body"' in resp.text
     assert "Log weight/waist" in resp.text
+
+
+async def test_with_no_strength_tests_the_section_invites_a_first_reading(
+    client: AsyncClient,
+) -> None:
+    resp = await client.get("/body")
+
+    assert "Strength tests" in resp.text
+    for field in ('name="grip_left_kg"', 'name="grip_right_kg"', 'name="dead_hang_s"',
+                  'name="carry_load_kg"', 'name="carry_duration_s"'):  # fmt: skip
+        assert field in resp.text
+    assert "No strength tests yet" in resp.text
+    assert resp.text.count("Due") == 3
+
+
+async def test_strength_tests_show_the_latest_its_change_and_the_history(
+    client: AsyncClient,
+) -> None:
+    now = datetime.utcnow()
+    await health.record_strength_test(1, measured_at=now - timedelta(days=40), dead_hang_s=60.0)
+    latest = await health.record_strength_test(
+        1, measured_at=now - timedelta(days=2), dead_hang_s=65.0, note="fresh"
+    )
+
+    resp = await client.get("/body")
+
+    assert "65 s" in resp.text
+    assert "+5 s" in resp.text
+    assert "(2 days ago)" in resp.text
+    assert "fresh" in resp.text
+    assert f"deleteStrengthTest({latest.id})" in resp.text
+    assert resp.text.count("Due") == 2  # grip and carry: never recorded

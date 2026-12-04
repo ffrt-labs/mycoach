@@ -17,8 +17,12 @@ The complete collection of Observed health facts. One boundary owns this record 
 _Avoid_: MyCoach database, source-specific store
 
 **Body measurement**:
-A weight and/or waist reading the athlete enters by hand on the Body page: an Observed health fact with no source record behind it. The health side is its source of truth and issues its ID, the one internal ID the Health-data API returns, used only to name the reading back for a delete. Garmin Connect receives a one-way, downstream copy of the weight; Garmin weigh-ins are never imported back.
+A weight and/or waist reading the athlete enters by hand on the Body page: an Observed health fact with no source record behind it. The health side is its source of truth and issues its ID, one of the two internal IDs the Health-data API returns (with the Strength test's), used only to name the reading back for a delete. Garmin Connect receives a one-way, downstream copy of the weight; Garmin weigh-ins are never imported back.
 _Avoid_: Body data owned by MyCoach, Garmin weigh-in, weight metric
+
+**Strength test**:
+A periodic grip, dead hang and/or farmer's carry reading the athlete enters by hand on the Body page: an Observed health fact Garmin can't measure. Grip is in kg per hand and summarised as the best hand; a dead hang is in seconds; a carry is a total load in kg held for a duration in seconds, always entered together. The health side owns it and issues its ID, used only to name the reading back for a delete. A test is due when it has no reading for 90 days. It is separate from a Body measurement, and from the free-text benchmarks on a Sport profile.
+_Avoid_: Strength benchmark (for the record), Body measurement, 1RM, strength session
 
 **Canonical activity**:
 The single observed activity that represents a session after reconciling source records from Garmin, the logger, or an import. The health side owns ingestion, deduplication, and reconciliation.

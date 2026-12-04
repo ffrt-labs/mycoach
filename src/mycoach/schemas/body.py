@@ -39,3 +39,37 @@ class HeightUpdate(BaseModel):
 
 class HeightRead(BaseModel):
     height_cm: float | None
+
+
+class StrengthTestCreate(BaseModel):
+    """One Strength test reading (ticket #207). ``measured_at`` is local wall time, or aware;
+    omitted means now. Bounds refuse a typo, not a weak or strong athlete."""
+
+    measured_at: datetime | None = None
+    grip_left_kg: float | None = Field(default=None, gt=0, le=150)
+    grip_right_kg: float | None = Field(default=None, gt=0, le=150)
+    dead_hang_s: float | None = Field(default=None, gt=0, le=1800)
+    carry_load_kg: float | None = Field(default=None, gt=0, le=400)
+    carry_duration_s: float | None = Field(default=None, gt=0, le=1800)
+    note: str | None = Field(default=None, max_length=500)
+
+    @model_validator(mode="after")
+    def _a_test_and_a_whole_carry(self) -> "StrengthTestCreate":
+        if (self.carry_load_kg is None) != (self.carry_duration_s is None):
+            raise ValueError("A carry needs both its load and its duration")
+        tests = (self.grip_left_kg, self.grip_right_kg, self.dead_hang_s, self.carry_load_kg)
+        if all(v is None for v in tests):
+            raise ValueError("Enter at least one test: grip, dead hang or carry")
+        return self
+
+
+class StrengthTestRead(BaseModel):
+    id: int
+    measured_at: datetime
+    """UTC."""
+    grip_left_kg: float | None
+    grip_right_kg: float | None
+    dead_hang_s: float | None
+    carry_load_kg: float | None
+    carry_duration_s: float | None
+    note: str | None

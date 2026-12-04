@@ -19,14 +19,17 @@ if TYPE_CHECKING:
         LinkOutcome,
         RecordedWorkout,
         RecordedWorkouts,
+        StrengthTestRecord,
         SyncOutcome,
         delete_body_measurement,
         delete_source_credentials,
+        delete_strength_test,
         has_source_credentials,
         issue_athlete,
         link_garmin,
         record_body_measurement,
         record_garmin_activities,
+        record_strength_test,
         record_workout,
         record_workouts,
         set_athlete_height,
@@ -49,6 +52,7 @@ if TYPE_CHECKING:
     )
     from mycoach.health.queries import (
         BODY_HISTORY_LIMIT,
+        STRENGTH_HISTORY_LIMIT,
         get_activities_for_week,
         get_activity,
         get_activity_facts,
@@ -78,10 +82,16 @@ if TYPE_CHECKING:
         list_settled_activities_since,
         list_snapshots,
         list_sports,
+        list_strength_tests,
     )
     from mycoach.models.body_measurement import GarminPushStatus
 
 _EXPORTS = {
+    "list_strength_tests": "mycoach.health.queries",
+    "STRENGTH_HISTORY_LIMIT": "mycoach.health.queries",
+    "record_strength_test": "mycoach.health.commands",
+    "delete_strength_test": "mycoach.health.commands",
+    "StrengthTestRecord": "mycoach.health.commands",
     "BodyMeasurementRecord": "mycoach.health.commands",
     "LinkOutcome": "mycoach.health.commands",
     "RecordedWorkout": "mycoach.health.commands",
@@ -157,6 +167,11 @@ def __dir__() -> list[str]:
 
 
 __all__ = [
+    "list_strength_tests",
+    "STRENGTH_HISTORY_LIMIT",
+    "record_strength_test",
+    "delete_strength_test",
+    "StrengthTestRecord",
     "BODY_HISTORY_LIMIT",
     "UNPUSHED",
     "BodyMeasurementRecord",

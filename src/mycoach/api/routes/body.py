@@ -1,8 +1,9 @@
-"""Body API: weight and waist readings and the athlete's height (ticket #198).
+"""Body API: weight and waist readings, the athlete's height (ticket #198) and Strength
+tests (#207).
 
-Body measurements are Observed health facts entered manually; the health side is their
-source of truth. Writes go through health commands, reads through health queries (the
-boundary of #186): this module never touches the health schema.
+Body measurements and Strength tests are Observed health facts entered manually; the health
+side is their source of truth. Writes go through health commands, reads through health
+queries (the boundary of #186): this module never touches the health schema.
 """
 
 from dataclasses import asdict
@@ -22,6 +23,8 @@ from mycoach.schemas.body import (
     BodyMeasurementRead,
     HeightRead,
     HeightUpdate,
+    StrengthTestCreate,
+    StrengthTestRead,
 )
 
 router = APIRouter(prefix="/api/body", tags=["body"])
@@ -85,3 +88,39 @@ async def set_height(body: HeightUpdate, session: AsyncSession = Depends(get_db)
     athlete_id = await athlete_id_for(session, DEFAULT_USER_ID)
     await health.set_athlete_height(athlete_id, body.height_cm)
     return {"height_cm": body.height_cm}
+
+
+@router.post("/strength-tests", response_model=StrengthTestRead, status_code=201)
+async def create_strength_test(
+    body: StrengthTestCreate, session: AsyncSession = Depends(get_db)
+) -> dict[str, Any]:
+    """Log a grip, dead hang and/or farmer's carry reading."""
+    recorded = await health.record_strength_test(
+        await athlete_id_for(session, DEFAULT_USER_ID),
+        measured_at=to_naive_utc(body.measured_at, get_settings().timezone),
+        grip_left_kg=body.grip_left_kg,
+        grip_right_kg=body.grip_right_kg,
+        dead_hang_s=body.dead_hang_s,
+        carry_load_kg=body.carry_load_kg,
+        carry_duration_s=body.carry_duration_s,
+        note=body.note.strip() if body.note else None,
+    )
+    return asdict(recorded)
+
+
+@router.get("/strength-tests", response_model=list[StrengthTestRead])
+async def list_strength_tests(session: AsyncSession = Depends(get_db)) -> list[dict[str, Any]]:
+    """The last ``STRENGTH_HISTORY_LIMIT`` readings, newest first."""
+    return await health.list_strength_tests(
+        await athlete_id_for(session, DEFAULT_USER_ID), limit=health.STRENGTH_HISTORY_LIMIT
+    )
+
+
+@router.delete("/strength-tests/{test_id}", status_code=204)
+async def delete_strength_test(test_id: int, session: AsyncSession = Depends(get_db)) -> Response:
+    deleted = await health.delete_strength_test(
+        await athlete_id_for(session, DEFAULT_USER_ID), test_id
+    )
+    if deleted is None:
+        raise HTTPException(status_code=404, detail="Strength test not found")
+    return Response(status_code=204)

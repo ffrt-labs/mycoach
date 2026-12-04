@@ -1,6 +1,8 @@
-"""Body page: log weight and waist, enter height, see the latest readings (ticket #198)."""
+"""Body page: log weight and waist, enter height, see the latest readings (ticket #198),
+and log Strength tests with a per-test summary (#207)."""
 
-from datetime import datetime
+from datetime import UTC, datetime
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse
@@ -10,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from mycoach import health
 from mycoach.api.defaults import DEFAULT_USER_ID
 from mycoach.coaching.athlete import athlete_id_for
+from mycoach.coaching.strength import summarize_strength
 from mycoach.config import get_settings
 from mycoach.database import get_db
 from mycoach.localtime import local_now
@@ -29,7 +32,13 @@ async def body_page(request: Request, session: AsyncSession = Depends(get_db)) -
         {**m, "measured_at": datetime.fromisoformat(m["measured_at"])}
         for m in await health.list_body_measurements(athlete_id, limit=health.BODY_HISTORY_LIMIT)
     ]
-    now_local = local_now(get_settings().timezone)
+    # Every reading: the summary needs each test's last two, and they come a few a year.
+    strength_tests = [
+        {**t, "measured_at": datetime.fromisoformat(t["measured_at"])}
+        for t in await health.list_strength_tests(athlete_id, limit=None)
+    ]
+    tz = ZoneInfo(get_settings().timezone)
+    now_local = local_now(tz)
     templates: Jinja2Templates = request.app.state.templates
     return templates.TemplateResponse(
         request,
@@ -42,5 +51,7 @@ async def body_page(request: Request, session: AsyncSession = Depends(get_db)) -
             "protocol_hint": PROTOCOL_HINT,
             "unpushed": health.UNPUSHED,
             "history_limit": health.BODY_HISTORY_LIMIT,
+            "strength": summarize_strength(strength_tests, now=datetime.now(UTC), tz=tz),
+            "strength_tests": strength_tests[: health.STRENGTH_HISTORY_LIMIT],
         },
     )

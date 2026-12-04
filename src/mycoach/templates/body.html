@@ -5,7 +5,7 @@
 <div class="space-y-6 pb-20 sm:pb-6">
     <!-- Header -->
     <div>
-        <p class="text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Weight · waist</p>
+        <p class="text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Weight · waist · strength</p>
         <h1 class="text-2xl font-bold text-zinc-50 mt-0.5">Body</h1>
         <p class="text-sm text-zinc-400 mt-1">Log a weigh-in or a waist check. The coach reads the trend, never a single day.</p>
     </div>
@@ -98,6 +98,110 @@
             {% endif %}
         </div>
     </div>
+    <!-- Strength tests (#207) -->
+    <div class="rounded-xl border border-white/[0.07] bg-surface overflow-hidden">
+        <div class="px-4 py-4 space-y-4">
+            <div>
+                <h2 class="text-lg font-semibold text-zinc-50">Strength tests</h2>
+                <p class="text-sm text-zinc-400 mt-1">Grip, dead hang and farmer's carry. Garmin can't measure them: retest every 3 months.</p>
+            </div>
+            <ul class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {% for t in strength.tests %}
+                <li class="rounded-lg border border-white/[0.06] px-3 py-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-medium text-zinc-500 uppercase tracking-wide">{{ t.name }}</span>
+                        {% if t.due %}
+                        <span class="rounded-full border border-amber-500/25 bg-amber-500/[0.08] px-2 py-0.5 text-[11px] font-medium text-amber-300">Due</span>
+                        {% endif %}
+                    </div>
+                    {% if t.latest is not none %}
+                    <div class="font-mono text-sm text-zinc-200 mt-1">
+                        {{ '%g' % t.latest }} {{ t.unit }}{% if t.duration_s is not none %} · {{ '%g' % t.duration_s }} s{% endif %}{% if t.change is not none %} <span class="text-zinc-500">({{ '%+g' % t.change }} {{ t.unit }})</span>{% endif %}
+                    </div>
+                    <div class="text-xs text-zinc-500 mt-0.5">{{ t.when }}</div>
+                    {% else %}
+                    <div class="text-xs text-zinc-500 mt-1">Not recorded yet</div>
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+
+            <form id="strength-form" onsubmit="logStrengthTest(event)" class="space-y-3">
+                <div>
+                    <label class="block text-[11px] font-medium text-zinc-500 uppercase tracking-wide mb-1">Date &amp; time</label>
+                    <input type="datetime-local" name="measured_at" value="{{ now_local }}" required
+                        class="w-full rounded-lg text-sm px-3 py-2">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-medium text-zinc-500 uppercase tracking-wide mb-1">Grip left (kg)</label>
+                        <input type="number" name="grip_left_kg" step="0.5" min="0.5" max="150" inputmode="decimal"
+                            class="w-full rounded-lg text-sm px-3 py-2 font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-medium text-zinc-500 uppercase tracking-wide mb-1">Grip right (kg)</label>
+                        <input type="number" name="grip_right_kg" step="0.5" min="0.5" max="150" inputmode="decimal"
+                            class="w-full rounded-lg text-sm px-3 py-2 font-mono">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-zinc-500 uppercase tracking-wide mb-1">Dead hang (s)</label>
+                    <input type="number" name="dead_hang_s" step="1" min="1" max="1800" inputmode="numeric"
+                        class="w-full rounded-lg text-sm px-3 py-2 font-mono">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-medium text-zinc-500 uppercase tracking-wide mb-1">Carry load (kg)</label>
+                        <input type="number" name="carry_load_kg" step="0.5" min="0.5" max="400" inputmode="decimal"
+                            class="w-full rounded-lg text-sm px-3 py-2 font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-medium text-zinc-500 uppercase tracking-wide mb-1">Carry time (s)</label>
+                        <input type="number" name="carry_duration_s" step="1" min="1" max="1800" inputmode="numeric"
+                            class="w-full rounded-lg text-sm px-3 py-2 font-mono">
+                    </div>
+                </div>
+                <p class="text-xs text-zinc-500 leading-relaxed">Grip: the best of 2–3 squeezes per hand on a dynamometer. Carry: the total load in both hands, and how long you held it.</p>
+                <div>
+                    <label class="block text-[11px] font-medium text-zinc-500 uppercase tracking-wide mb-1">Note (optional)</label>
+                    <input type="text" name="note" maxlength="500" placeholder="e.g. after a rest day, new dynamometer"
+                        class="w-full rounded-lg text-sm px-3 py-2">
+                </div>
+                <button type="submit"
+                    class="w-full bg-accent hover:bg-accent-soft text-ink font-semibold py-2.5 px-4 rounded-lg transition-colors text-sm">
+                    Save strength test
+                </button>
+            </form>
+
+            {% if strength_tests %}
+            <ul class="divide-y divide-white/[0.06]">
+                {% for t in strength_tests %}
+                <li class="flex items-center justify-between py-2.5 gap-3">
+                    <div class="min-w-0">
+                        <div class="font-mono text-sm text-zinc-200">
+                            {%- set parts = [] -%}
+                            {%- if t.grip_left_kg is not none %}{% set _ = parts.append('grip L ' ~ ('%g' % t.grip_left_kg) ~ ' kg') %}{% endif -%}
+                            {%- if t.grip_right_kg is not none %}{% set _ = parts.append('grip R ' ~ ('%g' % t.grip_right_kg) ~ ' kg') %}{% endif -%}
+                            {%- if t.dead_hang_s is not none %}{% set _ = parts.append('hang ' ~ ('%g' % t.dead_hang_s) ~ ' s') %}{% endif -%}
+                            {%- if t.carry_load_kg is not none %}{% set _ = parts.append('carry ' ~ ('%g' % t.carry_load_kg) ~ ' kg × ' ~ ('%g' % t.carry_duration_s) ~ ' s') %}{% endif -%}
+                            {{ parts | join(' · ') }}
+                        </div>
+                        <div class="text-xs text-zinc-500 mt-0.5">{{ (t.measured_at | localtime).strftime('%-d %b %Y, %H:%M') }}{% if t.note %} · {{ t.note }}{% endif %}</div>
+                    </div>
+                    <button type="button" onclick="deleteStrengthTest({{ t.id }})"
+                        class="text-zinc-500 hover:text-red-400 transition-colors p-1 shrink-0" title="Delete strength test">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                        </svg>
+                    </button>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="text-sm text-zinc-500">No strength tests yet. Your first reading is the baseline to retest against.</p>
+            {% endif %}
+        </div>
+    </div>
 </div>
 
 <script>
@@ -163,6 +267,35 @@ function saveHeight(e) {
 function deleteMeasurement(id) {
     if (!confirm('Delete this entry?')) return;
     send('DELETE', '/api/body/measurements/' + id, undefined, 'Entry deleted.');
+}
+function logStrengthTest(e) {
+    e.preventDefault();
+    var f = e.target;
+    var data = {
+        measured_at: f.measured_at.value || null,
+        grip_left_kg: num(f.grip_left_kg.value),
+        grip_right_kg: num(f.grip_right_kg.value),
+        dead_hang_s: num(f.dead_hang_s.value),
+        carry_load_kg: num(f.carry_load_kg.value),
+        carry_duration_s: num(f.carry_duration_s.value),
+        note: f.note.value || null
+    };
+    if ((data.carry_load_kg === null) !== (data.carry_duration_s === null)) {
+        showFeedback('A carry needs both its load and its time.', false);
+        return;
+    }
+    if (data.grip_left_kg === null && data.grip_right_kg === null && data.dead_hang_s === null &&
+            data.carry_load_kg === null) {
+        showFeedback('Enter at least one test: grip, dead hang or carry.', false);
+        return;
+    }
+    send('POST', '/api/body/strength-tests', data, 'Strength test saved.',
+        f.querySelector('button[type="submit"]'));
+}
+
+function deleteStrengthTest(id) {
+    if (!confirm('Delete this strength test?')) return;
+    send('DELETE', '/api/body/strength-tests/' + id, undefined, 'Strength test deleted.');
 }
 </script>
 {% endblock %}

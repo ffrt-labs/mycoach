@@ -21,6 +21,7 @@ HEALTH_MODEL_MODULES = {
     "mycoach.models.body_measurement",
     "mycoach.models.data_source",
     "mycoach.models.exercise",
+    "mycoach.models.strength_test",
 }
 HEALTH_MODEL_NAMES = {
     "Activity",
@@ -32,6 +33,7 @@ HEALTH_MODEL_NAMES = {
     "BodyMeasurement",
     "DataSourceConfig",
     "Exercise",
+    "StrengthTest",
 }
 HEALTH_TABLES = {
     "canonical_activities",
@@ -43,6 +45,7 @@ HEALTH_TABLES = {
     "body_measurements",
     "data_source_configs",
     "exercises",
+    "strength_tests",
     "health_analytics",
 }
 # Coaching-owned code and anything that must not be reachable from health.
@@ -146,6 +149,7 @@ def test_health_models_name_the_health_schema():
         Exercise,
         GymWorkoutDetail,
         SourceRecord,
+        StrengthTest,
     )
 
     for model in (
@@ -158,5 +162,6 @@ def test_health_models_name_the_health_schema():
         Exercise,
         GymWorkoutDetail,
         SourceRecord,
+        StrengthTest,
     ):
         assert model.__table__.schema == HEALTH_SCHEMA

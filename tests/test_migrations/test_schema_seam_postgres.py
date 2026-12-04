@@ -247,7 +247,7 @@ COACHING_TABLES = {
 HEALTH_TABLES = {
     "athletes", "canonical_activities", "gym_workout_details", "daily_health_snapshots",
     "data_source_configs", "source_records", "canonical_activity_sources", "exercises",
-    "body_measurements",
+    "body_measurements", "strength_tests",
 }  # fmt: skip
 
 
@@ -276,7 +276,7 @@ def test_tables_land_in_their_schemas_owned_by_their_owner(migrated: str) -> Non
 
 def test_two_histories_each_have_their_own_version_table(migrated: str) -> None:
     assert _scalar(migrated, "SELECT version_num FROM public.alembic_version") == "c221a1b2c3d4"
-    assert _scalar(migrated, "SELECT version_num FROM health.alembic_version") == "h206a1b2c3d4"
+    assert _scalar(migrated, "SELECT version_num FROM health.alembic_version") == "h207a1b2c3d4"
 
 
 def test_coaching_role_gets_a_permission_error_against_health(migrated: str) -> None:
@@ -290,6 +290,7 @@ def test_coaching_role_gets_a_permission_error_against_health(migrated: str) -> 
         "SELECT * FROM health.gym_workout_details",
         "SELECT * FROM health.source_records",
         "SELECT * FROM health.daily_health_snapshots",
+        "SELECT * FROM health.strength_tests",  # #207
         # the cross-schema join the seam exists to make fail
         "SELECT * FROM coaching.planned_sessions p JOIN health.canonical_activities a "
         "ON a.external_id = p.activity_external_id",

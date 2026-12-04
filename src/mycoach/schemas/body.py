@@ -1,8 +1,9 @@
 from datetime import datetime
+from typing import Any
 
 from pydantic import BaseModel, Field, model_validator
 
-from mycoach.health import GarminPushStatus
+from mycoach.health import STRENGTH_TEST_LIMITS, GarminPushStatus
 
 
 class BodyMeasurementCreate(BaseModel):
@@ -41,16 +42,21 @@ class HeightRead(BaseModel):
     height_cm: float | None
 
 
+def _strength_field(name: str) -> Any:
+    """An optional test value above 0 and at most its health-side limit."""
+    return Field(default=None, gt=0, le=STRENGTH_TEST_LIMITS[name])
+
+
 class StrengthTestCreate(BaseModel):
     """One Strength test reading (ticket #207). ``measured_at`` is local wall time, or aware;
     omitted means now. Bounds refuse a typo, not a weak or strong athlete."""
 
     measured_at: datetime | None = None
-    grip_left_kg: float | None = Field(default=None, gt=0, le=150)
-    grip_right_kg: float | None = Field(default=None, gt=0, le=150)
-    dead_hang_s: float | None = Field(default=None, gt=0, le=1800)
-    carry_load_kg: float | None = Field(default=None, gt=0, le=400)
-    carry_duration_s: float | None = Field(default=None, gt=0, le=1800)
+    grip_left_kg: float | None = _strength_field("grip_left_kg")
+    grip_right_kg: float | None = _strength_field("grip_right_kg")
+    dead_hang_s: float | None = _strength_field("dead_hang_s")
+    carry_load_kg: float | None = _strength_field("carry_load_kg")
+    carry_duration_s: float | None = _strength_field("carry_duration_s")
     note: str | None = Field(default=None, max_length=500)
 
     @model_validator(mode="after")

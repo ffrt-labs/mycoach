@@ -217,11 +217,15 @@ def test_the_migrations_leave_every_external_id_unique_and_settled(
         )
 
 
-def test_the_analytics_views_are_unchanged_by_186(
+def test_the_analytics_views_only_gain_columns_after_185(
     migrated: str,  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The #113 additive-only rule: a view's published columns survive #186 untouched."""
+    """The #113 additive-only rule: every column a view published at h185 survives to head.
+
+    Later revisions may append columns (#205's ``hrv_last_night_ms``, #206's HRV band) but
+    never rename, reorder or retype one, so h185's columns are a prefix of head's.
+    """
     from tests.test_migrations.test_schema_seam_postgres import _rows
 
     def columns() -> dict[str, list[tuple[str, str]]]:
@@ -240,7 +244,11 @@ def test_the_analytics_views_are_unchanged_by_186(
     health_cfg = _cfg("alembic_health.ini", "alembic_health", migrated, monkeypatch)
     command.downgrade(health_cfg, "h185a1b2c3d4")
     before = columns()
-    assert after == before
+    assert after.keys() == before.keys()
+    for view, published in before.items():
+        assert after[view][: len(published)] == published, view
+    appended = [c for c, _ in after["daily_metrics"][len(before["daily_metrics"]) :]]
+    assert {"hrv_baseline_low", "hrv_baseline_high", "hrv_baseline_low_upper"} <= set(appended)
     for view in ("daily_metrics", "activities", "gym_sets"):
         _rows(migrated, f"SELECT * FROM health_analytics.{view} LIMIT 1")
 

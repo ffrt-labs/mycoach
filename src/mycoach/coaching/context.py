@@ -133,7 +133,17 @@ async def get_week_completion(
         .order_by(PlannedSession.day_of_week)
     )
     planned = [
-        PlannedSessionInput.from_row(s) for s in (await session.execute(sessions_stmt)).scalars()
+        PlannedSessionInput(
+            id=s.id,
+            day_of_week=s.day_of_week,
+            sport=s.sport,
+            title=s.title,
+            intent=s.intent,
+            duration_minutes=s.duration_minutes,
+            activity_external_id=s.activity_external_id,
+            completed=s.completed,
+        )
+        for s in (await session.execute(sessions_stmt)).scalars()
     ]
     # The facts come from the health module, keyed by external id (never SQL on health).
     linked_ids = {s.activity_external_id for s in planned if s.activity_external_id is not None}

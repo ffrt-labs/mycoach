@@ -521,33 +521,31 @@ class CoachingEngine:
                 )
             )
 
-    def _score_plan_completion(
-        self, plan_adherence: WeekCompletion | None, *, at: datetime
-    ) -> None:
+    def _score_plan_completion(self, completion: WeekCompletion | None, *, at: datetime) -> None:
         """Emit ``plan_sessions_completed_ratio`` on the recapped week's plan trace.
 
         A skipped session never reaches prescription fulfillment, so only the
         recap, looking back at the whole week, can count it against the plan.
         No plan, or a plan with no sessions, has no ratio.
         """
-        if not plan_adherence or not plan_adherence["total_sessions"]:
+        if not completion or not completion["total_sessions"]:
             return
-        completed = plan_adherence["completed_sessions"]
-        planned = plan_adherence["total_sessions"]  # excused sessions are already out (#220)
+        completed = completion["completed_sessions"]
+        planned = completion["total_sessions"]  # excused sessions are already out (#220)
         metadata: dict[str, Any] = {
             "operation": "weekly_recap",
             "completed_sessions": completed,
             "planned_sessions": planned,
             # Already in completed_sessions: the ratio is completion (#217).
-            "substituted_sessions": plan_adherence["substituted_sessions"],
+            "substituted_sessions": completion["substituted_sessions"],
             # Also in completed_sessions: substitutions on a trip (#221).
-            "adapted_sessions": plan_adherence["adapted_sessions"],
+            "adapted_sessions": completion["adapted_sessions"],
         }
-        if plan_adherence.get("excused_sessions"):
-            metadata["excused_sessions"] = plan_adherence["excused_sessions"]
+        if completion.get("excused_sessions"):
+            metadata["excused_sessions"] = completion["excused_sessions"]
         self._scores.emit(
             Score.numeric(
-                trace_id(weekly_plan_seed(plan_adherence["plan_id"])),
+                trace_id(weekly_plan_seed(completion["plan_id"])),
                 "plan_sessions_completed_ratio",
                 completed / planned,
                 timestamp=at,
@@ -1262,7 +1260,7 @@ class CoachingEngine:
 
         # Gather context. ``today`` bounds an open life context episode (#220).
         today = local_today(get_settings().timezone, now=self._clock())
-        plan_adherence = await get_week_completion(session, user_id, week_start, today=today)
+        completion = await get_week_completion(session, user_id, week_start, today=today)
         weekly_activities = await get_activities_for_week(session, user_id, week_start)
         health_trends = await get_health_trends(session, user_id, days=7, today=week_start)
         mesocycle_ctx = await get_mesocycle_context(session, user_id)
@@ -1280,7 +1278,7 @@ class CoachingEngine:
         # Build prompts
         variables = weekly_recap_variables(
             week_start=week_start,
-            plan_adherence=plan_adherence,
+            plan_adherence=completion,
             weekly_activities=weekly_activities,
             health_trends=health_trends,
             mesocycle_context=mesocycle_ctx,
@@ -1296,7 +1294,7 @@ class CoachingEngine:
         # week_start is the recapped week, so the recap joins that week's session.
         now = self._clock()
         # Midnight of the recapped Monday, so a regenerated recap overwrites the ratio.
-        self._score_plan_completion(plan_adherence, at=score_timestamp(week_start, now))
+        self._score_plan_completion(completion, at=score_timestamp(week_start, now))
         run = weekly_recap_run(user_id, week_start, regenerated_at=now if replaced else None)
         parsed = await self._generate_coach_notes(
             WEEKLY_RECAP,

@@ -29,14 +29,13 @@ from mycoach.coaching.substitution import (
     classify_activity_intent,
 )
 from mycoach.localtime import WEEKDAY_NAMES
-from mycoach.models.plan import PlannedSession
 
 SessionStatus = (
     Literal["done", "substituted", "adapted_travel", "not_done", "not_done_travelling"]
     | ExcusedStatus
 )
 
-OWED_STATUSES: frozenset[str] = frozenset({"not_done", "not_done_travelling"})
+OWED_STATUSES: frozenset[SessionStatus] = frozenset({"not_done", "not_done_travelling"})
 """Statuses of a session still owed this week (open in the briefing and the Logger)."""
 
 ActivityFact = dict[str, Any]
@@ -141,19 +140,6 @@ class PlannedSessionInput:
     duration_minutes: int | None
     activity_external_id: str | None
     completed: bool
-
-    @classmethod
-    def from_row(cls, row: PlannedSession) -> "PlannedSessionInput":
-        return cls(
-            id=row.id,
-            day_of_week=row.day_of_week,
-            sport=row.sport,
-            title=row.title,
-            intent=row.intent,
-            duration_minutes=row.duration_minutes,
-            activity_external_id=row.activity_external_id,
-            completed=row.completed,
-        )
 
 
 @dataclass
@@ -433,21 +419,16 @@ def compute_week_completion(
     excusing = excusing_days(episodes, week_start, today=today)
     excused = _excuse(planned, excusing, week_start, credits.done)
 
-    sessions = [
-        _session_row(
-            s,
-            _status_of(s, credits, substituted.get(s.id), excused, travelling, week_start),
-            credits,
-            substituted.get(s.id),
-            week_start,
-        )
-        for s in planned
-    ]
+    sessions: list[SessionCompletion] = []
+    for s in planned:
+        substitute = substituted.get(s.id)
+        status = _status_of(s, credits, substitute, excused, travelling, week_start)
+        sessions.append(_session_row(s, status, credits, substitute, week_start))
     total = len(planned) - len(excused)
     completed = sum(1 for s in sessions if s["completed"])
     excused_days: dict[str, int] = {}
-    for status in excusing.values():
-        excused_days[status] = excused_days.get(status, 0) + 1
+    for given in excusing.values():
+        excused_days[given] = excused_days.get(given, 0) + 1
     return {
         "plan_id": plan_id,
         "plan_summary": plan_summary,

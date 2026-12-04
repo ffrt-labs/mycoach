@@ -3,7 +3,6 @@
 Every threshold the classifier and the volume gate use is a named constant here.
 """
 
-import json
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
@@ -34,35 +33,12 @@ ZONE_BANDS: tuple[tuple[str, tuple[int, ...]], ...] = (
 (#239) and the briefing's Zone 2 block (#203)."""
 
 
-def zone_minutes(hr_zones: str | None) -> dict[int, float]:
-    """Minutes per zone (1..5) from the stored ``hr_zones`` JSON. Empty when unusable."""
-    if not hr_zones:
-        return {}
-    try:
-        zones = json.loads(hr_zones)
-    except (json.JSONDecodeError, TypeError):
-        return {}
-    if not isinstance(zones, list):
-        return {}
-    out: dict[int, float] = {}
-    for z in zones:
-        if not isinstance(z, dict):
-            continue
-        number = z.get("zoneNumber") or z.get("zone")
-        minutes = z.get("minutes")
-        if minutes is None and z.get("secsInZone") is not None:
-            minutes = z["secsInZone"] / 60
-        if isinstance(number, int) and 1 <= number <= 5 and isinstance(minutes, (int, float)):
-            out[number] = out.get(number, 0.0) + float(minutes)
-    return out
-
-
 def classify_activity_intent(activity: Mapping[str, Any]) -> SessionIntent | None:
     """The training intent an activity delivered, or None when it can't be told.
 
     ``activity`` carries the health facts: ``sport``, ``has_performed_sets``,
-    ``hr_zones`` (Garmin's JSON list of ``{"zoneNumber", "secsInZone"}``),
-    ``training_effect_aerobic`` and ``training_effect_anaerobic``. A gym session
+    ``zone_minutes`` (zone number 1..5 to minutes, as the Health-data API returns
+    it), ``training_effect_aerobic`` and ``training_effect_anaerobic``. A gym session
     with performed sets is strength. Everything else is read from time in HR
     zones, hardest rule first; with no zone data it is unclassifiable (None),
     and so is a session no rule describes. Skill is never classified: it can
@@ -70,7 +46,7 @@ def classify_activity_intent(activity: Mapping[str, Any]) -> SessionIntent | Non
     """
     if activity.get("sport") == "gym" and activity.get("has_performed_sets"):
         return SessionIntent.STRENGTH
-    minutes = zone_minutes(activity.get("hr_zones"))
+    minutes: Mapping[int, float] = activity.get("zone_minutes") or {}
     total = sum(minutes.values())
     if total <= 0:
         return None

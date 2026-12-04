@@ -1,7 +1,6 @@
 """Weekly Zone 2 minutes as the briefing shows them: the current Mon-Sun week to date
 against the target, last week's total, and the week's intensity mix (#203)."""
 
-import json
 from datetime import date
 from typing import Any
 
@@ -11,12 +10,11 @@ TODAY = date(2026, 12, 3)  # a Thursday; the week started Mon 30 Nov
 
 
 def _activity(start: str, sport: str = "running", **minutes: float) -> dict[str, Any]:
-    """An activity starting at ``start`` with ``z1=..``-style minutes in Garmin's format."""
-    zones = [{"zoneNumber": int(z[1:]), "secsInZone": round(m * 60)} for z, m in minutes.items()]
+    """An activity starting at ``start`` with ``z1=..``-style minutes as ``zone_minutes``."""
     return {
         "sport": sport,
         "start_time": start,
-        "hr_zones": json.dumps(zones) if zones else None,
+        "zone_minutes": {int(z[1:]): float(m) for z, m in minutes.items()},
     }
 
 
@@ -69,12 +67,12 @@ def test_every_sport_counts() -> None:
 
 
 def test_activities_without_usable_zone_data_add_nothing_and_are_counted() -> None:
-    unparseable = {"sport": "gym", "start_time": "2026-12-01 08:00:00", "hr_zones": "{not json"}
+    all_zero = {"sport": "gym", "start_time": "2026-12-01 08:00:00", "zone_minutes": {1: 0.0}}
     summary = summarize_zone2(
         this_week=[
             _activity("2026-11-30 07:00:00", z2=40),
-            _activity("2026-12-01 18:00:00", "gym"),  # no hr_zones at all
-            unparseable,
+            _activity("2026-12-01 18:00:00", "gym"),  # no zone data at all
+            all_zero,
         ],
         last_week=[],
         today=TODAY,

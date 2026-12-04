@@ -9,10 +9,10 @@ from mycoach.coaching.prompt_builder import (
     _format_activity_detail,
     _format_health,
     _format_health_trends,
-    _format_hr_zones,
     _format_load_focus,
     _format_swimming_activity_detail,
     _format_training_status,
+    _format_zone_minutes,
     build_daily_briefing_prompt,
     build_post_workout_prompt,
     daily_briefing_variables,
@@ -167,56 +167,32 @@ class TestFormatActivities:
         assert "800m" in result
 
 
-class TestFormatHrZones:
-    def test_minutes_format(self) -> None:
-        zones = json.dumps(
-            [
-                {"zone": 1, "minutes": 10},
-                {"zone": 2, "minutes": 25},
-                {"zone": 3, "minutes": 15},
-                {"zone": 4, "minutes": 5},
-                {"zone": 5, "minutes": 2},
-            ]
+class TestFormatZoneMinutes:
+    def test_whole_minutes_drop_the_trailing_zero(self) -> None:
+        result = _format_zone_minutes({1: 10.0, 2: 25.0, 3: 15.0, 4: 5.0, 5: 2.0})
+        assert (
+            result == "Zone 1: 10 min, Zone 2: 25 min, Zone 3: 15 min, Zone 4: 5 min, Zone 5: 2 min"
         )
-        result = _format_hr_zones(zones)
-        assert "Zone 1: 10 min" in result
-        assert "Zone 2: 25 min" in result
-        assert "Zone 5: 2 min" in result
 
-    def test_garmin_secs_format(self) -> None:
-        zones = json.dumps(
-            [
-                {"zoneNumber": 1, "secsInZone": 600},
-                {"zoneNumber": 2, "secsInZone": 1500},
-            ]
-        )
-        result = _format_hr_zones(zones)
-        assert "Zone 1: 10.0 min" in result
-        assert "Zone 2: 25.0 min" in result
+    def test_minutes_are_rounded_to_one_decimal(self) -> None:
+        assert _format_zone_minutes({1: 5.6, 2: 17.3333}) == "Zone 1: 5.6 min, Zone 2: 17.3 min"
 
-    def test_invalid_json_returns_raw(self) -> None:
-        assert _format_hr_zones("not json") == "not json"
-
-    def test_empty_list_returns_raw(self) -> None:
-        assert _format_hr_zones("[]") == "[]"
+    def test_zones_are_listed_in_order(self) -> None:
+        assert _format_zone_minutes({3: 1.0, 1: 2.0}) == "Zone 1: 2 min, Zone 3: 1 min"
 
 
 class TestFormatActivityDetail:
-    def test_hr_zones_formatted(self) -> None:
-        activity = {
-            "title": "Morning Run",
-            "sport": "running",
-            "hr_zones": json.dumps([{"zone": 1, "minutes": 10}, {"zone": 2, "minutes": 20}]),
-        }
+    def test_zone_minutes_formatted(self) -> None:
+        activity = {"title": "Morning Run", "sport": "running", "zone_minutes": {1: 10.0, 2: 20.0}}
         result = _format_activity_detail(activity)
         assert "HR zones: Zone 1: 10 min, Zone 2: 20 min" in result
-        # Should NOT contain raw JSON
-        assert '"zone"' not in result
 
-    def test_no_hr_zones(self) -> None:
-        activity = {"title": "Walk", "sport": "other"}
-        result = _format_activity_detail(activity)
-        assert "HR zones" not in result
+    def test_no_zone_minutes(self) -> None:
+        for activity in (
+            {"title": "Walk", "sport": "other"},
+            {"sport": "other", "zone_minutes": {}},
+        ):
+            assert "HR zones" not in _format_activity_detail(activity)
 
     def test_includes_new_activity_fields_non_swimming(self) -> None:
         activity = {
@@ -597,13 +573,7 @@ class TestSwimmingActivityDetail:
             "distance_meters": 2400,
             "moving_duration_seconds": 2700.0,
             "duration_minutes": 60,
-            "hr_zones": json.dumps(
-                [
-                    {"zoneNumber": 1, "secsInZone": 300},
-                    {"zoneNumber": 2, "secsInZone": 1200},
-                    {"zoneNumber": 3, "secsInZone": 900},
-                ]
-            ),
+            "zone_minutes": {1: 5.0, 2: 20.0, 3: 15.0},
             "training_effect_aerobic": 3.5,
             "epoc": 92.0,
             "fastest_split_100_seconds": 105.0,

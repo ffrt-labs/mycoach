@@ -6,7 +6,6 @@ builders produced for these inputs, so the compile step can be checked
 byte-for-byte against them.
 """
 
-import json
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -182,13 +181,9 @@ _SLEEP_REGULARITY = summarize_sleep_regularity(
 
 
 def _zoned(start: str, sport: str, zones: dict[int, int] | None) -> dict[str, Any]:
-    """An activity with Garmin's ``hr_zones`` JSON (minutes per zone), or none at all."""
-    hr_zones = (
-        json.dumps([{"zoneNumber": z, "secsInZone": m * 60} for z, m in zones.items()])
-        if zones
-        else None
-    )
-    return {"sport": sport, "start_time": start, "hr_zones": hr_zones}
+    """An activity with ``zone_minutes`` (minutes per zone), or no zone data at all."""
+    minutes = {z: float(m) for z, m in zones.items()} if zones else {}
+    return {"sport": sport, "start_time": start, "zone_minutes": minutes}
 
 
 # Monday 2024-06-10: an early easy run so far this week; last week fell short of the

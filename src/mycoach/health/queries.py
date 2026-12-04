@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from mycoach.exercise_catalogue import load_exercise_catalogue
 from mycoach.health.runtime import health_session
+from mycoach.health.zones import decode_zone_minutes
 from mycoach.models.activity import Activity, GymWorkoutDetail
 from mycoach.models.athlete import Athlete
 from mycoach.models.body_measurement import BodyMeasurement
@@ -156,7 +157,7 @@ def _activity(activity: Activity, sources: list[str]) -> dict[str, Any]:
         "calories": activity.calories,
         "training_effect_aerobic": activity.training_effect_aerobic,
         "end_time": str(activity.end_time) if activity.end_time else None,
-        "hr_zones": activity.hr_zones,
+        "zone_minutes": decode_zone_minutes(activity.hr_zones),
         "training_effect_anaerobic": activity.training_effect_anaerobic,
         "epoc": activity.epoc,
         "recovery_time_minutes": activity.recovery_time_minutes,
@@ -534,8 +535,8 @@ async def get_activity_facts(
 
     Each row: ``external_id``, ``sport``, ``title``, ``sources``, ``has_performed_sets``,
     ``in_week``, ``start_date`` (the day the activity started), and what substitution
-    (#216) classifies by: ``duration_minutes``, ``avg_hr``, ``max_hr``, ``hr_zones`` (JSON),
-    ``training_effect_aerobic``, ``training_effect_anaerobic``.
+    (#216) classifies by: ``duration_minutes``, ``avg_hr``, ``max_hr``, ``zone_minutes``
+    (zone number 1..5 to minutes), ``training_effect_aerobic``, ``training_effect_anaerobic``.
     """
     week_end = week_start + timedelta(days=7)
     async with health_session() as session:
@@ -571,7 +572,7 @@ async def get_activity_facts(
                 "duration_minutes": a.duration_minutes,
                 "avg_hr": a.avg_hr,
                 "max_hr": a.max_hr,
-                "hr_zones": a.hr_zones,
+                "zone_minutes": decode_zone_minutes(a.hr_zones),
                 "training_effect_aerobic": a.training_effect_aerobic,
                 "training_effect_anaerobic": a.training_effect_anaerobic,
             }

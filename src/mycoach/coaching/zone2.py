@@ -12,7 +12,7 @@ interprets them (``zone2_summary``). Evidence: docs/research/health-metrics.md s
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Any
@@ -97,7 +97,7 @@ def _tally(activities: Sequence[dict[str, Any]]) -> tuple[dict[int, float], int,
     totals: dict[int, float] = {}
     with_data = without = 0
     for a in activities:
-        minutes: dict[int, float] = a.get("zone_minutes") or {}
+        minutes: Mapping[int, float] = a.get("zone_minutes") or {}
         if sum(minutes.values()) <= 0:
             without += 1
             continue

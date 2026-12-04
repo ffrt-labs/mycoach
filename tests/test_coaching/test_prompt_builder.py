@@ -18,6 +18,7 @@ from mycoach.coaching.prompt_builder import (
     daily_briefing_variables,
     get_system_prompt,
 )
+from mycoach.health.zones import decode_zone_minutes
 
 
 class TestFormatHealth:
@@ -176,6 +177,14 @@ class TestFormatZoneMinutes:
 
     def test_minutes_are_rounded_to_one_decimal(self) -> None:
         assert _format_zone_minutes({1: 5.6, 2: 17.3333}) == "Zone 1: 5.6 min, Zone 2: 17.3 min"
+
+    def test_garmin_stored_seconds_render_as_before(self) -> None:
+        stored = json.dumps(
+            [{"zoneNumber": 1, "secsInZone": 336}, {"zoneNumber": 2, "secsInZone": 1038}]
+        )
+        assert _format_zone_minutes(decode_zone_minutes(stored)) == (
+            "Zone 1: 5.6 min, Zone 2: 17.3 min"
+        )
 
     def test_zones_are_listed_in_order(self) -> None:
         assert _format_zone_minutes({3: 1.0, 1: 2.0}) == "Zone 1: 2 min, Zone 3: 1 min"

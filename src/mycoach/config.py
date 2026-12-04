@@ -40,6 +40,11 @@ class Settings(BaseSettings):
     # GET /logger keeps serving the shell directly instead of redirecting.
     logger_origin: str = ""
 
+    # The Grafana dashboard over the health_analytics views (#211), linked from the
+    # desktop nav. Homelab-specific, so it's configured, never written down. Empty
+    # hides the link.
+    grafana_url: str = ""
+
     # Security
     encryption_key: str = ""  # Fernet key for encrypting credentials at rest
 

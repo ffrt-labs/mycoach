@@ -90,6 +90,9 @@
                     <a href="/sport-profiles" class="hover:text-accent-soft transition-colors {% if active_page == 'sport_profiles' %}text-accent font-semibold{% else %}text-zinc-400{% endif %}">Sports</a>
                     <a href="/mesocycles" class="hover:text-accent-soft transition-colors {% if active_page == 'mesocycles' %}text-accent font-semibold{% else %}text-zinc-400{% endif %}">Meso</a>
                     <a href="/history" class="hover:text-accent-soft transition-colors {% if active_page == 'history' %}text-accent font-semibold{% else %}text-zinc-400{% endif %}">History</a>
+                    {% if grafana_url %}
+                    <a href="{{ grafana_url }}" target="_blank" rel="noopener noreferrer" class="hover:text-accent-soft transition-colors text-zinc-400">Grafana</a>
+                    {% endif %}
                 </div>
             </div>
         </div>

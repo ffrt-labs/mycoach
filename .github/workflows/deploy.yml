@@ -59,6 +59,8 @@ jobs:
           # and its homelab-edge route are actually live.
           MYCOACH_LOGGER_ORIGIN=${{ vars.MYCOACH_LOGGER_ORIGIN }}
           MYCOACH_API_ORIGIN=${{ vars.MYCOACH_API_ORIGIN }}
+          # Grafana dashboard link in the desktop nav (#211); unset hides it.
+          MYCOACH_GRAFANA_URL=${{ vars.MYCOACH_GRAFANA_URL }}
 
           MYCOACH_GARMIN_EMAIL=${{ secrets.MYCOACH_GARMIN_EMAIL }}
           MYCOACH_GARMIN_PASSWORD=${{ secrets.MYCOACH_GARMIN_PASSWORD }}

@@ -1,10 +1,12 @@
 """The post-workout email's code-rendered numbers: stat grid, zones and trend (#239)."""
 
+import json
 import re
 from typing import Any
 from unittest.mock import patch
 
 from mycoach.email.sender import send_post_workout
+from mycoach.health.zones import decode_zone_minutes
 from tests.test_email.test_post_workout_notes import NOTES, _section, _settings, _text
 from tests.test_email.test_post_workout_week import _session, _week
 
@@ -199,8 +201,18 @@ def test_the_numbers_are_the_same_with_or_without_coach_notes() -> None:
 
 # --- Heart rate zones -----------------------------------------------------------------
 
-# Garmin's 336 s, 1038 s and 480 s, as the Health-data API returns them.
-ZONES = {1: 5.6, 2: 17.3, 3: 8.0, 4: 0.0, 5: 0.0}
+# Garmin's stored zones, as the Health-data API decodes them into ``zone_minutes``.
+ZONES = decode_zone_minutes(
+    json.dumps(
+        [
+            {"zoneNumber": 1, "secsInZone": 336},
+            {"zoneNumber": 2, "secsInZone": 1038},
+            {"zoneNumber": 3, "secsInZone": 480},
+            {"zoneNumber": 4, "secsInZone": 0},
+            {"zoneNumber": 5, "secsInZone": 0},
+        ]
+    )
+)
 ZONED_SWIM = {**SWIM, "zone_minutes": ZONES}
 
 

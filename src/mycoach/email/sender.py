@@ -19,7 +19,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from jinja2.utils import Namespace
 
 from mycoach.coaching.body import BodySummary
-from mycoach.coaching.context import OpenThisWeek, PlanAdherence
+from mycoach.coaching.context import OpenThisWeek
 from mycoach.coaching.email_schemas import (
     DailyBriefingEmail,
     PlanNotes,
@@ -32,6 +32,7 @@ from mycoach.coaching.resting_hr import RestingHrSummary
 from mycoach.coaching.sleep_regularity import SleepRegularitySummary
 from mycoach.coaching.steps import StepsSummary
 from mycoach.coaching.vo2max import Vo2maxSummary
+from mycoach.coaching.week_completion import WeekCompletion
 from mycoach.coaching.zone2 import Zone2Summary
 from mycoach.config import Settings, get_settings
 from mycoach.email.briefing_views import (
@@ -587,7 +588,7 @@ def send_post_workout(
     settings: Settings | None = None,
     *,
     activity: Mapping[str, Any] | None = None,
-    week: PlanAdherence | None = None,
+    week: WeekCompletion | None = None,
     life: LifeContext | None = None,
     open_this_week: OpenThisWeek | None = None,
     insight_id: int | None = None,

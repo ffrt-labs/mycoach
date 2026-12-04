@@ -1,7 +1,7 @@
 """The weekly recap email leads with the week's Completion (#232).
 
 Every count, status and episode here is code-rendered from the week's Completion
-(``get_plan_adherence_for_week``) and its Life context episodes, never from the LLM.
+(``get_week_completion``) and its Life context episodes, never from the LLM.
 Tests render through ``send_weekly_recap`` and read the HTML by element class.
 """
 

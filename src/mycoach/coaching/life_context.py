@@ -172,13 +172,13 @@ Whether a day is a travel day at all, for relaxed substitution and "Not done
 """
 
 ExcusedStatus = Literal["excused_ill", "excused_travel"]
-"""The ``SessionAdherence.status`` of a session an episode excused."""
+"""The ``SessionCompletion.status`` of a session an episode excused."""
 
 EXCUSED_STATUS: dict[DayEffect, ExcusedStatus] = {
     DayEffect.SICK: "excused_ill",
     DayEffect.TRAVEL_NO_TRAINING: "excused_travel",
 }
-"""The ``SessionAdherence.status`` a day with this effect gives the session it excuses."""
+"""The ``SessionCompletion.status`` a day with this effect gives the session it excuses."""
 
 EXCUSED_LABEL: dict[str, str] = {
     "excused_ill": "ill",

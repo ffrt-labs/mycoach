@@ -8,7 +8,7 @@ counts as done. A session not done while travelling stays in the denominator as 
 import json
 from datetime import date, datetime
 
-from mycoach.coaching.context import get_open_this_week, get_plan_adherence_for_week
+from mycoach.coaching.context import get_open_this_week, get_week_completion
 from mycoach.models.activity import Activity
 from mycoach.models.life_context import LifeContextEpisode
 from mycoach.models.plan import PlannedSession, WeeklyPlan
@@ -116,7 +116,7 @@ async def test_a_hotel_bodyweight_leg_circuit_fills_a_planned_squat_session_as_a
         session.add(_circuit(user_id, 3))
         await session.commit()
 
-        result = await get_plan_adherence_for_week(session, user_id, WEEK, today=AFTER)
+        result = await get_week_completion(session, user_id, WEEK, today=AFTER)
 
     assert result is not None
     assert _statuses(result) == {"Lower A (squat)": "adapted_travel"}
@@ -145,7 +145,7 @@ async def test_travel_tuesday_to_friday_sick_wednesday_thursday() -> None:
         session.add(_circuit(user_id, 6, source="garmin"))
         await session.commit()
 
-        result = await get_plan_adherence_for_week(session, user_id, WEEK, today=AFTER)
+        result = await get_week_completion(session, user_id, WEEK, today=AFTER)
 
     assert result is not None
     assert _statuses(result) == {
@@ -165,7 +165,7 @@ async def test_sessions_not_done_while_travelling_stay_in_the_count() -> None:
         session.add(_hotel_treadmill(user_id, 4))
         await session.commit()
 
-        result = await get_plan_adherence_for_week(session, user_id, WEEK, today=AFTER)
+        result = await get_week_completion(session, user_id, WEEK, today=AFTER)
 
     assert result is not None
     assert _statuses(result) == {
@@ -184,7 +184,7 @@ async def test_a_short_circuit_does_not_fill_a_strength_slot() -> None:
         session.add(_circuit(user_id, 3, minutes=15))
         await session.commit()
 
-        result = await get_plan_adherence_for_week(session, user_id, WEEK, today=AFTER)
+        result = await get_week_completion(session, user_id, WEEK, today=AFTER)
 
     assert result is not None
     assert _statuses(result) == {"Lower A (squat)": "not_done_travelling"}
@@ -196,7 +196,7 @@ async def test_a_circuit_at_home_does_not_fill_a_strength_slot() -> None:
         session.add(_circuit(user_id, 3))
         await session.commit()
 
-        result = await get_plan_adherence_for_week(session, user_id, WEEK, today=AFTER)
+        result = await get_week_completion(session, user_id, WEEK, today=AFTER)
 
     assert result is not None
     assert _statuses(result) == {"Lower A (squat)": "not_done"}
@@ -208,7 +208,7 @@ async def test_no_training_possible_days_excuse_one_session_each() -> None:
         session.add(_travel(user_id, 3, 4, no_training=True))
         await session.commit()
 
-        result = await get_plan_adherence_for_week(session, user_id, WEEK, today=AFTER)
+        result = await get_week_completion(session, user_id, WEEK, today=AFTER)
 
     assert result is not None
     assert _statuses(result) == {
@@ -227,7 +227,7 @@ async def test_a_day_both_sick_and_without_training_excuses_once() -> None:
         session.add(_ill(user_id, 3, 3))
         await session.commit()
 
-        result = await get_plan_adherence_for_week(session, user_id, WEEK, today=AFTER)
+        result = await get_week_completion(session, user_id, WEEK, today=AFTER)
 
     assert result is not None
     assert result["excused_sessions"] == 1
@@ -270,7 +270,7 @@ async def test_a_travel_day_slot_filled_at_home_is_substituted_not_adapted() -> 
         session.add(_home_ride(user_id, 6))  # Friday, home
         await session.commit()
 
-        result = await get_plan_adherence_for_week(session, user_id, WEEK, today=AFTER)
+        result = await get_week_completion(session, user_id, WEEK, today=AFTER)
 
     assert result is not None
     assert _statuses(result) == {"Easy run": "substituted"}
@@ -284,7 +284,7 @@ async def test_a_circuit_at_home_does_not_fill_a_travel_day_strength_slot() -> N
         session.add(_circuit(user_id, 6))  # Friday, home
         await session.commit()
 
-        result = await get_plan_adherence_for_week(session, user_id, WEEK, today=AFTER)
+        result = await get_week_completion(session, user_id, WEEK, today=AFTER)
 
     assert result is not None
     assert _statuses(result) == {"Lower A (squat)": "not_done_travelling"}
@@ -297,7 +297,7 @@ async def test_a_circuit_on_a_trip_fills_a_home_day_strength_slot_as_adapted() -
         session.add(_circuit(user_id, 3))  # Tuesday, away
         await session.commit()
 
-        result = await get_plan_adherence_for_week(session, user_id, WEEK, today=AFTER)
+        result = await get_week_completion(session, user_id, WEEK, today=AFTER)
 
     assert result is not None
     assert _statuses(result) == {"Lower A (squat)": "adapted_travel"}

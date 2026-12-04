@@ -123,7 +123,7 @@ class TestFormatPlanAdherence:
             "total_sessions": 1,
             "completed_sessions": 1,
             "substituted_sessions": 0,
-            "adherence_pct": 100.0,
+            "completion_pct": 100.0,
             "sessions": [
                 {
                     "day": "Monday",
@@ -167,7 +167,7 @@ class TestFormatPlanAdherence:
             "substituted_sessions": 0,
             "excused_sessions": 3,
             "excused_days": {"excused_ill": 3},
-            "adherence_pct": 100.0,
+            "completion_pct": 100.0,
             "sessions": [
                 planned("Monday", "Easy run", "excused_ill"),
                 planned("Tuesday", "Tempo run", "excused_ill"),
@@ -210,7 +210,7 @@ class TestFormatPlanAdherence:
             "adapted_sessions": 1,
             "excused_sessions": 1,
             "excused_days": {"excused_travel": 1},
-            "adherence_pct": 66.7,
+            "completion_pct": 66.7,
             "sessions": [
                 {"day": "Monday", "sport": "running", "title": "Easy run", "intent": None,
                  "completed": True, "status": "done", "on_planned_day": True,
@@ -247,7 +247,7 @@ class TestFormatPlanAdherence:
             "plan_summary": "Empty plan",
             "total_sessions": 0,
             "completed_sessions": 0,
-            "adherence_pct": 0.0,
+            "completion_pct": 0.0,
             "sessions": [],
         }
         result = _format_plan_adherence(adherence)
@@ -439,7 +439,7 @@ class TestBuildWeeklyRecapPrompt:
                 "plan_summary": "Test",
                 "total_sessions": 2,
                 "completed_sessions": 1,
-                "adherence_pct": 50.0,
+                "completion_pct": 50.0,
                 "sessions": [
                     {"day": "Monday", "sport": "gym", "title": "Push", "completed": True},
                     {"day": "Wednesday", "sport": "gym", "title": "Pull", "completed": False},

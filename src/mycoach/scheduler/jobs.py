@@ -24,15 +24,14 @@ from mycoach.coaching.athlete import athlete_id_for
 from mycoach.coaching.body import BodySummary
 from mycoach.coaching.context import (
     OpenThisWeek,
-    PlanAdherence,
     find_matching_planned_session,
     get_activity_with_details,
     get_body_summary,
     get_gym_details_for_week,
     get_mesocycle_context,
     get_open_this_week,
-    get_plan_adherence_for_week,
     get_similar_activities,
+    get_week_completion,
 )
 from mycoach.coaching.engine import CoachingEngine
 from mycoach.coaching.exceptions import (
@@ -58,6 +57,7 @@ from mycoach.coaching.sleep_regularity import (
 )
 from mycoach.coaching.steps import StepsSummary, load_steps_summary
 from mycoach.coaching.vo2max import Vo2maxSummary, load_vo2max_summary
+from mycoach.coaching.week_completion import WeekCompletion
 from mycoach.coaching.zone2 import Zone2Summary, load_zone2_summary
 from mycoach.config import get_settings
 from mycoach.database import async_session
@@ -366,9 +366,9 @@ def _activity_day(activity: dict[str, Any], today: date) -> date:
     return datetime.fromisoformat(str(start)).date() if start else today
 
 
-async def _week_of(day: date, today: date) -> PlanAdherence | None:
+async def _week_of(day: date, today: date) -> WeekCompletion | None:
     async with async_session() as session:
-        return await get_plan_adherence_for_week(
+        return await get_week_completion(
             session, USER_ID, day - timedelta(days=day.weekday()), today=today
         )
 
@@ -877,8 +877,8 @@ async def _weekly_recap() -> None:
             content = json.loads(insight.content)
             # The code-rendered completion line (#217); best-effort like #196's numbers.
             adherence = await _or_none(
-                "plan adherence",
-                get_plan_adherence_for_week(session, USER_ID, last_monday, today=today),
+                "week completion",
+                get_week_completion(session, USER_ID, last_monday, today=today),
             )
             # The Life context episodes touching the week (#232); None if unread.
             episodes = await _or_none(

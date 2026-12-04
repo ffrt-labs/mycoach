@@ -3,7 +3,7 @@
 import json
 from datetime import date, datetime, timedelta
 
-from mycoach.coaching.context import get_open_this_week, get_plan_adherence_for_week
+from mycoach.coaching.context import get_open_this_week, get_week_completion
 from mycoach.models.activity import Activity, GymWorkoutDetail
 from mycoach.models.plan import PlannedSession, SessionIntent, WeeklyPlan
 from mycoach.models.user import User
@@ -93,7 +93,7 @@ class TestSubstitution:
             session.add(_padel(user_id))
             await session.commit()
 
-            result = await get_plan_adherence_for_week(
+            result = await get_week_completion(
                 session, user_id, WEEK, today=WEEK + timedelta(days=7)
             )
 
@@ -128,7 +128,7 @@ class TestSubstitution:
             session.add(_padel(user_id, duration_minutes=60))  # < 70% of 90
             await session.commit()
 
-            result = await get_plan_adherence_for_week(
+            result = await get_week_completion(
                 session, user_id, WEEK, today=WEEK + timedelta(days=7)
             )
 
@@ -147,7 +147,7 @@ class TestSubstitution:
             session.add(_padel(user_id))
             await session.commit()
 
-            result = await get_plan_adherence_for_week(
+            result = await get_week_completion(
                 session, user_id, WEEK, today=WEEK + timedelta(days=7)
             )
 
@@ -161,7 +161,7 @@ class TestSubstitution:
             session.add(_padel(user_id))
             await session.commit()
 
-            result = await get_plan_adherence_for_week(
+            result = await get_week_completion(
                 session, user_id, WEEK, today=WEEK + timedelta(days=7)
             )
 
@@ -175,7 +175,7 @@ class TestSubstitution:
             session.add(_padel(user_id, hr_zones=None))
             await session.commit()
 
-            result = await get_plan_adherence_for_week(
+            result = await get_week_completion(
                 session, user_id, WEEK, today=WEEK + timedelta(days=7)
             )
 
@@ -200,7 +200,7 @@ class TestSubstitution:
             )
             await session.commit()
 
-            result = await get_plan_adherence_for_week(
+            result = await get_week_completion(
                 session, user_id, WEEK, today=WEEK + timedelta(days=7)
             )
 
@@ -219,7 +219,7 @@ class TestSubstitution:
             session.add(_padel(user_id))
             await session.commit()
 
-            result = await get_plan_adherence_for_week(
+            result = await get_week_completion(
                 session, user_id, WEEK, today=WEEK + timedelta(days=7)
             )
 

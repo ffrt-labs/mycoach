@@ -40,9 +40,9 @@ class Settings(BaseSettings):
     # GET /logger keeps serving the shell directly instead of redirecting.
     logger_origin: str = ""
 
-    # The Grafana dashboard over the health_analytics views (#211), linked from the
-    # desktop nav. Homelab-specific, so it's configured, never written down. Empty
-    # hides the link.
+    # The Grafana dashboard over the Analytics views (#211), linked from the desktop
+    # nav. Homelab-specific, so it's configured, never written down. Blank hides the
+    # link.
     grafana_url: str = ""
 
     # Security
@@ -169,6 +169,12 @@ class Settings(BaseSettings):
         if isinstance(value, str) and not value.strip():
             return DEFAULT_OPENROUTER_MODEL
         return value
+
+    @field_validator("grafana_url", mode="before")
+    @classmethod
+    def _blank_grafana_url_is_unset(cls, value: object) -> object:
+        # The deploy writes the variable even when the GitHub variable is unset.
+        return value.strip() if isinstance(value, str) else value
 
     @model_validator(mode="after")
     def _default_scheduler_timezone(self) -> "Settings":

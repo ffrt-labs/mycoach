@@ -111,7 +111,7 @@
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-[11px] font-medium text-zinc-500 uppercase tracking-wide">{{ t.name }}</span>
                         {% if t.due %}
-                        <span class="rounded-full border border-amber-500/25 bg-amber-500/[0.08] px-2 py-0.5 text-[11px] font-medium text-amber-300">Due</span>
+                        <span data-strength-due class="rounded-full border border-amber-500/25 bg-amber-500/[0.08] px-2 py-0.5 text-[11px] font-medium text-amber-300">Due</span>
                         {% endif %}
                     </div>
                     {% if t.latest is not none %}

@@ -21,7 +21,7 @@ A weight and/or waist reading the athlete enters by hand on the Body page: an Ob
 _Avoid_: Body data owned by MyCoach, Garmin weigh-in, weight metric
 
 **Strength test**:
-A periodic grip, dead hang and/or farmer's carry reading the athlete enters by hand on the Body page: an Observed health fact Garmin can't measure. Grip is in kg per hand and summarised as the best hand; a dead hang is in seconds; a carry is a total load in kg held for a duration in seconds, always entered together. The health side owns it and issues its ID, used only to name the reading back for a delete. A test is due when it has no reading for 90 days. It is separate from a Body measurement, and from the free-text benchmarks on a Sport profile.
+A periodic reading the athlete enters by hand on the Body page, holding one or more of three tests (grip, dead hang, farmer's carry): an Observed health fact Garmin can't measure. Grip is in kg per hand and summarised as the best hand; a dead hang is in seconds; a carry is a total load in kg held for a duration in seconds, always entered together. The health side owns it and issues its ID, used only to name the reading back for a delete. Each of the three tests is due when no reading has included it for 90 days. It is separate from a Body measurement, and from the free-text benchmarks on a Sport profile.
 _Avoid_: Strength benchmark (for the record), Body measurement, 1RM, strength session
 
 **Canonical activity**:

@@ -3,11 +3,11 @@
 Plain-dict return shapes, never an ORM object, never an internal row id, never
 prompt-shaped data. ``external_id`` is how an activity is named across the boundary.
 
-One narrow, explicit exception: a Body measurement (``list_body_measurements``) and a
-Strength test (``list_strength_tests``) cross
-with its ``id``. It is entered by the athlete, so no source issues an id for it; the health
-side issues this one, and callers use it only to name the reading back to health
-(``delete_body_measurement``, ``delete_strength_test``), never to join or reach into health storage.
+One narrow, explicit exception: Body measurements (``list_body_measurements``) and
+Strength tests (``list_strength_tests``) cross with their ``id``. The athlete enters them,
+so no source issues an id; the health side issues this one, and callers use it only to
+name the reading back to health (``delete_body_measurement``, ``delete_strength_test``),
+never to join or reach into health storage.
 Dates and datetimes cross as strings (``str()`` of the value), so every result survives
 serialisation: swapping this module's implementation for HTTP changes no caller.
 

@@ -140,11 +140,17 @@ def create_app() -> FastAPI:
     # Static files + Jinja2 templates
     app.mount("/static", StaticFiles(directory=_BASE_DIR / "static"), name="static")
 
-    def _nav_links(request: Request) -> dict[str, str]:
-        """Context every page gets, so no page handler passes the nav's outbound links."""
-        return {"grafana_url": get_settings().grafana_url.strip()}
+    def _grafana_link(request: Request) -> dict[str, str]:
+        """The base layout's Grafana nav link, so no page handler passes it (#211).
 
-    templates = Jinja2Templates(directory=_BASE_DIR / "templates", context_processors=[_nav_links])
+        A context processor, not an env global, because it reads the setting per
+        request, the way the logger redirect does.
+        """
+        return {"grafana_url": get_settings().grafana_url}
+
+    templates = Jinja2Templates(
+        directory=_BASE_DIR / "templates", context_processors=[_grafana_link]
+    )
     local_tz = ZoneInfo(settings.timezone)
 
     def _localtime(value: datetime) -> datetime:

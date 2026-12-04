@@ -16,7 +16,7 @@ Ranked by strength of the outcome evidence × whether a Garmin watch (or a tape 
 | 4 | Waist / waist-to-height | Manual | Best self-measured visceral-fat proxy. HR ~1.11 per +10 cm independent of BMI (Jayedi 2020 BMJ) | **#191** |
 | 5 | Sleep regularity (bed/wake times) | Garmin | Predicted mortality better than duration (Windred 2024 *Sleep*) | No |
 | 6 | Daily steps | Garmin | Solid dose-response, plateau ~8–10k under 60 | **#191** |
-| 7 | Strength sessions + grip/hang tests | Manual | Grip −5 kg → HR 1.16 (Leong 2015 *Lancet*) | Workouts only |
+| 7 | Strength sessions + grip/hang tests | Manual | Grip −5 kg → HR 1.16 (Leong 2015 *Lancet*) | Workouts; grip/hang/carry tests on the Body page (#207), not in prompt |
 | 8 | Sleep duration | Garmin | U-shaped risk (Cappuccio 2010). Garmin overestimates; stages unreliable | Stored, in prompt |
 | 9 | HRV vs personal baseline | Garmin | Good daily readiness signal; weak long-term evidence for wearables | **#191** (baseline) |
 | 10 | Morning outdoor light | Manual habit | Plausible circadian benefit; minute targets are extrapolated | No |

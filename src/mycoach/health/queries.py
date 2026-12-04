@@ -3,10 +3,11 @@
 Plain-dict return shapes, never an ORM object, never an internal row id, never
 prompt-shaped data. ``external_id`` is how an activity is named across the boundary.
 
-One narrow, explicit exception: a Body measurement (``list_body_measurements``) crosses
+One narrow, explicit exception: a Body measurement (``list_body_measurements``) and a
+Strength test (``list_strength_tests``) cross
 with its ``id``. It is entered by the athlete, so no source issues an id for it; the health
 side issues this one, and callers use it only to name the reading back to health
-(``delete_body_measurement``), never to join or reach into health storage.
+(``delete_body_measurement``, ``delete_strength_test``), never to join or reach into health storage.
 Dates and datetimes cross as strings (``str()`` of the value), so every result survives
 serialisation: swapping this module's implementation for HTTP changes no caller.
 
@@ -28,6 +29,7 @@ from mycoach.models.athlete import Athlete
 from mycoach.models.body_measurement import BodyMeasurement
 from mycoach.models.health import DailyHealthSnapshot
 from mycoach.models.source_record import CanonicalActivitySource, SourceRecord
+from mycoach.models.strength_test import StrengthTest
 
 CARDIO_SPORTS = ["swimming", "running", "padel", "cardio"]
 """The sports the cardio plan reads last week's performance for."""
@@ -1028,3 +1030,39 @@ async def get_athlete_height(athlete_id: int) -> float | None:
             select(Athlete.height_cm).where(Athlete.id == athlete_id)
         )
     return height
+
+
+STRENGTH_HISTORY_LIMIT = 10
+"""How many recent Strength test readings the Body page and API list."""
+
+
+async def list_strength_tests(
+    athlete_id: int, *, since: datetime | None = None, limit: int | None = STRENGTH_HISTORY_LIMIT
+) -> list[dict[str, Any]]:
+    """The athlete's Strength test readings, newest first (ticket #207).
+
+    ``since`` (naive UTC, inclusive) bounds the window; ``limit=None`` returns all of it.
+    ``measured_at`` crosses as ``str()`` of the naive UTC time; ``id`` is the documented
+    exception to the no-row-id rule (see the module docstring).
+    """
+    async with health_session() as session:
+        stmt = select(StrengthTest).where(StrengthTest.athlete_id == athlete_id)
+        if since is not None:
+            stmt = stmt.where(StrengthTest.measured_at >= since)
+        stmt = stmt.order_by(StrengthTest.measured_at.desc(), StrengthTest.id.desc())
+        if limit is not None:
+            stmt = stmt.limit(limit)
+        rows = (await session.execute(stmt)).scalars().all()
+    return [
+        {
+            "id": t.id,
+            "measured_at": str(t.measured_at),
+            "grip_left_kg": t.grip_left_kg,
+            "grip_right_kg": t.grip_right_kg,
+            "dead_hang_s": t.dead_hang_s,
+            "carry_load_kg": t.carry_load_kg,
+            "carry_duration_s": t.carry_duration_s,
+            "note": t.note,
+        }
+        for t in rows
+    ]

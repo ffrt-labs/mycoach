@@ -22,6 +22,7 @@ from mycoach.models.athlete import Athlete
 from mycoach.models.body_measurement import BodyMeasurement, GarminPushStatus
 from mycoach.models.data_source import DataSourceConfig
 from mycoach.models.exercise import Exercise
+from mycoach.models.strength_test import StrengthTest
 from mycoach.sources.base import DataSource, ImportResult
 from mycoach.sources.garmin.mappers import import_activities
 from mycoach.sources.garmin.source import GarminSource
@@ -327,6 +328,89 @@ async def delete_body_measurement(
     return record
 
 
+@dataclass(frozen=True)
+class StrengthTestRecord:
+    """A Strength test reading as plain data: what was recorded, or what a delete removed.
+
+    ``id`` is the reading's name across the boundary, issued by the health side (ticket
+    #207), as for a Body measurement.
+    """
+
+    id: int
+    athlete_id: int
+    measured_at: datetime
+    """UTC, naive."""
+    grip_left_kg: float | None
+    grip_right_kg: float | None
+    dead_hang_s: float | None
+    carry_load_kg: float | None
+    carry_duration_s: float | None
+    note: str | None
+
+
+def _strength_record(row: StrengthTest) -> StrengthTestRecord:
+    return StrengthTestRecord(
+        id=row.id,
+        athlete_id=row.athlete_id,
+        measured_at=row.measured_at,
+        grip_left_kg=row.grip_left_kg,
+        grip_right_kg=row.grip_right_kg,
+        dead_hang_s=row.dead_hang_s,
+        carry_load_kg=row.carry_load_kg,
+        carry_duration_s=row.carry_duration_s,
+        note=row.note,
+    )
+
+
+async def record_strength_test(
+    athlete_id: int,
+    *,
+    measured_at: datetime,
+    grip_left_kg: float | None = None,
+    grip_right_kg: float | None = None,
+    dead_hang_s: float | None = None,
+    carry_load_kg: float | None = None,
+    carry_duration_s: float | None = None,
+    note: str | None = None,
+) -> StrengthTestRecord:
+    """Record a grip, dead hang and/or carry reading (ticket #207). ``measured_at`` is naive
+    UTC.
+
+    Raises ``ValueError`` for a reading with no test, or a carry load without its duration
+    (or the reverse); the table refuses both too.
+    """
+    if (carry_load_kg is None) != (carry_duration_s is None):
+        raise ValueError("A carry needs both its load and its duration")
+    if all(v is None for v in (grip_left_kg, grip_right_kg, dead_hang_s, carry_load_kg)):
+        raise ValueError("A strength test reading needs at least one test")
+    async with health_session() as session:
+        row = StrengthTest(
+            athlete_id=athlete_id,
+            measured_at=measured_at,
+            grip_left_kg=grip_left_kg,
+            grip_right_kg=grip_right_kg,
+            dead_hang_s=dead_hang_s,
+            carry_load_kg=carry_load_kg,
+            carry_duration_s=carry_duration_s,
+            note=note or None,
+        )
+        session.add(row)
+        await session.commit()
+        return _strength_record(row)
+
+
+async def delete_strength_test(athlete_id: int, test_id: int) -> StrengthTestRecord | None:
+    """Delete one of the athlete's Strength test readings; return what was removed, or None."""
+    async with health_session() as session:
+        row = await session.get(StrengthTest, test_id)
+        if row is None or row.athlete_id != athlete_id:
+            return None
+        record = _strength_record(row)
+        await session.delete(row)
+        await session.commit()
+    return record
+
+
 async def set_athlete_height(athlete_id: int, height_cm: float | None) -> None:
     """Store the athlete's height (entered once, used for waist-to-height)."""
     async with health_session() as session:
@@ -356,14 +440,17 @@ __all__ = [
     "LinkOutcome",
     "RecordedWorkout",
     "RecordedWorkouts",
+    "StrengthTestRecord",
     "SyncOutcome",
     "delete_body_measurement",
     "delete_source_credentials",
+    "delete_strength_test",
     "has_source_credentials",
     "issue_athlete",
     "link_garmin",
     "record_body_measurement",
     "record_garmin_activities",
+    "record_strength_test",
     "record_workout",
     "record_workouts",
     "set_athlete_height",

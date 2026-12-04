@@ -13,6 +13,7 @@ from mycoach.models.prescription import PrescriptionFulfillment
 from mycoach.models.routine import RoutineDay, RoutineExercise, WorkoutRoutine
 from mycoach.models.source_record import CanonicalActivitySource, SourceRecord
 from mycoach.models.sport_profile import SportProfile
+from mycoach.models.strength_test import StrengthTest
 from mycoach.models.user import User
 
 __all__ = [
@@ -35,6 +36,7 @@ __all__ = [
     "RoutineExercise",
     "SourceRecord",
     "SportProfile",
+    "StrengthTest",
     "User",
     "WeeklyAvailability",
     "WeeklyPlan",

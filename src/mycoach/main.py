@@ -139,7 +139,12 @@ def create_app() -> FastAPI:
 
     # Static files + Jinja2 templates
     app.mount("/static", StaticFiles(directory=_BASE_DIR / "static"), name="static")
-    templates = Jinja2Templates(directory=_BASE_DIR / "templates")
+
+    def _nav_links(request: Request) -> dict[str, str]:
+        """Context every page gets, so no page handler passes the nav's outbound links."""
+        return {"grafana_url": get_settings().grafana_url.strip()}
+
+    templates = Jinja2Templates(directory=_BASE_DIR / "templates", context_processors=[_nav_links])
     local_tz = ZoneInfo(settings.timezone)
 
     def _localtime(value: datetime) -> datetime:

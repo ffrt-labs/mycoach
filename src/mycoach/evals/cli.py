@@ -2,7 +2,8 @@
 
 Runs a Langfuse prompt label against a Langfuse dataset as a dataset run, so
 a candidate label can be compared with a ``production`` run of the same
-dataset before it is promoted. See docs/evals.md.
+dataset before it is promoted. ``python -m mycoach.evals seed`` puts the
+bundled golden cases in their datasets. See docs/evals.md.
 """
 
 from __future__ import annotations
@@ -75,6 +76,10 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
         action="store_true",
         help="allow a provider billed per call (e.g. openrouter); claude_code is always refused",
     )
+    commands.add_parser(
+        "seed",
+        help="put the bundled golden cases in their Langfuse datasets (no LLM call)",
+    )
     return parser.parse_args(argv)
 
 
@@ -91,6 +96,12 @@ def main(
     from mycoach.evals.harness import HarnessError
 
     settings = settings or get_settings()
+    if args.command == "seed":
+        try:
+            return _seed(settings, langfuse)
+        except HarnessError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
     provider = settings.llm_provider.lower()
     if provider in REFUSED_PROVIDERS:
         print(
@@ -116,6 +127,30 @@ def main(
         return 1
 
 
+def _langfuse(settings: Settings) -> Langfuse:
+    from mycoach.evals.harness import HarnessError
+    from mycoach.observability.tracing import build_tracer, langfuse_client
+
+    langfuse = langfuse_client(build_tracer(settings))
+    if langfuse is None:
+        raise HarnessError(
+            "Langfuse is not configured: set LANGFUSE_BASE_URL, LANGFUSE_PUBLIC_KEY "
+            "and LANGFUSE_SECRET_KEY"
+        )
+    return langfuse
+
+
+def _seed(settings: Settings, langfuse: Langfuse | None) -> int:
+    from mycoach.evals.seed import load_golden_cases, seed_golden_cases
+
+    if langfuse is None:
+        langfuse = _langfuse(settings)
+    for case_id in seed_golden_cases(langfuse, load_golden_cases()):
+        print(f"seeded {case_id}")
+    langfuse.flush()
+    return 0
+
+
 def _run(
     args: argparse.Namespace,
     settings: Settings,
@@ -127,6 +162,7 @@ def _run(
 
     from mycoach.coaching.engine import OPERATION_SPECS, CoachingEngine
     from mycoach.coaching.prompt_store import LANGFUSE_PROMPT_NAMES, BundledPrompts
+    from mycoach.evals.expectations import expectation_evaluator
     from mycoach.evals.harness import (
         HarnessError,
         check_items,
@@ -136,19 +172,14 @@ def _run(
         select_items,
     )
     from mycoach.observability.scores import NoopScoreSink
-    from mycoach.observability.tracing import LangfuseTracer, build_tracer, langfuse_client
+    from mycoach.observability.tracing import LangfuseTracer
 
     operation = operation_for_dataset(args.dataset)
     spec = OPERATION_SPECS[operation]
     prompt_name = LANGFUSE_PROMPT_NAMES[operation]
 
     if langfuse is None:
-        langfuse = langfuse_client(build_tracer(settings))
-        if langfuse is None:
-            raise HarnessError(
-                "Langfuse is not configured: set LANGFUSE_BASE_URL, LANGFUSE_PUBLIC_KEY "
-                "and LANGFUSE_SECRET_KEY"
-            )
+        langfuse = _langfuse(settings)
 
     try:
         prompt = langfuse.get_prompt(
@@ -186,7 +217,7 @@ def _run(
         ),
         data=items,
         task=make_task(engine, spec, prompt),
-        evaluators=[code_check_evaluator],
+        evaluators=[code_check_evaluator, expectation_evaluator],
         max_concurrency=1,  # one call at a time: no bursts against rate limits
         metadata={
             "prompt_label": args.label,

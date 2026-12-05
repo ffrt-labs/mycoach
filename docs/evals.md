@@ -23,9 +23,54 @@ input, so **Add to dataset** on a generation in a trace gives an item that
 works in both the harness and the UI. Add it from the generation (named after
 the operation, e.g. `gym_adjustment`), not from the trace's root span.
 
-Put nothing else in `input`. Notes about an item go in its `metadata`, and a
-reference answer, if any, in `expected_output`. The harness checks every item
+Put nothing else in `input`. Notes about an item go in its `metadata`, and
+what the answer must or must not say, if anything, in `expected_output` (see
+[Output expectations](#output-expectations)). The harness checks every item
 against the prompt before its first LLM call and stops if one does not fit.
+
+### Output expectations
+
+The code checks score whether an answer parsed, not what it says. An item's
+`expected_output` can state that too, as a JSON object with any of these keys;
+the harness scores each key the item has (`src/mycoach/evals/expectations.py`):
+
+| Key | Score | Passes when |
+|---|---|---|
+| `absent`: list of phrases | `avoids_phrases` | none of the phrases appears in the Coach notes |
+| `mentions`: list of phrase groups | `mentions` | every group has a phrase that appears |
+| `headline_figures`: e.g. `["4/5", "80%"]` | `headline_completion` | the headline quotes no completion figure (`a/b`, `a of b`, `n%`) outside the list |
+
+Phrases match whole words, ignoring case and spacing, in the parsed answer's
+text only (field names never match). An answer that did not parse scores 0 on
+each. A UI experiment ignores `expected_output`; only the harness scores it.
+
+### Golden cases
+
+Some acceptance cases are about what the model writes, so they live as dataset
+items as well as prompt-input goldens (#226):
+
+| Item | Dataset | Expects |
+|---|---|---|
+| `weekly_recap_2026_11_02` | `weekly-recap` | no *on paper / moved / shifted / fewer, firmer slots*; the headline quotes only the Completion line's 4/5 or 80% (#217) |
+| `daily_briefing_irregular_wake` | `daily-briefing` | the briefing nudges toward an anchored wake time (#219) |
+
+They are bundled in `src/mycoach/evals/golden_cases.json`, written from
+`tests/test_evals/golden_cases.py` (`python -m tests.test_evals.golden_cases`;
+a test fails when the file drifts from the prompt cases). Put them in Langfuse,
+creating a missing dataset, with:
+
+```sh
+docker compose exec mycoach python -m mycoach.evals seed
+```
+
+Each item's Langfuse id is its case name, so seeding again updates it in place
+and leaves the dataset's other items alone. Seeding makes no LLM call. After a
+prompt re-seed (`python -m mycoach.tools.seed_langfuse_prompts`), run them:
+
+```sh
+docker compose exec -e MYCOACH_LLM_PROVIDER=openrouter mycoach \
+  python -m mycoach.evals run --dataset weekly-recap --label production --limit 30 --allow-paid
+```
 
 ### Names
 
@@ -80,6 +125,10 @@ version, and these scores:
 | `needed_retry` | the first answer did not parse |
 | `truncated` | an answer hit the token limit |
 | `fallback_used` | `gym-adjustment` only: production would have kept the routine |
+
+An item with an `expected_output` is also scored on what the answer says
+(`avoids_phrases`, `mentions`, `headline_completion`; see
+[Output expectations](#output-expectations)).
 
 These are the code checks production scores coaching runs with, so a run
 compares directly with a `production` run in the dataset's runs view. The

@@ -1,7 +1,8 @@
 """An in-memory Langfuse prompts and datasets API, served to a real client over httpx.
 
 Implements the endpoints MyCoach uses: prompts (list by name, get by label
-or version, create) and datasets (get by name, list its items). ``down = True`` makes
+or version, create) and datasets (get or create by name, list its items,
+upsert an item by id). ``down = True`` makes
 every request fail as a connection error.
 """
 
@@ -29,17 +30,30 @@ class FakeLangfuseAPI:
     requests: list[httpx.Request] = field(default_factory=list)
     down: bool = False
 
-    def add_item(self, dataset: str, input: Any, *, status: str = "ACTIVE") -> str:
-        """Store a dataset item (creating the dataset); returns its id."""
+    def add_item(
+        self,
+        dataset: str,
+        input: Any,
+        *,
+        status: str = "ACTIVE",
+        expected_output: Any = None,
+        metadata: Any = None,
+        item_id: str | None = None,
+    ) -> str:
+        """Store a dataset item (creating the dataset); returns its id.
+
+        An item with ``item_id`` already in the dataset is replaced, as the
+        API upserts by id."""
         items = self.datasets.setdefault(dataset, [])
-        item_id = f"item-{len(items) + 1}"
+        item_id = item_id or f"item-{len(items) + 1}"
+        items[:] = [i for i in items if i["id"] != item_id]
         items.append(
             {
                 "id": item_id,
                 "status": status,
                 "input": input,
-                "expectedOutput": None,
-                "metadata": None,
+                "expectedOutput": expected_output,
+                "metadata": metadata,
                 "datasetId": f"ds-{dataset}",
                 "datasetName": dataset,
                 "createdAt": _STAMP,
@@ -99,6 +113,22 @@ class FakeLangfuseAPI:
             if version := request.url.params.get("version"):
                 return self._get_version(name, int(version))
             return self._get(name, request.url.params.get("label", "production"))
+        if raw_path == _DATASETS.rstrip("/") and request.method == "POST":
+            name = json.loads(request.content)["name"]
+            self.datasets.setdefault(name, [])
+            return self._dataset(name)
+        if raw_path == _DATASET_ITEMS and request.method == "POST":
+            body = json.loads(request.content)
+            item_id = self.add_item(
+                body["datasetName"],
+                body.get("input"),
+                status=body.get("status") or "ACTIVE",
+                expected_output=body.get("expectedOutput"),
+                metadata=body.get("metadata"),
+                item_id=body.get("id"),
+            )
+            [item] = [i for i in self.datasets[body["datasetName"]] if i["id"] == item_id]
+            return httpx.Response(200, json=item)
         if raw_path.startswith(_DATASETS) and request.method == "GET":
             return self._dataset(unquote(raw_path[len(_DATASETS) :]))
         if raw_path == _DATASET_ITEMS and request.method == "GET":

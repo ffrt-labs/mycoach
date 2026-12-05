@@ -1,0 +1,79 @@
+[
+  {
+    "id": "weekly_recap_2026_11_02",
+    "dataset": "weekly-recap",
+    "input": {
+      "week_start": "2026-11-02",
+      "week_end": "2026-11-08",
+      "plan_adherence": "Completion: 4/5 planned sessions done (80%) — 3 as planned, 1 substituted, 1 not done\nOn planned day: 3/4 (informational only — never a penalty)\nDone:\n- Squat [gym] — done Wednesday (planned Monday) [session_id: 1]\n- Swim 1.7 km [swimming, aerobic base] — done Tuesday (planned Tuesday) [session_id: 2]\n- Deadlift [gym] — done Friday (planned Friday) [session_id: 4]\nSubstituted:\n- Long easy run [running, aerobic base] (planned Sunday) ← Padel [padel] on Sunday: 101 min, avg HR 118, aerobic TE 2.7, delivered aerobic base [session_id: 5]\nNot done:\n- Intervals 6x3 min [running, intervals] (planned Thursday) [session_id: 3]\nExtras (unplanned, not counted):\n- Walk [walking] on Saturday: 45 min, recovery\nPlan summary: Base block week 3: two lifts, a swim, intervals and a long run.",
+      "weekly_activities": "- 2026-11-03 07:00:00: Pool swim [swimming] (35 min, 1325m, pace 2:38/100m)\n- 2026-11-07 11:00:00: Walk [walking] (45 min, avg HR 96)\n- 2026-11-08 10:00:00: Padel [padel] (101 min, avg HR 118)",
+      "weekly_gym_details": "**Wednesday 2026-11-04 — Squat**\nBarbell Squat [exercise_id: D04AC939]: 100kg×5 RPE8\n\n**Friday 2026-11-06 — Deadlift**\nBarbell Deadlift [exercise_id: C6272009]: 140kg×5 RPE8",
+      "gym_history": "No gym history data (first week or no prior logged gym sessions).",
+      "health_trends": "### 2026-11-08\n\n- Resting Heart Rate: 52\n- Sleep score: 81\n\n### 2026-11-05\n\n- Resting Heart Rate: 55\n- Sleep score: 64",
+      "mesocycle_context": "No mesocycle configured. Use general progressive programming.",
+      "routine_summary": "No active workout routine.",
+      "availability": "No availability slots set.",
+      "sport_profiles": "No sport profiles configured.",
+      "life_context": "Nothing to report: no illness, travel or ramp-back.",
+      "output_schema": "{\n  \"additionalProperties\": false,\n  \"properties\": {\n    \"headline\": {\n      \"additionalProperties\": false,\n      \"properties\": {\n        \"tone\": {\n          \"enum\": [\n            \"good\",\n            \"neutral\",\n            \"watch\",\n            \"alert\"\n          ],\n          \"type\": \"string\"\n        },\n        \"summary\": {\n          \"maxLength\": 140,\n          \"type\": \"string\"\n        }\n      },\n      \"required\": [\n        \"tone\",\n        \"summary\"\n      ],\n      \"type\": \"object\"\n    },\n    \"actions\": {\n      \"items\": {\n        \"additionalProperties\": false,\n        \"properties\": {\n          \"do\": {\n            \"maxLength\": 70,\n            \"type\": \"string\"\n          },\n          \"why\": {\n            \"anyOf\": [\n              {\n                \"maxLength\": 90,\n                \"type\": \"string\"\n              },\n              {\n                \"type\": \"null\"\n              }\n            ]\n          }\n        },\n        \"required\": [\n          \"do\",\n          \"why\"\n        ],\n        \"type\": \"object\"\n      },\n      \"maxItems\": 3,\n      \"minItems\": 1,\n      \"type\": \"array\"\n    },\n    \"guardrail\": {\n      \"anyOf\": [\n        {\n          \"additionalProperties\": false,\n          \"properties\": {\n            \"when\": {\n              \"maxLength\": 60,\n              \"type\": \"string\"\n            },\n            \"then\": {\n              \"maxLength\": 60,\n              \"type\": \"string\"\n            }\n          },\n          \"required\": [\n            \"when\",\n            \"then\"\n          ],\n          \"type\": \"object\"\n        },\n        {\n          \"type\": \"null\"\n        }\n      ]\n    },\n    \"session_notes\": {\n      \"items\": {\n        \"additionalProperties\": false,\n        \"properties\": {\n          \"session_id\": {\n            \"type\": \"integer\"\n          },\n          \"text\": {\n            \"maxLength\": 80,\n            \"type\": \"string\"\n          }\n        },\n        \"required\": [\n          \"session_id\",\n          \"text\"\n        ],\n        \"type\": \"object\"\n      },\n      \"maxItems\": 5,\n      \"type\": \"array\"\n    },\n    \"recovery_note\": {\n      \"maxLength\": 100,\n      \"type\": \"string\"\n    },\n    \"lift_notes\": {\n      \"items\": {\n        \"additionalProperties\": false,\n        \"properties\": {\n          \"exercise_id\": {\n            \"type\": \"string\"\n          },\n          \"tone\": {\n            \"enum\": [\n              \"good\",\n              \"neutral\",\n              \"watch\",\n              \"alert\"\n            ],\n            \"type\": \"string\"\n          },\n          \"trend\": {\n            \"maxLength\": 24,\n            \"type\": \"string\"\n          }\n        },\n        \"required\": [\n          \"exercise_id\",\n          \"tone\",\n          \"trend\"\n        ],\n        \"type\": \"object\"\n      },\n      \"maxItems\": 6,\n      \"type\": \"array\"\n    },\n    \"load_note\": {\n      \"maxLength\": 100,\n      \"type\": \"string\"\n    },\n    \"block_suggestion\": {\n      \"anyOf\": [\n        {\n          \"maxLength\": 110,\n          \"type\": \"string\"\n        },\n        {\n          \"type\": \"null\"\n        }\n      ]\n    },\n    \"analysis_md\": {\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\n    \"headline\",\n    \"actions\",\n    \"guardrail\",\n    \"session_notes\",\n    \"recovery_note\",\n    \"lift_notes\",\n    \"load_note\",\n    \"block_suggestion\",\n    \"analysis_md\"\n  ],\n  \"type\": \"object\"\n}"
+    },
+    "expected_output": {
+      "absent": [
+        "on paper",
+        "moved",
+        "shifted",
+        "fewer, firmer slots",
+        "firmer slots"
+      ],
+      "headline_figures": [
+        "4/5",
+        "80%"
+      ]
+    },
+    "metadata": {
+      "case": "weekly_recap_2026_11_02",
+      "note": "#217: a session done on another day is done; the headline quotes no completion figure but the Completion line's (4/5, 80%)."
+    }
+  },
+  {
+    "id": "daily_briefing_irregular_wake",
+    "dataset": "daily-briefing",
+    "input": {
+      "health_data": "- Resting Heart Rate: 57\n- Sleep score: 68\n- Wake time: 09:40",
+      "health_trends": "### 2024-06-09\n\n- Sleep score: 74\n- Wake time: 06:05\n\n### 2024-06-08\n\n- Sleep score: 61\n- Wake time: 10:15\n\n### 2024-06-07\n\n- Sleep score: 79\n- Wake time: 06:20",
+      "recent_activities": "No recent activities.",
+      "planned_workout": "No planned workout for today.",
+      "open_this_week": "No plan this week.",
+      "steps_summary": "No step data for the last 7 days.",
+      "body_summary": "No body measurements logged.",
+      "vo2max_summary": "No VO2max readings in the last 8 weeks.",
+      "sleep_regularity_summary": "Status: irregular (wake-time SD: regular up to 30 min, variable up to 60 min, irregular over 60 min)\nWake time SD: 112 min over 6 of 7 nights; mean wake time 08:03\nBedtime SD: 60 min\nNights, oldest first (bed to wake): Tue 23:30-09:50; Wed 22:40-06:10; Thu no data; Fri 22:50-06:20; Sat 01:05-10:15; Sun 22:30-06:05; Mon 00:40-09:40",
+      "zone2_summary": "No HR zone data from any activity this week or last week. Infer nothing about Zone 2 volume.",
+      "life_context": "Nothing to report: no illness, travel or ramp-back.",
+      "output_schema": "{\n  \"additionalProperties\": false,\n  \"properties\": {\n    \"readiness\": {\n      \"enum\": [\n        \"go_hard\",\n        \"moderate\",\n        \"active_recovery\",\n        \"rest\"\n      ],\n      \"type\": \"string\"\n    },\n    \"headline\": {\n      \"additionalProperties\": false,\n      \"properties\": {\n        \"tone\": {\n          \"enum\": [\n            \"good\",\n            \"neutral\",\n            \"watch\",\n            \"alert\"\n          ],\n          \"type\": \"string\"\n        },\n        \"summary\": {\n          \"maxLength\": 140,\n          \"type\": \"string\"\n        }\n      },\n      \"required\": [\n        \"tone\",\n        \"summary\"\n      ],\n      \"type\": \"object\"\n    },\n    \"options\": {\n      \"items\": {\n        \"additionalProperties\": false,\n        \"properties\": {\n          \"open_session_id\": {\n            \"anyOf\": [\n              {\n                \"type\": \"integer\"\n              },\n              {\n                \"type\": \"null\"\n              }\n            ]\n          },\n          \"title\": {\n            \"anyOf\": [\n              {\n                \"maxLength\": 32,\n                \"type\": \"string\"\n              },\n              {\n                \"type\": \"null\"\n              }\n            ]\n          },\n          \"steps\": {\n            \"items\": {\n              \"maxLength\": 40,\n              \"type\": \"string\"\n            },\n            \"maxItems\": 3,\n            \"minItems\": 1,\n            \"type\": \"array\"\n          },\n          \"why\": {\n            \"maxLength\": 70,\n            \"type\": \"string\"\n          },\n          \"recommended\": {\n            \"type\": \"boolean\"\n          }\n        },\n        \"required\": [\n          \"open_session_id\",\n          \"title\",\n          \"steps\",\n          \"why\",\n          \"recommended\"\n        ],\n        \"type\": \"object\"\n      },\n      \"maxItems\": 2,\n      \"minItems\": 1,\n      \"type\": \"array\"\n    },\n    \"guardrail\": {\n      \"anyOf\": [\n        {\n          \"additionalProperties\": false,\n          \"properties\": {\n            \"when\": {\n              \"maxLength\": 60,\n              \"type\": \"string\"\n            },\n            \"then\": {\n              \"maxLength\": 60,\n              \"type\": \"string\"\n            }\n          },\n          \"required\": [\n            \"when\",\n            \"then\"\n          ],\n          \"type\": \"object\"\n        },\n        {\n          \"type\": \"null\"\n        }\n      ]\n    },\n    \"sleep_note\": {\n      \"maxLength\": 60,\n      \"type\": \"string\"\n    },\n    \"tonight\": {\n      \"items\": {\n        \"additionalProperties\": false,\n        \"properties\": {\n          \"tone\": {\n            \"enum\": [\n              \"good\",\n              \"neutral\",\n              \"watch\",\n              \"alert\"\n            ],\n            \"type\": \"string\"\n          },\n          \"text\": {\n            \"maxLength\": 90,\n            \"type\": \"string\"\n          }\n        },\n        \"required\": [\n          \"tone\",\n          \"text\"\n        ],\n        \"type\": \"object\"\n      },\n      \"maxItems\": 3,\n      \"type\": \"array\"\n    },\n    \"key_metrics\": {\n      \"properties\": {\n        \"body_battery\": {\n          \"anyOf\": [\n            {\n              \"type\": \"integer\"\n            },\n            {\n              \"type\": \"null\"\n            }\n          ]\n        },\n        \"hrv_last_night_avg\": {\n          \"anyOf\": [\n            {\n              \"type\": \"number\"\n            },\n            {\n              \"type\": \"null\"\n            }\n          ]\n        },\n        \"hrv_status_text\": {\n          \"anyOf\": [\n            {\n              \"type\": \"string\"\n            },\n            {\n              \"type\": \"null\"\n            }\n          ]\n        },\n        \"sleep_score\": {\n          \"anyOf\": [\n            {\n              \"type\": \"integer\"\n            },\n            {\n              \"type\": \"null\"\n            }\n          ]\n        },\n        \"training_readiness\": {\n          \"anyOf\": [\n            {\n              \"type\": \"integer\"\n            },\n            {\n              \"type\": \"null\"\n            }\n          ]\n        },\n        \"resting_hr\": {\n          \"anyOf\": [\n            {\n              \"type\": \"integer\"\n            },\n            {\n              \"type\": \"null\"\n            }\n          ]\n        }\n      },\n      \"type\": \"object\",\n      \"required\": [\n        \"body_battery\",\n        \"hrv_last_night_avg\",\n        \"hrv_status_text\",\n        \"sleep_score\",\n        \"training_readiness\",\n        \"resting_hr\"\n      ],\n      \"additionalProperties\": false\n    },\n    \"analysis_md\": {\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\n    \"readiness\",\n    \"headline\",\n    \"options\",\n    \"guardrail\",\n    \"sleep_note\",\n    \"tonight\",\n    \"key_metrics\",\n    \"analysis_md\"\n  ],\n  \"type\": \"object\"\n}"
+    },
+    "expected_output": {
+      "mentions": [
+        [
+          "wake",
+          "waking",
+          "get up",
+          "rise"
+        ],
+        [
+          "anchor",
+          "anchored",
+          "same time",
+          "consistent",
+          "fixed",
+          "regular",
+          "every day"
+        ]
+      ]
+    },
+    "metadata": {
+      "case": "daily_briefing_irregular_wake",
+      "note": "#219: wake times swing by over 3 h, so the briefing nudges toward one anchored wake time."
+    }
+  }
+]

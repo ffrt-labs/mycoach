@@ -1,6 +1,6 @@
 # Coaching principles: primary-source audit
 
-Status: research basis for #285 (Dec 2026). It audits every principle in the bundled principles file (`src/mycoach/prompts/principles/v1.md`, `PRINCIPLES_VERSION = "v1"`). The principles come from the *Huberman Lab Neural Network Digest Vol. 1*, which [METHODOLOGY §2](../METHODOLOGY.md#2-evidence-hierarchy) puts at **tier 2**. This doc traces each one back to tier-1 research where tier-1 research exists, and says so where it doesn't.
+Status: research basis for #285 (Dec 2026). It audits every principle in the bundled principles file (`src/mycoach/prompts/principles/v1.md`, `PRINCIPLES_VERSION = "v1"`). The principles come from the *Huberman Lab Neural Network Digest Vol. 1*, which [METHODOLOGY §2](../METHODOLOGY.md#2-evidence-hierarchy) puts at **tier 2**. This doc traces each one back to tier-1 research where tier-1 research exists, and says so where it doesn't. It also maps each principle to the data and code that feed its trigger in the app.
 
 How this was produced: every source was looked up in PubMed (or Crossref, if PubMed doesn't index it) to confirm the title, journal, DOI and study design. Abstracts were read for all of them except Piñero 2024, where only the title and journal could be checked. Where PubMed Central had the open full text, the figures quoted here were checked against it. Figures taken only from an abstract are marked *(unverified)*. Every outcome number is observational and population-level unless the design says RCT or lab study: "associated with", never "causes".
 
@@ -42,6 +42,53 @@ Rewording or dropping a principle is out of scope here: it needs a new `PRINCIPL
 Tally: 8 supported, 7 weak/extrapolated, 4 contested, 1 N/A.
 
 The three principles already flagged in [METHODOLOGY §4](../METHODOLOGY.md#4-coaching-principles) are #2 (morning light minutes), #10 (cold-after-lifting window) and #11 (Zone 2).
+
+## Where each principle is used
+
+No principle has a place of its own in the app. `operation_system_prompt()` in `coaching/prompt_builder.py` appends the whole principles file to the system message of **every** coaching operation: daily briefing, post-workout, weekly recap, cardio plan and gym adjustment. What differs is whether an operation's prompt carries the data a principle's trigger needs.
+
+Prompt variables that carry trigger data, by operation (bundled templates: daily briefing `v8`, post-workout, weekly recap and cardio plan `v5`, gym adjustment `v4`):
+
+| Variable | Holds | Operations |
+|---|---|---|
+| `health_data` | Today's Garmin snapshot: sleep score, duration, awake time, wake time, HRV band, resting HR, avg stress | Daily briefing |
+| `health_context` | The same snapshot for the workout day | Post-workout |
+| `health_trends` | The same fields, one block per recent day | Daily briefing, weekly recap, cardio plan, gym adjustment |
+| `sleep_regularity_summary` | Wake-time SD over 7 nights, labelled regular / variable / irregular | Daily briefing |
+| `zone2_summary` | This week's and last week's Zone 2 minutes against the target | Daily briefing |
+| Activity lists (`recent_activities`, `weekly_activities`, `last_week_activities`, `last_week_cardio`, `activity_data`) | Each activity with its start time, sport and duration | All five, one list each |
+| `life_context` | Open and recent illness and travel episodes, their notes, the ramp-back and the jet-lag flag | All five |
+| `body_summary` | Body-page readings and their free-text notes | Daily briefing |
+
+How each principle's trigger is fed:
+
+| # | Principle | Trigger data | Computed in code |
+|---|---|---|---|
+| 1 | Fixed wake time | `sleep_regularity_summary`; sleep score and wake time in `health_data` / `health_trends` | Yes: `sleep_regularity.py` (`WINDOW_NIGHTS = 7`, `MIN_NIGHTS = 5`, `VARIABLE_MAX_MINUTES = 60`). "Sleep score drops after a late night" is left to the model |
+| 2 | Light | None (no trigger) | n/a |
+| 3 | Caffeine | Sleep score and awake time from the health variables; "mentions caffeine or pre-workout drinks" has **no input channel** | No |
+| 4 | Alcohol | Sleep score and HRV band from the health variables; "reports drinking" has **no input channel** apart from free-text notes. The daily briefing's HRV coach rules also name alcohol as a cause | No |
+| 5 | Cool, dark room | Awake time from the health variables; no night-waking count | No |
+| 6 | Naps | Athlete report only: **no input channel**, and naps aren't among the health fields sent to the prompt | No |
+| 7 | Pre-bed alertness | None (no trigger) | n/a |
+| 8 | NSDR | Sleep score, duration and awake time from the health variables | No (the model judges "low" and "short") |
+| 9 | No late strength training | Activity start times plus next-night sleep score and HRV in `health_trends` | **No**: the model has to match sessions to nights itself |
+| 10 | No cold after lifting | None (no trigger); cold exposure isn't recorded | n/a |
+| 11 | Zone 2 target | `zone2_summary` | Yes: `zone2.py`, target `settings.zone2_weekly_target_minutes` (default 180). **Daily briefing only**, not the cardio plan |
+| 12 | HIIT form | None (no trigger) | n/a |
+| 13–15 | Sigh, slow breathing, stretching | None (no trigger); background advice, most relevant to post-workout | n/a |
+| 16 | Cold exposure | None (no trigger) | n/a |
+| 17 | Jet lag | `life_context`: a trip whose shift is ≥3 h is tagged "jet lag, apply the jet-lag principles" | Yes: `life_context.py` `JET_LAG_MIN_SHIFT_HOURS = 3`, shift derived from the trip's time zone |
+| 18 | Illness | `life_context`: illness episodes (`mild` / `sick`) and the ramp-back day with its load % | Yes: `life_context.py` `RAMP_BACK_MIN_DAYS = 3`, `RAMP_BACK_MAX_DAYS = 7`, `RAMP_BACK_FIRST_DAY_PCT = 50`, `RAMP_BACK_LAST_DAY_PCT = 90`. Mild gives 3 days, sick gives its own length clamped to 3–7, and the last day is extended while HRV is below baseline or resting HR is elevated. The daily briefing template adds coach rules for ill and travel days |
+| 19 | Poor sleep or acute stress | Sleep from the health variables; "acute stress" has **no input channel** except Garmin's avg stress, which METHODOLOGY §2 rules out as a trigger on its own (tier 3) | No |
+| 20 | No supplements | Athlete report only | n/a (policy) |
+
+Gaps this mapping shows (also in [Follow-ups](#follow-ups)):
+
+- **Triggers with no input channel.** #3, #4, #6, #19 and #20 depend on what the athlete reports, but MyCoach has nowhere to report caffeine, drinking, naps or stress. The only free text that reaches a prompt is a Life context episode's note and the Body page notes.
+- **A trigger the model has to compute.** #9 asks the model to match evening sessions to the following night's sleep and HRV. That breaks METHODOLOGY's "computed by code" rule.
+- **Zone 2 is missing from the cardio plan.** #11 says "suggest where to add it", but `zone2_summary` reaches only the daily briefing, not the operation that schedules cardio.
+- **Sleep triggers are strongest in the daily briefing.** Only the daily briefing gets `sleep_regularity_summary`, so #1's wake-time spread can't fire anywhere else. The other operations see raw per-day sleep fields at most.
 
 ## Sleep
 
@@ -275,6 +322,12 @@ Each change below needs a new `PRINCIPLES_VERSION` with golden files (ADR 0003).
 5. **Cold after lifting (#10, #16):** say the gap is a practical buffer, not a measured one, and say the effect is mainly on muscle size. Consider dropping "cold showers are fine" or marking it as untested.
 6. **Evening training (#9):** give the trigger a number, e.g. sessions ending within about 4 h of sleep (Leota 2025).
 7. **Light (#2) and NSDR (#8):** keep as low-stakes habit advice, but drop the minute counts or present them as rough guides.
+
+These come from [Where each principle is used](#where-each-principle-is-used). They change code or templates, not only the principles file:
+
+8. **Evening-session flag (#9):** compute in code, as a named constant, whether a strength session ended within a set number of hours of sleep onset, and pass the flag next to that night's sleep and HRV.
+9. **Zone 2 in the cardio plan (#11):** add `zone2_summary` to the cardio plan template (a new bundled version).
+10. **A channel for self-reports (#3, #4, #6, #19):** either give the athlete a way to log caffeine, drinking, naps or stress that reaches the prompt, or reword these triggers to rely on measured data only.
 
 ## References
 

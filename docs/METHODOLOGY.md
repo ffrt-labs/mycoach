@@ -70,7 +70,7 @@ The [Coaching principles](../src/mycoach/prompts/principles/v1.md) are the coach
 - **Minute counts for morning light: weak/extrapolated.** Windred 2024 (*PNAS*) supports bright days and dark nights in general; no study sets the minutes.
 - **No cold immersion 6–8 h after lifting: supported; the window is a convention.** RCTs and meta-analyses show post-lifting cold immersion blunts hypertrophy, but every trial applied it within minutes, so the 6–8 h gap is untested.
 
-Suggested rewordings are listed under the doc's [Follow-ups](research/coaching-principles.md#follow-ups). Each needs a new principles version.
+The same doc maps each principle to the prompt variables and code constants that feed its trigger ([Where each principle is used](research/coaching-principles.md#where-each-principle-is-used)). Suggested rewordings and the gaps that mapping shows are listed under its [Follow-ups](research/coaching-principles.md#follow-ups). Each needs a new principles version.
 
 ## 5. What we track and how we read it
 

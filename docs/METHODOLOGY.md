@@ -64,10 +64,13 @@ The [Coaching principles](../src/mycoach/prompts/principles/v1.md) are the coach
 - **No supplements.** The coach never recommends a supplement or a dose. It only refers to one the athlete already reports taking.
 - **Versioned.** The file is `principles/v1.md` (`PRINCIPLES_VERSION` in `prompt_builder.py`). A change is a new version with golden prompt files ([ADR 0003](adr/0003-langfuse-source-of-truth-for-coaching-prompts.md)).
 
-**Evidence status: tier 2, primary-source audit pending ([#285](https://github.com/ffrt-labs/mycoach/issues/285)).** Each principle is being traced back to peer-reviewed research and marked supported, weak/extrapolated or contested. Two are already flagged:
+**Evidence status: tier 2, traced to tier 1 in [research/coaching-principles.md](research/coaching-principles.md).** Each principle is marked supported, weak/extrapolated or contested, and each threshold is labelled study-derived or convention. Of the `v1` principles, 8 are supported, 7 weak/extrapolated and 4 contested (naps under 90 min, no evening strength training, Zone 2 180–200 min, jet lag); the supplement rule is a policy. The three flagged earlier:
 
-- **Zone 2 at 180–200 min a week.** Storoschuk 2025 (*Sports Med*) disputes that Zone 2 is the optimal intensity, and Garmin's default zones rarely match lactate-defined Zone 2.
-- **Minute counts for morning light.** These are extrapolated. Windred 2024 (*PNAS*) supports daytime light in general.
+- **Zone 2 at 180–200 min a week: contested.** The volume sits inside WHO's 150–300 min of moderate activity, but Storoschuk 2025 (*Sports Med*) disputes that Zone 2 is the optimal intensity, and Garmin's default zones rarely match lactate-defined Zone 2.
+- **Minute counts for morning light: weak/extrapolated.** Windred 2024 (*PNAS*) supports bright days and dark nights in general; no study sets the minutes.
+- **No cold immersion 6–8 h after lifting: supported effect, conventional window.** RCTs and meta-analyses show post-lifting cold immersion blunts hypertrophy, but every trial applied it within minutes, so the 6–8 h gap is untested.
+
+Suggested rewordings are listed under the doc's Follow-ups. Each needs a new principles version.
 
 ## 5. What we track and how we read it
 
@@ -106,7 +109,7 @@ A new metric, a new threshold, a new or reworded Coaching principle, or a coach 
 
 ## References
 
-Every source is cited with a link in [research/health-metrics.md](research/health-metrics.md). The sources quoted above:
+Every source is cited with a link in [research/health-metrics.md](research/health-metrics.md), and the sources behind the Coaching principles in [research/coaching-principles.md](research/coaching-principles.md). The sources quoted above:
 
 - Huberman Lab, *Neural Network Digest Vol. 1*: Toolkit for Sleep; Foundational Fitness Protocol; The Science & Use of Cold Exposure
 - Mandsager 2018, *JAMA Netw Open*: cardiorespiratory fitness and mortality

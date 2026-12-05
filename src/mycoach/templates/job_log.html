@@ -26,7 +26,7 @@
                     {% if run.email_delivered %}<span class="text-xs text-zinc-500">· email sent</span>{% endif %}
                 </div>
                 <div class="text-xs text-zinc-500 font-mono">
-                    {{ (run.started_at|localtime).strftime('%b %d, %H:%M') }} · {{ "{:,}".format(run.duration_ms) }}ms
+                    {{ run.started_at | localstamp('%b %d, %H:%M') }} · {{ "{:,}".format(run.duration_ms) }}ms
                 </div>
             </div>
             {% if run.error %}

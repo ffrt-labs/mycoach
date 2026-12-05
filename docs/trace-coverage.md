@@ -67,7 +67,7 @@ Scheduled jobs never force a run, so a `JobRun`'s own trace always has the
 natural-key seed. A later forced regeneration from the dashboard deletes that
 run's artifact and writes a new one outside the run's window. When the window
 has no artifact, the check rebuilds the key from the run's start time, using
-the local day in the scheduler's timezone (`MYCOACH_SCHEDULER_TIMEZONE`):
+the local day the run recorded for itself (`job_runs.local_day`, on the athlete's clock: #288), or for a run from before that column, its start's day in `MYCOACH_TIMEZONE`:
 
 - **Daily briefing / weekly recap**: the replacement insight has the same key
   (that day, or the Monday of the previous week). The run is covered if the

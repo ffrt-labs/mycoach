@@ -6,11 +6,10 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from mycoach.clock import current_clock
 from mycoach.coaching.engine import CoachingEngine
 from mycoach.coaching.exceptions import InsufficientHealthData, PipelineSkip
-from mycoach.config import get_settings
 from mycoach.database import get_db
-from mycoach.localtime import local_today
 from mycoach.models.coaching import CoachingInsight
 from mycoach.schemas.coaching import CoachingInsightRead
 
@@ -27,7 +26,7 @@ async def get_today_briefing(
 
     Returns the existing briefing if already generated today.
     """
-    today = local_today(get_settings().timezone)
+    today = current_clock().today()
     stmt = select(CoachingInsight).where(
         CoachingInsight.user_id == USER_ID,
         CoachingInsight.insight_date == today,

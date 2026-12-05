@@ -14,8 +14,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from mycoach import health
 from mycoach.api.defaults import DEFAULT_USER_ID
+from mycoach.clock import current_clock
 from mycoach.coaching.athlete import athlete_id_for
-from mycoach.config import get_settings
 from mycoach.database import get_db
 from mycoach.localtime import to_naive_utc
 from mycoach.schemas.body import (
@@ -44,7 +44,7 @@ async def create_measurement(
     athlete_id = await athlete_id_for(session, DEFAULT_USER_ID)
     recorded = await health.record_body_measurement(
         athlete_id,
-        measured_at=to_naive_utc(body.measured_at, get_settings().timezone),
+        measured_at=to_naive_utc(body.measured_at, current_clock().zone_at()),
         weight_kg=body.weight_kg,
         waist_cm=body.waist_cm,
         note=body.note.strip() if body.note else None,
@@ -97,7 +97,7 @@ async def create_strength_test(
     """Log a grip, dead hang and/or farmer's carry reading."""
     recorded = await health.record_strength_test(
         await athlete_id_for(session, DEFAULT_USER_ID),
-        measured_at=to_naive_utc(body.measured_at, get_settings().timezone),
+        measured_at=to_naive_utc(body.measured_at, current_clock().zone_at()),
         grip_left_kg=body.grip_left_kg,
         grip_right_kg=body.grip_right_kg,
         dead_hang_s=body.dead_hang_s,

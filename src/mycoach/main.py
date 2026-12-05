@@ -3,9 +3,8 @@ import logging
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -43,8 +42,9 @@ from mycoach.api.routes.routines import router as routines_router
 from mycoach.api.routes.sources import router as sources_router
 from mycoach.api.routes.sport_profiles import router as sport_profiles_router
 from mycoach.api.routes.system import router as system_router
+from mycoach.clock import current_clock, refresh_clock, zone_choices
 from mycoach.config import announce_email_config, get_settings
-from mycoach.database import Base, engine
+from mycoach.database import Base, async_session, engine
 from mycoach.email.coach_notes import PAGE_COPY
 from mycoach.logging_config import setup_logging
 from mycoach.observability.tracing import announce_langfuse_config, shutdown_tracer
@@ -87,6 +87,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     # Mirror the exercise catalogue into health.exercises (FK target of performed sets).
     await health.sync_exercise_catalogue()
+
+    # The athlete's clock, from the trips with a time zone (#288): the pages read it
+    # before the scheduler's first tick would refresh it.
+    async with async_session() as session:
+        await refresh_clock(session)
 
     # Start the background scheduler if not in test mode
     settings = get_settings()
@@ -151,15 +156,22 @@ def create_app() -> FastAPI:
     templates = Jinja2Templates(
         directory=_BASE_DIR / "templates", context_processors=[_grafana_link]
     )
-    local_tz = ZoneInfo(settings.timezone)
 
     def _localtime(value: datetime) -> datetime:
-        """Convert a naive-UTC or aware-UTC datetime to the configured local timezone."""
-        if value.tzinfo is None:
-            value = value.replace(tzinfo=UTC)
-        return value.astimezone(local_tz)
+        """A naive-UTC or aware datetime on the athlete's clock at that instant (#288):
+        home time, or the time zone of the trip they were on."""
+        return current_clock().local(value)
+
+    def _localstamp(value: datetime, fmt: str) -> str:
+        """``value`` formatted on the athlete's clock at that instant, with a zone tag
+        (" JST") when that wasn't home time."""
+        clock = current_clock()
+        return clock.local(value).strftime(fmt) + clock.zone_tag(value)
 
     templates.env.filters["localtime"] = _localtime
+    templates.env.filters["localstamp"] = _localstamp
+    # The trip time-zone picker's options, with today's offsets (#288).
+    templates.env.globals["zone_choices"] = lambda: zone_choices(current_clock().today())
     # The pages' lines for an insight without Coach notes to show (#249, #244).
     templates.env.globals["copy"] = PAGE_COPY
     app.state.templates = templates

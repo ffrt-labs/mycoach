@@ -11,11 +11,10 @@ from sqlalchemy.orm import selectinload
 
 from mycoach import health
 from mycoach.api.defaults import DEFAULT_USER_ID
+from mycoach.clock import current_clock
 from mycoach.coaching.athlete import athlete_id_for
 from mycoach.coaching.context import done_session_ids, week_completion_of
-from mycoach.config import get_settings
 from mycoach.database import get_db
-from mycoach.localtime import local_today
 from mycoach.models.plan import PlannedSession, WeeklyPlan
 from mycoach.models.routine import RoutineDay, WorkoutRoutine
 from mycoach.plan_linking import unlink_planned_session
@@ -197,7 +196,7 @@ async def get_training_week(
     same shape with weights null — the logger has no second code path. Only gym
     sessions are ``loggable``; the rest are display-only.
     """
-    today = local_today(get_settings().timezone)
+    today = current_clock().today()
     monday = today - timedelta(days=today.weekday())
 
     plan_stmt = (
@@ -261,7 +260,7 @@ async def unlink_session(
     # week's pool and may still complete this session (ADR 0005).
     plan = await session.get(WeeklyPlan, planned.plan_id)
     assert plan is not None  # a planned session always has its plan
-    today = local_today(get_settings().timezone)
+    today = current_clock().today()
     completion = await week_completion_of(session, DEFAULT_USER_ID, plan, today)
     done = planned.id in done_session_ids(completion, [planned])
     return _prescribed_from_planned(planned, done=done)

@@ -310,3 +310,22 @@ async def test_an_illness_told_after_the_fact_ending_yesterday_ramps_back_from_t
 
     assert ctx.ramp_back is not None
     assert (ctx.ramp_back.day, ctx.ramp_back.length) == (1, 5)
+
+
+def test_a_zoned_trips_shift_is_derived_per_day_and_wins_over_a_typed_one() -> None:
+    """#288: the shift follows DST on each trip day; a legacy trip keeps its typed one."""
+    from mycoach.coaching.life_context import Episode, trip_shift_hours
+
+    trip = LifeContextEpisode(
+        kind="travel",
+        started_on=date(2026, 3, 1),
+        ended_on=date(2026, 3, 31),
+        timezone="America/New_York",
+        tz_shift_hours=2,
+    )
+
+    assert trip_shift_hours(trip, on=date(2026, 3, 1)) == -5
+    assert trip_shift_hours(trip, on=date(2026, 3, 15)) == -4  # US on DST, UK not yet
+    assert Episode.from_row(trip).shift_on(date(2026, 3, 30)) == -5
+    legacy = LifeContextEpisode(kind="travel", started_on=date(2026, 3, 1), tz_shift_hours=-6)
+    assert trip_shift_hours(legacy) == -6

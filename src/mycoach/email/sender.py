@@ -12,12 +12,12 @@ from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from pathlib import Path
 from typing import Any
-from zoneinfo import ZoneInfo
 
 import resend
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from jinja2.utils import Namespace
 
+from mycoach.clock import current_clock
 from mycoach.coaching.body import BodySummary
 from mycoach.coaching.context import OpenThisWeek
 from mycoach.coaching.email_schemas import (
@@ -94,7 +94,6 @@ from mycoach.email.workout_stats import (
     trend_table,
     zone_bar,
 )
-from mycoach.localtime import local_today
 from mycoach.sport_display import sport_display
 
 logger = logging.getLogger(__name__)
@@ -469,9 +468,9 @@ def send_garmin_auth_failed(reason: str, settings: Settings | None = None) -> bo
 
 
 def _format_last_upload(uploaded_at: datetime, settings: Settings) -> str:
-    """Render a last-upload timestamp in the user's timezone, e.g. "Aug 19 at 05:20"."""
-    local = uploaded_at.astimezone(ZoneInfo(settings.timezone))
-    return local.strftime("%b %-d at %H:%M")
+    """Render a last-upload timestamp on the athlete's clock, e.g. "Aug 19 at 05:20" (#288)."""
+    clock = current_clock()
+    return clock.local(uploaded_at).strftime("%b %-d at %H:%M") + clock.zone_tag(uploaded_at)
 
 
 def send_briefing_unavailable(
@@ -690,7 +689,7 @@ def send_weekly_recap(
     if settings is None:
         settings = get_settings()
     if today is None:
-        today = local_today(settings.timezone)
+        today = current_clock().today()
     notes = coach_notes(content, WeeklyRecapEmail)
     full_recap = (
         insight_url(settings, insight_id) if notes is not None and insight_id is not None else None

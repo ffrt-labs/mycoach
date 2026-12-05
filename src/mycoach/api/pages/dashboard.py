@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mycoach import health
+from mycoach.clock import current_clock
 from mycoach.coaching import life_context
 from mycoach.coaching.athlete import athlete_id_for
 from mycoach.coaching.context import (
@@ -20,7 +21,6 @@ from mycoach.coaching.context import (
 )
 from mycoach.coaching.email_schemas import DailyBriefingEmail
 from mycoach.coaching.recovery_data import missing_recovery_data
-from mycoach.config import get_settings
 from mycoach.database import get_db
 from mycoach.email.briefing_views import (
     RECOMMENDED_CHIP,
@@ -29,7 +29,7 @@ from mycoach.email.briefing_views import (
     tonight_view,
 )
 from mycoach.email.coach_notes import stored_notes
-from mycoach.localtime import WEEKDAY_NAMES, local_today
+from mycoach.localtime import WEEKDAY_NAMES
 from mycoach.models.coaching import CoachingInsight
 from mycoach.models.life_context import EpisodeKind
 from mycoach.models.plan import PlannedSession, WeeklyPlan
@@ -123,7 +123,7 @@ async def dashboard(
     confirms an illness just saved.
     """
     # One today: the athlete's local day, as the check-in API and the briefing use.
-    today = local_today(get_settings().timezone)
+    today = current_clock().today()
     weekday_num = today.weekday()
 
     # Health facts come through the health module (plain dicts), never SQL on its schema.

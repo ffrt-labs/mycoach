@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from mycoach.clock import Clock
+from mycoach.clock import Clock, TripZone
 from mycoach.config import Settings, get_settings
 from mycoach.localtime import local_day
 from mycoach.models.coaching import CoachingInsight
@@ -474,4 +474,35 @@ class TestLoadBriefingWindow:
                 clock=Clock("Australia/Sydney"),
             )
 
+        assert window.attempts == 1
+
+
+class TestOnATripClock:
+    """#288: the window opens at the briefing hour where the athlete is."""
+
+    async def test_the_window_opens_on_the_trip_clock_and_counts_that_days_runs(
+        self, settings: Settings
+    ) -> None:
+        tokyo = ZoneInfo("Asia/Tokyo")
+        clock = Clock("Europe/London", [TripZone(date(2026, 8, 20), None, "Asia/Tokyo")])
+        at_930_tokyo = datetime.combine(DAY, time(9, 30), tzinfo=tokyo)
+        async with test_session() as session:
+            # A run recorded for the Tokyo day, at 00:15 UTC (still the 24th in London).
+            session.add(
+                JobRun(
+                    job_name=BRIEFING_JOB,
+                    started_at=datetime(2026, 8, 25, 0, 15),
+                    local_day=DAY,
+                    duration_ms=10,
+                    status="skipped",
+                )
+            )
+            await session.commit()
+            window = await load_briefing_window(
+                session, now=at_930_tokyo, settings=settings, clock=clock
+            )
+
+        assert window.day == DAY
+        assert window.now.tzinfo == tokyo
+        assert window.is_open
         assert window.attempts == 1

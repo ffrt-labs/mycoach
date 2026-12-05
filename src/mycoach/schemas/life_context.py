@@ -33,13 +33,14 @@ class TravelCreate(BaseModel):
     """The dashboard's "Travelling" form (#221). A trip may be entered in advance.
 
     ``started_on`` defaults to today; ``ended_on`` is the expected last travel day,
-    optional. ``tz_shift_hours`` is the destination's clock minus home's.
+    optional. ``timezone`` is the destination's IANA zone (#288), None for home time;
+    the trip's shift from home is derived from it, never typed.
     """
 
     started_on: date | None = None
     ended_on: date | None = None
     equipment: Equipment
-    tz_shift_hours: float | None = Field(default=None, ge=-14, le=14)
+    timezone: str | None = Field(default=None, max_length=64)
     no_training: bool = False
     note: str | None = Field(default=None, max_length=500)
 
@@ -57,14 +58,14 @@ class TravelCreate(BaseModel):
 class EpisodeUpdate(BaseModel):
     """Edit an episode while it is open; omitted fields stay as they are.
 
-    ``severity`` is illness only; ``equipment``, ``tz_shift_hours``, ``no_training``
-    and ``ended_on`` (the expected return) are travel only.
+    ``severity`` is illness only; ``equipment``, ``timezone`` (null: home time),
+    ``no_training`` and ``ended_on`` (the expected return) are travel only.
     """
 
     severity: IllnessSeverity | None = None
     note: str | None = Field(default=None, max_length=500)
     equipment: Equipment | None = None
-    tz_shift_hours: float | None = Field(default=None, ge=-14, le=14)
+    timezone: str | None = Field(default=None, max_length=64)
     no_training: bool | None = None
     ended_on: date | None = None
 
@@ -79,5 +80,7 @@ class EpisodeRead(BaseModel):
     note: str | None
     severity: str | None
     equipment: str | None = None
+    timezone: str | None = None
     tz_shift_hours: float | None = None
+    """Read-only: derived from ``timezone`` (#288), or as typed on an older trip."""
     no_training: bool | None = None

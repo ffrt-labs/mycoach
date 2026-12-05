@@ -78,7 +78,7 @@
                         <div class="font-mono text-sm text-zinc-200">
                             {% if m.weight_kg is not none %}{{ '%.1f' % m.weight_kg }} kg{% endif %}{% if m.weight_kg is not none and m.waist_cm is not none %} · {% endif %}{% if m.waist_cm is not none %}{{ '%.1f' % m.waist_cm }} cm{% endif %}
                         </div>
-                        <div class="text-xs text-zinc-500 mt-0.5">{{ (m.measured_at | localtime).strftime('%-d %b %Y, %H:%M') }}{% if m.note %} · {{ m.note }}{% endif %}</div>
+                        <div class="text-xs text-zinc-500 mt-0.5">{{ m.measured_at | localstamp('%-d %b %Y, %H:%M') }}{% if m.note %} · {{ m.note }}{% endif %}</div>
                         {% if m.garmin_push_status in unpushed %}
                         <span class="inline-block mt-1 rounded-full border border-amber-500/25 bg-amber-500/[0.08] px-2 py-0.5 text-[11px] font-medium text-amber-300"
                             title="MyCoach keeps this reading; the Garmin sync retries the copy">↻ not yet in Garmin</span>
@@ -186,7 +186,7 @@
                             {%- if t.carry_load_kg is not none %}{% set _ = parts.append('carry ' ~ ('%g' % t.carry_load_kg) ~ ' kg × ' ~ ('%g' % t.carry_duration_s) ~ ' s') %}{% endif -%}
                             {{ parts | join(' · ') }}
                         </div>
-                        <div class="text-xs text-zinc-500 mt-0.5">{{ (t.measured_at | localtime).strftime('%-d %b %Y, %H:%M') }}{% if t.note %} · {{ t.note }}{% endif %}</div>
+                        <div class="text-xs text-zinc-500 mt-0.5">{{ t.measured_at | localstamp('%-d %b %Y, %H:%M') }}{% if t.note %} · {{ t.note }}{% endif %}</div>
                     </div>
                     <button type="button" onclick="deleteStrengthTest({{ t.id }})"
                         class="text-zinc-500 hover:text-red-400 transition-colors p-1 shrink-0" title="Delete strength test">

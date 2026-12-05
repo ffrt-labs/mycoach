@@ -92,3 +92,14 @@ def test_wall_time_input_is_read_on_the_clock_in_effect() -> None:
 
     assert clock.to_utc(wall) == datetime(2026, 12, 7, 22, 0)
     assert clock.local(utc(2026, 12, 7, 22)).tzinfo == ZoneInfo("Asia/Tokyo")
+
+
+def test_zone_choices_label_cities_with_their_offset() -> None:
+    from mycoach.clock import zone_choices
+
+    choices = dict(zone_choices(date(2026, 12, 7)))
+
+    assert choices["Asia/Tokyo"] == "Tokyo — Asia (UTC+9)"
+    assert choices["Asia/Kolkata"] == "Kolkata — Asia (UTC+5:30)"
+    assert choices["America/New_York"] == "New York — America (UTC-5)"
+    assert "US/Eastern" not in choices

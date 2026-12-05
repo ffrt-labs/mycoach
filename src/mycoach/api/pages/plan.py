@@ -9,15 +9,15 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from mycoach.clock import current_clock
 from mycoach.coaching.context import (
     done_session_ids,
     get_open_this_week,
     week_completion_of,
 )
-from mycoach.config import get_settings
 from mycoach.database import get_db
 from mycoach.email.plan_views import plan_block_rows, plan_coach_notes
-from mycoach.localtime import WEEKDAY_NAMES, local_today
+from mycoach.localtime import WEEKDAY_NAMES
 from mycoach.models.availability import WeeklyAvailability
 from mycoach.models.plan import PlannedSession, WeeklyPlan
 
@@ -37,7 +37,7 @@ async def plan_page(
     Query param ``week`` selects the Monday of the week to display.
     Defaults to the current week. Non-Monday dates snap to their Monday.
     """
-    today = local_today(get_settings().timezone)
+    today = current_clock().today()
     if week is not None:
         monday = week - timedelta(days=week.weekday())
     else:

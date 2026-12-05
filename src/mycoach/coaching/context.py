@@ -4,12 +4,12 @@ import logging
 from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, Literal, TypedDict
-from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mycoach import health
+from mycoach.clock import current_clock
 from mycoach.coaching.athlete import athlete_id_for
 from mycoach.coaching.body import BodySummary, summarize_body
 from mycoach.coaching.life_context import episodes_between
@@ -20,7 +20,6 @@ from mycoach.coaching.week_completion import (
     WeekCompletion,
     compute_week_completion,
 )
-from mycoach.config import get_settings
 from mycoach.localtime import WEEKDAY_NAMES
 from mycoach.models.availability import DefaultAvailability, WeeklyAvailability
 from mycoach.models.coaching import MesocycleConfig
@@ -613,7 +612,7 @@ async def get_body_summary(
         measurements,
         height_cm=await health.get_athlete_height(athlete_id),
         now=now,
-        tz=ZoneInfo(get_settings().timezone),
+        tz=current_clock().zone_at(),
     )
 
 

@@ -121,8 +121,12 @@ The days after an illness ends when training builds back: 3 after a `mild` illne
 _Avoid_: Recovery period, comeback, return-to-play
 
 **Travel**:
-A `travel` Life context episode: dates (the return optional; a trip may be entered in advance), the **Equipment access** it gives (`none`, `hotel_gym`, `full_gym`; editable mid-trip), an optional time-zone shift in hours, and a "no training possible" toggle. Sick beats travel; mild illness on a trip means one light session the trip allows. A shift of 3 h or more brings the jet-lag principle into the briefing. Weekly plans read trips entered for their week; nothing regenerates mid-week.
+A `travel` Life context episode: dates (the return optional; a trip may be entered in advance), the **Equipment access** it gives (`none`, `hotel_gym`, `full_gym`; editable mid-trip), an optional time zone (an IANA zone; its shift from home in hours is derived per day, and trips stored before #288 keep a typed shift), and a "no training possible" toggle. A trip with a time zone puts the **Athlete's clock** on it. Two trips on different clocks may not share a day; trips that follow each other may. Sick beats travel; mild illness on a trip means one light session the trip allows. A shift of 3 h or more brings the jet-lag principle into the briefing. Weekly plans read trips entered for their week; nothing regenerates mid-week.
 _Avoid_: Trip mode, holiday, away
+
+**Athlete's clock**:
+The time it is for the athlete: home (`MYCOACH_TIMEZONE`), or a Travel trip's time zone on the trip's days. It fixes "today", the briefing window, the local day each job run counts for, and when the scheduled emails go out. Trip days are destination days: the clock switches at midnight on the clock being entered (the destination's at the start of the first trip day, home's or the next trip's after the last). Each scheduled job runs once per local day (weekly jobs once per local week) across a switch; a slot a switch skips is caught up at the switch. Shown times are on the clock in effect at that instant, tagged with the zone when it wasn't home time.
+_Avoid_: Scheduler timezone, local timezone
 
 **Adapted (travel)**:
 A Planned session filled by a Substitution done on a Travel day, under relaxed rules: the default intent match, or for a `strength` slot at least 20 min of resistance work without performed sets (a Logger entry or a Garmin strength activity). It counts toward Completion like a done session ("2/3 done · 1 adapted (travel)"). A travel-day slot filled at home is Substituted, under the normal rules.

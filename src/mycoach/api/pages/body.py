@@ -2,7 +2,6 @@
 and log Strength tests with a per-test summary (#207)."""
 
 from datetime import UTC, datetime
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse
@@ -11,9 +10,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from mycoach import health
 from mycoach.api.defaults import DEFAULT_USER_ID
+from mycoach.clock import current_clock
 from mycoach.coaching.athlete import athlete_id_for
 from mycoach.coaching.strength import summarize_strength
-from mycoach.config import get_settings
 from mycoach.database import get_db
 from mycoach.localtime import local_now
 
@@ -37,7 +36,7 @@ async def body_page(request: Request, session: AsyncSession = Depends(get_db)) -
         {**t, "measured_at": datetime.fromisoformat(t["measured_at"])}
         for t in await health.list_strength_tests(athlete_id, limit=None)
     ]
-    tz = ZoneInfo(get_settings().timezone)
+    tz = current_clock().zone_at()
     now_local = local_now(tz)
     templates: Jinja2Templates = request.app.state.templates
     return templates.TemplateResponse(

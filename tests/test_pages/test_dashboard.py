@@ -644,7 +644,8 @@ async def test_dashboard_offers_the_travelling_form(client: AsyncClient) -> None
     for equipment in ("none", "hotel_gym", "full_gym"):
         assert f'value="{equipment}"' in resp.text
     assert 'name="no_training"' in resp.text
-    assert 'name="tz_shift_hours"' in resp.text
+    assert 'name="timezone"' in resp.text
+    assert 'value="Asia/Tokyo"' in resp.text  # the zone picker's choices (#288)
 
 
 async def test_a_trip_under_way_shows_its_day_equipment_and_back_home(

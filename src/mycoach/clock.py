@@ -19,6 +19,7 @@ so sync callers (Jinja filters, email views) can read it without a session.
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
+from functools import lru_cache
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError, available_timezones
 
 from sqlalchemy import select
@@ -36,6 +37,7 @@ __all__ = [
     "refresh_clock",
     "set_clock",
     "shift_hours",
+    "zone_choices",
     "zones_conflict",
 ]
 
@@ -51,6 +53,40 @@ def is_valid_zone(name: str) -> bool:
     except (ZoneInfoNotFoundError, ValueError):
         return False
     return True
+
+
+_PICKER_EXCLUDED = (
+    "Etc/",
+    "SystemV/",
+    "posix/",
+    "right/",
+    "US/",
+    "Canada/",
+    "Brazil/",
+    "Mexico/",
+    "Chile/",
+)
+
+
+@lru_cache(maxsize=4)
+def zone_choices(on: date) -> tuple[tuple[str, str], ...]:
+    """The zone picker's options on ``on``: (IANA name, "Tokyo — Asia (UTC+9)"), by label.
+
+    Region/City zones only; the legacy aliases (``US/Eastern``, ``Etc/GMT+5``) would
+    list every place twice.
+    """
+    choices = []
+    for name in available_timezones():
+        if "/" not in name or name.startswith(_PICKER_EXCLUDED):
+            continue
+        region, _, place = name.partition("/")
+        offset = _offset_hours(ZoneInfo(name), on)
+        sign = "+" if offset >= 0 else "-"
+        hours, minutes = divmod(round(abs(offset) * 60), 60)
+        utc = f"UTC{sign}{hours}" + (f":{minutes:02d}" if minutes else "")
+        city = place.split("/")[-1].replace("_", " ")
+        choices.append((name, f"{city} — {region.replace('_', ' ')} ({utc})"))
+    return tuple(sorted(choices, key=lambda c: c[1]))
 
 
 def _noon(day: date, zone: ZoneInfo) -> datetime:

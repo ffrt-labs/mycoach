@@ -5,6 +5,7 @@ from datetime import timedelta
 import pytest
 from httpx import AsyncClient
 
+from mycoach.clock import current_clock, shift_hours
 from mycoach.config import get_settings
 from mycoach.localtime import local_today
 from mycoach.models.life_context import LifeContextEpisode
@@ -205,7 +206,7 @@ async def test_a_trip_can_be_entered_in_advance(client: AsyncClient) -> None:
             "started_on": str(start),
             "ended_on": str(back),
             "equipment": "hotel_gym",
-            "tz_shift_hours": -6,
+            "timezone": "America/New_York",
             "no_training": False,
             "note": "Boston",
         },
@@ -215,10 +216,102 @@ async def test_a_trip_can_be_entered_in_advance(client: AsyncClient) -> None:
     body = resp.json()
     assert body["kind"] == "travel"
     assert (body["started_on"], body["ended_on"]) == (str(start), str(back))
-    assert (body["equipment"], body["tz_shift_hours"], body["no_training"]) == (
-        "hotel_gym", -6.0, False,
+    assert (body["equipment"], body["timezone"], body["no_training"]) == (
+        "hotel_gym", "America/New_York", False,
     )  # fmt: skip
+    # Derived from the zone for the trip's day, never typed (#288).
+    assert body["tz_shift_hours"] == shift_hours("America/New_York", "Europe/London", start)
     assert body["severity"] is None
+
+
+# --- Travel time zone (#288) ---------------------------------------------------------
+
+
+async def _trip(client: AsyncClient, start, back, zone):  # type: ignore[no-untyped-def]
+    return await client.post(
+        "/api/life-context/travel",
+        json={
+            "started_on": str(start),
+            "ended_on": None if back is None else str(back),
+            "equipment": "none",
+            "timezone": zone,
+        },
+    )
+
+
+async def test_an_unknown_time_zone_is_refused(client: AsyncClient) -> None:
+    resp = await _trip(client, _today(), None, "Asia/Tokio")
+
+    assert resp.status_code == 422
+    assert "Asia/Tokio" in resp.json()["detail"]
+
+
+async def test_a_trip_without_a_zone_is_home_time(client: AsyncClient) -> None:
+    resp = await _trip(client, _today(), None, "")
+
+    assert resp.status_code == 201
+    assert resp.json()["timezone"] is None
+    assert current_clock().is_home()
+
+
+async def test_a_trip_under_way_puts_the_clock_on_its_zone_at_once(client: AsyncClient) -> None:
+    start = _today() - timedelta(days=1)
+    resp = await _trip(client, start, _today() + timedelta(days=3), "Asia/Tokyo")
+
+    assert resp.status_code == 201
+    assert current_clock().zone_at().key == "Asia/Tokyo"
+
+
+async def test_overlapping_trips_on_different_clocks_are_refused(client: AsyncClient) -> None:
+    start = _today() + timedelta(days=10)
+    await _trip(client, start, start + timedelta(days=3), "America/New_York")
+
+    resp = await _trip(client, start + timedelta(days=3), start + timedelta(days=6), "Asia/Tokyo")
+
+    assert resp.status_code == 422
+    assert "America/New_York" in resp.json()["detail"]
+
+
+async def test_consecutive_trips_and_same_offset_overlaps_are_fine(client: AsyncClient) -> None:
+    start = _today() + timedelta(days=10)
+    await _trip(client, start, start + timedelta(days=3), "America/New_York")
+
+    nyc_then_la = await _trip(
+        client, start + timedelta(days=4), start + timedelta(days=6), "America/Los_Angeles"
+    )
+    toronto = await _trip(
+        client, start + timedelta(days=1), start + timedelta(days=2), "America/Toronto"
+    )
+    no_zone = await _trip(client, start, start + timedelta(days=6), None)
+
+    assert (nyc_then_la.status_code, toronto.status_code, no_zone.status_code) == (201, 201, 201)
+
+
+async def test_editing_a_trip_into_a_conflict_is_refused_and_kept(client: AsyncClient) -> None:
+    start = _today() + timedelta(days=10)
+    nyc = (await _trip(client, start, start + timedelta(days=3), "America/New_York")).json()
+    await _trip(client, start + timedelta(days=4), None, "Asia/Tokyo")
+
+    resp = await client.patch(
+        f"/api/life-context/episodes/{nyc['id']}", json={"ended_on": str(start + timedelta(days=5))}
+    )
+
+    assert resp.status_code == 422
+    async with test_session() as session:
+        kept = await session.get(LifeContextEpisode, nyc["id"])
+    assert kept is not None and kept.ended_on == start + timedelta(days=3)
+
+
+async def test_a_trips_zone_can_be_fixed_mid_trip(client: AsyncClient) -> None:
+    trip = (await _trip(client, _today() - timedelta(days=2), None, "Asia/Seoul")).json()
+
+    resp = await client.patch(
+        f"/api/life-context/episodes/{trip['id']}", json={"timezone": "Asia/Tokyo"}
+    )
+
+    assert resp.status_code == 200
+    assert resp.json()["timezone"] == "Asia/Tokyo"
+    assert current_clock().zone_at().key == "Asia/Tokyo"
 
 
 async def test_a_trip_defaults_to_today_with_no_return_date(client: AsyncClient) -> None:

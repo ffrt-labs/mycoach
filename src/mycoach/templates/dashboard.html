@@ -22,7 +22,7 @@
         </div>
         <div class="flex items-center gap-4">
             {% if garmin_last_sync %}
-            <span class="text-xs font-mono text-zinc-600 hidden sm:inline">Synced {{ (garmin_last_sync|localtime).strftime('%H:%M') }}</span>
+            <span class="text-xs font-mono text-zinc-600 hidden sm:inline">Synced {{ garmin_last_sync | localstamp('%H:%M') }}</span>
             {% else %}
             <span class="text-xs font-mono text-zinc-600 hidden sm:inline">Never synced</span>
             {% endif %}

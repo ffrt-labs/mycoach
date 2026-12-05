@@ -12,6 +12,7 @@ from pydantic import BaseModel
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from mycoach.clock import current_clock
 from mycoach.coaching.context import (
     find_matching_planned_session,
     get_active_routine,
@@ -76,7 +77,6 @@ from mycoach.coaching.vo2max import Vo2maxSummary, load_vo2max_summary
 from mycoach.coaching.week_completion import WeekCompletion
 from mycoach.coaching.zone2 import Zone2Summary, load_zone2_summary
 from mycoach.config import get_settings
-from mycoach.localtime import local_today
 from mycoach.models.availability import WeeklyAvailability
 from mycoach.models.coaching import CoachingInsight, InsightType
 from mycoach.models.plan import PlannedSession, SessionIntent, Track, WeeklyPlan
@@ -317,7 +317,7 @@ class CoachingEngine:
         Returns the saved CoachingInsight. ``today`` defaults to the local day in
         ``settings.timezone`` (the container runs on UTC).
         """
-        today = today or local_today(get_settings().timezone, now=self._clock())
+        today = today or current_clock().today(self._clock())
 
         # Check for existing briefing today
         existing = await session.execute(
@@ -804,7 +804,7 @@ class CoachingEngine:
         # An open illness or a ramp-back as the plan is written (#220): a lighter week.
         # Trips entered in advance for the plan week too (#221), to plan around.
         # The plan is never regenerated mid-week when an episode opens later.
-        plan_day = local_today(get_settings().timezone, now=self._clock())
+        plan_day = current_clock().today(self._clock())
         life = await life_context_for(
             session,
             user_id,
@@ -1259,7 +1259,7 @@ class CoachingEngine:
                 raise PipelineSkip(f"Weekly recap already exists for week of {week_start}")
 
         # Gather context. ``today`` bounds an open life context episode (#220).
-        today = local_today(get_settings().timezone, now=self._clock())
+        today = current_clock().today(self._clock())
         completion = await get_week_completion(session, user_id, week_start, today=today)
         weekly_activities = await get_activities_for_week(session, user_id, week_start)
         health_trends = await get_health_trends(session, user_id, days=7, today=week_start)

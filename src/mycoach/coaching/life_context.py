@@ -14,7 +14,9 @@ from typing import Any, Literal
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from mycoach.clock import TripZone, current_clock, shift_hours, zones_conflict
 from mycoach.coaching.resting_hr import RestingHrSummary
+from mycoach.config import get_settings
 from mycoach.models.life_context import (
     EpisodeKind,
     Equipment,
@@ -51,13 +53,30 @@ def is_jet_lag(tz_shift_hours: float | None) -> bool:
     return tz_shift_hours is not None and abs(tz_shift_hours) >= JET_LAG_MIN_SHIFT_HOURS
 
 
+def trip_shift_hours(row: LifeContextEpisode, on: date | None = None) -> float | None:
+    """A trip's shift from home in hours: derived from its zone (#288), else as typed.
+
+    Derived for ``on``, by default the trip's day nearest today on the athlete's clock,
+    so a trip across a DST change reads the shift of the day in question.
+    """
+    if row.timezone is None:
+        return row.tz_shift_hours
+    day = on or current_clock().today()
+    day = max(day, row.started_on)
+    if row.ended_on is not None:
+        day = min(day, row.ended_on)
+    return shift_hours(row.timezone, get_settings().timezone, day)
+
+
 @dataclass(frozen=True)
 class Episode:
     """One life context episode. ``ended_on`` is its last affected day, None while open.
 
     Kind-specific fields default to None and only their kind sets them
-    (illness: ``severity``; travel: ``equipment``, ``tz_shift_hours``, ``no_training``).
-    A trip may be entered in advance: ``started_on`` in the future.
+    (illness: ``severity``; travel: ``equipment``, ``timezone``, ``tz_shift_hours``,
+    ``no_training``). A trip may be entered in advance: ``started_on`` in the future.
+    A trip with a ``timezone`` (#288) has its ``tz_shift_hours`` derived from it, for
+    the trip's day nearest today (``shift_on`` gives any day's).
     """
 
     id: int
@@ -69,6 +88,7 @@ class Episode:
     equipment: Equipment | None = None
     tz_shift_hours: float | None = None
     no_training: bool | None = None
+    timezone: str | None = None
 
     @classmethod
     def from_row(cls, row: LifeContextEpisode) -> "Episode":
@@ -80,9 +100,16 @@ class Episode:
             note=row.note,
             severity=None if row.severity is None else IllnessSeverity(row.severity),
             equipment=None if row.equipment is None else Equipment(row.equipment),
-            tz_shift_hours=row.tz_shift_hours,
+            tz_shift_hours=trip_shift_hours(row),
             no_training=row.no_training,
+            timezone=row.timezone,
         )
+
+    def shift_on(self, day: date) -> float | None:
+        """The destination's clock minus home's on ``day`` (DST-correct), if known."""
+        if self.timezone is None:
+            return self.tz_shift_hours
+        return shift_hours(self.timezone, get_settings().timezone, day)
 
     @property
     def is_open(self) -> bool:
@@ -395,14 +422,16 @@ async def open_travel(
     started_on: date,
     ended_on: date | None,
     equipment: Equipment,
-    tz_shift_hours: float | None,
+    timezone: str | None,
     no_training: bool,
     note: str | None,
 ) -> LifeContextEpisode:
     """ "Travelling" (#221): a trip from ``started_on``, which may be in the future.
 
     ``ended_on`` is the expected last travel day, if known. Trips may overlap any
-    other episode: per day the most restrictive effect wins.
+    other episode: per day the most restrictive effect wins. ``timezone`` puts the
+    athlete on the destination's clock for the trip's days (#288); None is home time.
+    Two trips whose zones disagree may not share a day (``TripZoneConflictError``).
     """
     episode = LifeContextEpisode(
         user_id=user_id,
@@ -410,13 +439,48 @@ async def open_travel(
         started_on=started_on,
         ended_on=ended_on,
         equipment=equipment,
-        tz_shift_hours=tz_shift_hours,
+        timezone=timezone,
         no_training=no_training,
         note=note,
     )
+    await check_trip_zones(session, user_id, episode)
     session.add(episode)
     await session.flush()
     return episode
+
+
+class TripZoneConflictError(Exception):
+    """Two trips on different clocks would share a day: the athlete can't be in both."""
+
+
+async def check_trip_zones(session: AsyncSession, user_id: int, trip: LifeContextEpisode) -> None:
+    """Raise if ``trip``'s zone disagrees with another zoned trip on a shared day (#288).
+
+    Trips that follow each other are fine (the clock switches at the next one's
+    midnight); trips without a zone are home time and never conflict.
+    """
+    if trip.timezone is None:
+        return
+    mine = TripZone(trip.started_on, trip.ended_on, trip.timezone)
+    others = (
+        await session.execute(
+            select(LifeContextEpisode).where(
+                LifeContextEpisode.user_id == user_id,
+                LifeContextEpisode.kind == EpisodeKind.TRAVEL,
+                LifeContextEpisode.timezone.is_not(None),
+            )
+        )
+    ).scalars()
+    for other in others:
+        if other.id is not None and other.id == trip.id or other.timezone is None:
+            continue
+        if zones_conflict(mine, TripZone(other.started_on, other.ended_on, other.timezone)):
+            last = other.ended_on or other.started_on
+            raise TripZoneConflictError(
+                f"Another trip ({format_days(other.started_on, last)}"
+                f"{'' if other.ended_on else ' onwards'}) is on {other.timezone}'s clock "
+                f"on some of these days. End it the day before, or use the same time zone."
+            )
 
 
 def close(episode: LifeContextEpisode, *, today: date) -> None:

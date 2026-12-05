@@ -10,6 +10,7 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 
+from mycoach.clock import current_clock
 from mycoach.config import get_settings
 from mycoach.localtime import local_today
 from mycoach.models.coaching import CoachingInsight
@@ -476,10 +477,12 @@ async def test_dashboard_reports_the_retry_loops_own_state(client: AsyncClient) 
     await _seed_user()
     async with test_session() as session:
         for i in range(4):
+            started_at = datetime.utcnow() - timedelta(minutes=15 * (i + 1))
             session.add(
                 JobRun(
                     job_name="daily_briefing",
-                    started_at=datetime.utcnow() - timedelta(minutes=15 * (i + 1)),
+                    started_at=started_at,
+                    local_day=current_clock().today(started_at),
                     duration_ms=800,
                     status="skipped",
                     skip_reason="no usable Garmin health data",

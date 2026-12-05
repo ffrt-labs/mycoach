@@ -11,7 +11,9 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+from mycoach.clock import Clock
 from mycoach.config import Settings, get_settings
+from mycoach.localtime import local_day
 from mycoach.models.coaching import CoachingInsight
 from mycoach.models.job_run import JobRun
 from mycoach.scheduler.briefing_window import (
@@ -197,7 +199,6 @@ def settings() -> Settings:
     return base.model_copy(
         update={
             "timezone": "Europe/London",
-            "scheduler_timezone": "Europe/London",
             "scheduler_briefing_hour": 9,
             "scheduler_briefing_minute": 30,
         }
@@ -214,6 +215,7 @@ def _run(
     return JobRun(
         job_name=job_name,
         started_at=at,
+        local_day=local_day(at, TZ),
         duration_ms=1000,
         status=status,
         error=error,
@@ -454,9 +456,7 @@ class TestLoadBriefingWindow:
         a run recorded then must still count as today's.
         """
         tz = ZoneInfo("Australia/Sydney")
-        settings = get_settings().model_copy(
-            update={"timezone": "Australia/Sydney", "scheduler_timezone": "Australia/Sydney"}
-        )
+        settings = get_settings().model_copy(update={"timezone": "Australia/Sydney"})
         async with test_session() as session:
             local_930 = datetime.combine(DAY, time(9, 30), tzinfo=tz)
             session.add(
@@ -468,7 +468,10 @@ class TestLoadBriefingWindow:
             )
             await session.commit()
             window = await load_briefing_window(
-                session, now=local_930 + timedelta(minutes=15), settings=settings
+                session,
+                now=local_930 + timedelta(minutes=15),
+                settings=settings,
+                clock=Clock("Australia/Sydney"),
             )
 
         assert window.attempts == 1

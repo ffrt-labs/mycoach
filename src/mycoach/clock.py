@@ -212,7 +212,7 @@ class Clock:
         return wall.replace(tzinfo=self.zone_at()).astimezone(UTC).replace(tzinfo=None)
 
     def zone_tag(self, instant: datetime | None = None) -> str:
-        """" JST" when ``instant`` isn't on home time, else "": appended to shown times."""
+        """ " JST" when ``instant`` isn't on home time, else "": appended to shown times."""
         local = self.local(instant)
         if self.is_home(instant):
             return ""

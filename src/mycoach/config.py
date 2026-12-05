@@ -128,6 +128,9 @@ class Settings(BaseSettings):
     email_resend_api_key: str = ""
 
     # Scheduler
+    # Retired (#288): the scheduler runs on the athlete's clock, ``timezone`` at home
+    # and a trip's time zone while travelling. Kept only so a deploy still setting it
+    # to a different zone fails at startup instead of being silently ignored.
     scheduler_timezone: str = ""
     scheduler_sync_hour: int = 6
     scheduler_sync_minute: int = 0
@@ -177,9 +180,14 @@ class Settings(BaseSettings):
         return value.strip() if isinstance(value, str) else value
 
     @model_validator(mode="after")
-    def _default_scheduler_timezone(self) -> "Settings":
-        if not self.scheduler_timezone:
-            self.scheduler_timezone = self.timezone
+    def _one_home_zone(self) -> "Settings":
+        if self.scheduler_timezone and self.scheduler_timezone != self.timezone:
+            raise ValueError(
+                f"MYCOACH_SCHEDULER_TIMEZONE={self.scheduler_timezone} differs from "
+                f"MYCOACH_TIMEZONE={self.timezone}. There is one home zone now: the "
+                f"scheduler follows MYCOACH_TIMEZONE, or a trip's time zone while "
+                f"travelling. Remove MYCOACH_SCHEDULER_TIMEZONE."
+            )
         return self
 
     @model_validator(mode="after")

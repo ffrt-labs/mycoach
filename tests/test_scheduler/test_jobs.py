@@ -6,13 +6,13 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from mycoach.clock import Clock, TripZone
 from mycoach.coaching.exceptions import (
     InsufficientHealthData,
     NoAvailabilityConfigured,
     PipelineSkip,
 )
 from mycoach.config import get_settings
-from mycoach.localtime import local_today
 from mycoach.scheduler.jobs import (
     _briefing_alert,
     _daily_briefing,
@@ -193,57 +193,35 @@ _HALF_PAST_TWENTY_THREE_UTC = datetime(2026, 11, 20, 23, 30, tzinfo=UTC)
 
 
 @pytest.mark.parametrize(
-    ("now_utc", "scheduler_tz", "athlete_tz", "expected"),
+    ("now_utc", "home", "trip_zone", "expected"),
     [
         # 11:00 UTC on the 20th: UTC+14 is already on the 21st, UTC-12 still on the 19th.
-        pytest.param(
-            _ELEVEN_UTC,
-            "Pacific/Kiritimati",
-            "Etc/GMT+12",
-            date(2026, 11, 21),
-            id="scheduler-ahead-of-athlete",
-        ),
-        pytest.param(
-            _ELEVEN_UTC,
-            "Etc/GMT+12",
-            "Pacific/Kiritimati",
-            date(2026, 11, 19),
-            id="scheduler-behind-athlete",
-        ),
-        # 23:30 UTC on the 20th: UTC+14 is on the 21st, the server and UTC on the 20th.
+        pytest.param(_ELEVEN_UTC, "Pacific/Kiritimati", None, date(2026, 11, 21), id="home-ahead"),
+        pytest.param(_ELEVEN_UTC, "Etc/GMT+12", None, date(2026, 11, 19), id="home-behind"),
+        # Home is UTC, but a trip puts the athlete on UTC+14: their day is the 21st.
         pytest.param(
             _HALF_PAST_TWENTY_THREE_UTC,
-            "Pacific/Kiritimati",
             "UTC",
+            "Pacific/Kiritimati",
             date(2026, 11, 21),
-            id="scheduler-ahead-of-server",
+            id="trip-ahead-of-home",
         ),
     ],
 )
-async def test_daily_briefing_defaults_to_the_local_day_not_the_servers(
+async def test_daily_briefing_defaults_to_the_athletes_local_day_not_the_servers(
     mock_session: AsyncMock,
     mock_engine: MagicMock,
-    monkeypatch: pytest.MonkeyPatch,
     now_utc: datetime,
-    scheduler_tz: str,
-    athlete_tz: str,
+    home: str,
+    trip_zone: str | None,
     expected: date,
 ) -> None:
-    """Without a ``today`` the job briefs on the scheduler's local day, as the poll does.
-
-    ``athlete_tz`` sits on another date than ``scheduler_tz``, so a job that ignored
-    ``scheduler_timezone`` for ``timezone`` (or for the server's UTC date) would fail.
-    """
-    # get_settings() builds a fresh Settings per call, so configure it through the env.
-    monkeypatch.setenv("MYCOACH_SCHEDULER_TIMEZONE", scheduler_tz)
-    monkeypatch.setenv("MYCOACH_TIMEZONE", athlete_tz)
+    """Without a ``today`` the job briefs on the athlete's clock's day, as the poll does (#288)."""
+    trips = [TripZone(date(2026, 11, 1), None, trip_zone)] if trip_zone else []
+    clock = Clock(home, trips)
     with (
-        # Pin the clock but keep the real zone lookup, unlike the ``return_value``
-        # stubs elsewhere: the job's choice of zone is what this test checks.
-        patch(
-            "mycoach.scheduler.jobs.local_today",
-            lambda tz, now=None: local_today(tz, now=now_utc),
-        ),
+        patch.object(clock, "today", lambda now=None: Clock.today(clock, now_utc)),
+        patch("mycoach.scheduler.jobs.current_clock", return_value=clock),
         patch(
             "mycoach.scheduler.jobs._garmin_sync",
             AsyncMock(return_value=MagicMock(empty_health_days=[], errors=None)),
@@ -529,10 +507,9 @@ async def test_weekly_plan_calculates_next_monday(
     with (
         patch("mycoach.scheduler.jobs.CoachingEngine", return_value=mock_engine),
         patch("mycoach.scheduler.jobs.async_session", return_value=mock_session),
-        patch("mycoach.scheduler.jobs.date") as mock_date,
+        patch("mycoach.scheduler.jobs.current_clock") as mock_clock,
     ):
-        mock_date.today.return_value = fake_today
-        mock_date.side_effect = lambda *a, **kw: date(*a, **kw)
+        mock_clock.return_value.today.return_value = fake_today
         await _weekly_plan()
 
     mock_engine.generate_weekly_plan.assert_awaited_once_with(mock_session, 1, expected_monday)
@@ -546,10 +523,9 @@ async def test_weekly_plan_from_sunday(mock_session: AsyncMock, mock_engine: Mag
     with (
         patch("mycoach.scheduler.jobs.CoachingEngine", return_value=mock_engine),
         patch("mycoach.scheduler.jobs.async_session", return_value=mock_session),
-        patch("mycoach.scheduler.jobs.date") as mock_date,
+        patch("mycoach.scheduler.jobs.current_clock") as mock_clock,
     ):
-        mock_date.today.return_value = fake_today
-        mock_date.side_effect = lambda *a, **kw: date(*a, **kw)
+        mock_clock.return_value.today.return_value = fake_today
         await _weekly_plan()
 
     mock_engine.generate_weekly_plan.assert_awaited_once_with(mock_session, 1, expected_monday)
@@ -566,10 +542,9 @@ async def test_weekly_plan_raises_skip_on_duplicate(
     with (
         patch("mycoach.scheduler.jobs.CoachingEngine", return_value=mock_engine),
         patch("mycoach.scheduler.jobs.async_session", return_value=mock_session),
-        patch("mycoach.scheduler.jobs.date") as mock_date,
+        patch("mycoach.scheduler.jobs.current_clock") as mock_clock,
     ):
-        mock_date.today.return_value = date(2025, 1, 15)
-        mock_date.side_effect = lambda *a, **kw: date(*a, **kw)
+        mock_clock.return_value.today.return_value = date(2025, 1, 15)
         with pytest.raises(PipelineSkip):
             await _weekly_plan()
 
@@ -585,12 +560,11 @@ async def test_weekly_plan_sends_no_availability_email_on_no_availability_config
     with (
         patch("mycoach.scheduler.jobs.CoachingEngine", return_value=mock_engine),
         patch("mycoach.scheduler.jobs.async_session", return_value=mock_session),
-        patch("mycoach.scheduler.jobs.date") as mock_date,
+        patch("mycoach.scheduler.jobs.current_clock") as mock_clock,
         patch("mycoach.scheduler.jobs._get_user_email_pref", AsyncMock(return_value=True)),
         patch("mycoach.scheduler.jobs.send_no_availability", return_value=True) as mock_send,
     ):
-        mock_date.today.return_value = date(2025, 1, 15)
-        mock_date.side_effect = lambda *a, **kw: date(*a, **kw)
+        mock_clock.return_value.today.return_value = date(2025, 1, 15)
         with pytest.raises(NoAvailabilityConfigured):
             await _weekly_plan()
 
@@ -609,12 +583,11 @@ async def test_weekly_plan_no_availability_email_respects_preference(
     with (
         patch("mycoach.scheduler.jobs.CoachingEngine", return_value=mock_engine),
         patch("mycoach.scheduler.jobs.async_session", return_value=mock_session),
-        patch("mycoach.scheduler.jobs.date") as mock_date,
+        patch("mycoach.scheduler.jobs.current_clock") as mock_clock,
         patch("mycoach.scheduler.jobs._get_user_email_pref", AsyncMock(return_value=False)),
         patch("mycoach.scheduler.jobs.send_no_availability", return_value=True) as mock_send,
     ):
-        mock_date.today.return_value = date(2025, 1, 15)
-        mock_date.side_effect = lambda *a, **kw: date(*a, **kw)
+        mock_clock.return_value.today.return_value = date(2025, 1, 15)
         with pytest.raises(NoAvailabilityConfigured):
             await _weekly_plan()
 
@@ -632,12 +605,11 @@ async def test_weekly_plan_duplicate_skip_does_not_send_no_availability_email(
     with (
         patch("mycoach.scheduler.jobs.CoachingEngine", return_value=mock_engine),
         patch("mycoach.scheduler.jobs.async_session", return_value=mock_session),
-        patch("mycoach.scheduler.jobs.date") as mock_date,
+        patch("mycoach.scheduler.jobs.current_clock") as mock_clock,
         patch("mycoach.scheduler.jobs._get_user_email_pref", AsyncMock(return_value=True)),
         patch("mycoach.scheduler.jobs.send_no_availability", return_value=True) as mock_send,
     ):
-        mock_date.today.return_value = date(2025, 1, 15)
-        mock_date.side_effect = lambda *a, **kw: date(*a, **kw)
+        mock_clock.return_value.today.return_value = date(2025, 1, 15)
         with pytest.raises(PipelineSkip):
             await _weekly_plan()
 
@@ -655,12 +627,11 @@ def test_weekly_plan_job_logs_skip_for_no_availability_configured(
     with (
         patch("mycoach.scheduler.jobs.CoachingEngine", return_value=mock_engine),
         patch("mycoach.scheduler.jobs.async_session", return_value=mock_session),
-        patch("mycoach.scheduler.jobs.date") as mock_date,
+        patch("mycoach.scheduler.jobs.current_clock") as mock_clock,
         patch("mycoach.scheduler.jobs._get_user_email_pref", AsyncMock(return_value=False)),
         caplog.at_level(logging.INFO),
     ):
-        mock_date.today.return_value = date(2025, 1, 15)
-        mock_date.side_effect = lambda *a, **kw: date(*a, **kw)
+        mock_clock.return_value.today.return_value = date(2025, 1, 15)
         job_weekly_plan()  # must not raise
 
     skip_logs = [r for r in caplog.records if "weekly_plan skipped" in r.message]
@@ -679,11 +650,10 @@ def test_weekly_plan_job_logs_skip(
     with (
         patch("mycoach.scheduler.jobs.CoachingEngine", return_value=mock_engine),
         patch("mycoach.scheduler.jobs.async_session", return_value=mock_session),
-        patch("mycoach.scheduler.jobs.date") as mock_date,
+        patch("mycoach.scheduler.jobs.current_clock") as mock_clock,
         caplog.at_level(logging.INFO),
     ):
-        mock_date.today.return_value = date(2025, 1, 15)
-        mock_date.side_effect = lambda *a, **kw: date(*a, **kw)
+        mock_clock.return_value.today.return_value = date(2025, 1, 15)
         job_weekly_plan()  # must not raise
 
     skip_logs = [r for r in caplog.records if "weekly_plan skipped" in r.message]
@@ -702,11 +672,10 @@ def test_weekly_plan_job_logs_failure(
     with (
         patch("mycoach.scheduler.jobs.CoachingEngine", return_value=mock_engine),
         patch("mycoach.scheduler.jobs.async_session", return_value=mock_session),
-        patch("mycoach.scheduler.jobs.date") as mock_date,
+        patch("mycoach.scheduler.jobs.current_clock") as mock_clock,
         caplog.at_level(logging.INFO),
     ):
-        mock_date.today.return_value = date(2025, 1, 15)
-        mock_date.side_effect = lambda *a, **kw: date(*a, **kw)
+        mock_clock.return_value.today.return_value = date(2025, 1, 15)
         job_weekly_plan()  # must not raise
 
     assert any(
@@ -725,8 +694,9 @@ async def test_weekly_recap_calculates_last_monday(
     with (
         patch("mycoach.scheduler.jobs.CoachingEngine", return_value=mock_engine),
         patch("mycoach.scheduler.jobs.async_session", return_value=mock_session),
-        patch("mycoach.scheduler.jobs.local_today", return_value=fake_today),
+        patch("mycoach.scheduler.jobs.current_clock") as mock_clock,
     ):
+        mock_clock.return_value.today.return_value = fake_today
         await _weekly_recap()
 
     mock_engine.generate_weekly_recap.assert_awaited_once_with(
@@ -745,10 +715,9 @@ async def test_weekly_recap_raises_skip_on_duplicate(
     with (
         patch("mycoach.scheduler.jobs.CoachingEngine", return_value=mock_engine),
         patch("mycoach.scheduler.jobs.async_session", return_value=mock_session),
-        patch("mycoach.scheduler.jobs.date") as mock_date,
+        patch("mycoach.scheduler.jobs.current_clock") as mock_clock,
     ):
-        mock_date.today.return_value = date(2025, 1, 20)
-        mock_date.side_effect = lambda *a, **kw: date(*a, **kw)
+        mock_clock.return_value.today.return_value = date(2025, 1, 20)
         with pytest.raises(PipelineSkip):
             await _weekly_recap()
 
@@ -764,11 +733,10 @@ def test_weekly_recap_job_logs_failure(
     with (
         patch("mycoach.scheduler.jobs.CoachingEngine", return_value=mock_engine),
         patch("mycoach.scheduler.jobs.async_session", return_value=mock_session),
-        patch("mycoach.scheduler.jobs.date") as mock_date,
+        patch("mycoach.scheduler.jobs.current_clock") as mock_clock,
         caplog.at_level(logging.INFO),
     ):
-        mock_date.today.return_value = date(2025, 1, 20)
-        mock_date.side_effect = lambda *a, **kw: date(*a, **kw)
+        mock_clock.return_value.today.return_value = date(2025, 1, 20)
         job_weekly_recap()  # must not raise
 
     assert any(
@@ -1015,7 +983,7 @@ class TestDailyBriefingPoll:
         async def fake_briefing(day: date | None = None) -> None:
             seen.append(day)  # type: ignore[arg-type]
 
-        async def run_body(job_name: str, coro) -> None:  # type: ignore[no-untyped-def]
+        async def run_body(job_name: str, coro, local_day=None) -> None:  # type: ignore[no-untyped-def]
             await coro
 
         with (

@@ -167,7 +167,7 @@ A named value attached to a Coaching run's trace, with a deterministic ID so re-
 _Avoid_: Metric, eval result, rating
 
 **Code check**:
-A Langfuse score computed by code from what a generation already produced: `parse_ok`, `needed_retry`, `truncated`, `fallback_used` for a gym slot, and `notes_fallback` when an email went out without its Coach notes. Every generation emits them, a provider failure included, and the evals harness emits the same ones.
+A Langfuse score computed by code from what a generation already produced: `parse_ok`, `needed_retry`, `truncated`, `fallback_used` for a gym slot, and `notes_fallback` when an email went out without its Coach notes. Every generation emits them, a provider failure included, and the evals harness emits the same ones. The harness also scores a dataset item's output expectations (`avoids_phrases`, `mentions`, `headline_completion`, from its `expected_output`); those are eval-only, never production scores.
 _Avoid_: Validation, LLM judge
 
 **Adherence score**:

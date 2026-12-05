@@ -31,7 +31,6 @@
       ]
     },
     "metadata": {
-      "case": "weekly_recap_2026_11_02",
       "note": "#217: a session done on another day is done; the headline quotes no completion figure but the Completion line's (4/5, 80%)."
     }
   },
@@ -56,9 +55,7 @@
       "mentions": [
         [
           "wake",
-          "waking",
-          "get up",
-          "rise"
+          "waking"
         ],
         [
           "anchor",
@@ -72,7 +69,6 @@
       ]
     },
     "metadata": {
-      "case": "daily_briefing_irregular_wake",
       "note": "#219: wake times swing by over 3 h, so the briefing nudges toward one anchored wake time."
     }
   }

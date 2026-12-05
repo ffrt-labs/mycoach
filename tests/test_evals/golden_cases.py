@@ -33,7 +33,7 @@ _GOLDEN: list[tuple[str, str, dict[str, Any], str]] = [
         "daily-briefing",
         {
             "mentions": [
-                ["wake", "waking", "get up", "rise"],
+                ["wake", "waking"],
                 ["anchor", "anchored", "same time", "consistent", "fixed", "regular", "every day"],
             ],
         },
@@ -52,7 +52,7 @@ def golden_cases() -> list[dict[str, Any]]:
                 "dataset": dataset,
                 "input": dict(PROMPT_VARIABLES[Operation(operation)](**inputs)),
                 "expected_output": expected,
-                "metadata": {"case": case, "note": note},
+                "metadata": {"note": note},
             }
         )
     return cases

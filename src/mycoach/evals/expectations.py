@@ -6,8 +6,9 @@ key optional, each scored only when present:
 
 - ``absent``: phrases that must appear nowhere in the Coach notes
   (``avoids_phrases``);
-- ``mentions``: groups of phrases; every group must have one phrase that
-  appears (``mentions``);
+- ``mentions``: groups of phrases; one string of the answer (a single Coach
+  note) must hold a phrase from every group (``mentions``), so the words
+  must be said together, not in unrelated notes;
 - ``headline_figures``: the only completion figures (``4/5``, ``80%``) the
   headline may quote, i.e. the Completion line's (``headline_completion``).
 
@@ -54,8 +55,8 @@ def _avoids(text: str, phrases: Sequence[str]) -> bool:
     return not any(_contains(text, p) for p in phrases)
 
 
-def _mentions(text: str, groups: Sequence[Sequence[str]]) -> bool:
-    return all(any(_contains(text, p) for p in group) for group in groups)
+def _mentions(texts: Sequence[str], groups: Sequence[Sequence[str]]) -> bool:
+    return any(all(any(_contains(t, p) for p in group) for group in groups) for t in texts)
 
 
 def _headline_completion(parsed: Any, allowed: Sequence[str]) -> bool:
@@ -71,10 +72,11 @@ def expectation_evaluator(
     if not isinstance(expected_output, Mapping):
         return []
     parsed = output.get("parsed")
-    text = "\n".join(_strings(parsed))
+    texts = list(_strings(parsed))
+    text = "\n".join(texts)
     checks = {
         "avoids_phrases": ("absent", lambda v: _avoids(text, v)),
-        "mentions": ("mentions", lambda v: _mentions(text, v)),
+        "mentions": ("mentions", lambda v: _mentions(texts, v)),
         "headline_completion": ("headline_figures", lambda v: _headline_completion(parsed, v)),
     }
     return [

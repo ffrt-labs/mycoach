@@ -2,8 +2,8 @@
 
 Implements the endpoints MyCoach uses: prompts (list by name, get by label
 or version, create) and datasets (get or create by name, list its items,
-upsert an item by id). ``down = True`` makes
-every request fail as a connection error.
+upsert an item by id). ``down = True`` makes every request fail as a
+connection error.
 """
 
 import json

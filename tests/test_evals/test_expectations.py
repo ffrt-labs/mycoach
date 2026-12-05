@@ -73,6 +73,15 @@ class TestMentions:
         out = {"parsed": {"sleep_note": "Anchor your wake time at 06:30, weekends too."}}
         assert scores(out, BRIEFING_EXPECTED)["mentions"] == 1.0
 
+    def test_the_groups_must_match_in_the_same_note(self) -> None:
+        out = {
+            "parsed": {
+                "sleep_note": "You woke at 09:40; wake time drifted.",
+                "options": [{"why": "Keep a consistent warm-up."}],
+            }
+        }
+        assert scores(out, BRIEFING_EXPECTED)["mentions"] == 0.0
+
     def test_a_group_with_no_match_fails(self) -> None:
         out = {"parsed": {"sleep_note": "Get to bed earlier tonight."}}
         assert scores(out, BRIEFING_EXPECTED)["mentions"] == 0.0

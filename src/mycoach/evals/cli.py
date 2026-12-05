@@ -96,12 +96,21 @@ def main(
     from mycoach.evals.harness import HarnessError
 
     settings = settings or get_settings()
-    if args.command == "seed":
-        try:
+    try:
+        if args.command == "seed":
             return _seed(settings, langfuse)
-        except HarnessError as exc:
-            print(str(exc), file=sys.stderr)
-            return 1
+        return _experiment(args, settings, langfuse, llm_client)
+    except HarnessError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+
+
+def _experiment(
+    args: argparse.Namespace,
+    settings: Settings,
+    langfuse: Langfuse | None,
+    llm_client: LLMClient | None,
+) -> int:
     provider = settings.llm_provider.lower()
     if provider in REFUSED_PROVIDERS:
         print(
@@ -120,14 +129,10 @@ def main(
             file=sys.stderr,
         )
         return 2
-    try:
-        return _run(args, settings, langfuse, llm)
-    except HarnessError as exc:
-        print(str(exc), file=sys.stderr)
-        return 1
+    return _run(args, settings, langfuse, llm)
 
 
-def _langfuse(settings: Settings) -> Langfuse:
+def _require_langfuse(settings: Settings) -> Langfuse:
     from mycoach.evals.harness import HarnessError
     from mycoach.observability.tracing import build_tracer, langfuse_client
 
@@ -144,7 +149,7 @@ def _seed(settings: Settings, langfuse: Langfuse | None) -> int:
     from mycoach.evals.seed import load_golden_cases, seed_golden_cases
 
     if langfuse is None:
-        langfuse = _langfuse(settings)
+        langfuse = _require_langfuse(settings)
     for case_id in seed_golden_cases(langfuse, load_golden_cases()):
         print(f"seeded {case_id}")
     langfuse.flush()
@@ -179,7 +184,7 @@ def _run(
     prompt_name = LANGFUSE_PROMPT_NAMES[operation]
 
     if langfuse is None:
-        langfuse = _langfuse(settings)
+        langfuse = _require_langfuse(settings)
 
     try:
         prompt = langfuse.get_prompt(

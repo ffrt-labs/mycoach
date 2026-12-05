@@ -36,8 +36,8 @@ the harness scores each key the item has (`src/mycoach/evals/expectations.py`):
 
 | Key | Score | Passes when |
 |---|---|---|
-| `absent`: list of phrases | `avoids_phrases` | none of the phrases appears in the Coach notes |
-| `mentions`: list of phrase groups | `mentions` | every group has a phrase that appears |
+| `absent`: list of phrases | `avoids_phrases` | none of the phrases appears anywhere in the answer |
+| `mentions`: list of phrase groups | `mentions` | one text field of the answer holds a phrase from every group |
 | `headline_figures`: e.g. `["4/5", "80%"]` | `headline_completion` | the headline quotes no completion figure (`a/b`, `a of b`, `n%`) outside the list |
 
 Phrases match whole words, ignoring case and spacing, in the parsed answer's
@@ -126,16 +126,16 @@ version, and these scores:
 | `truncated` | an answer hit the token limit |
 | `fallback_used` | `gym-adjustment` only: production would have kept the routine |
 
-An item with an `expected_output` is also scored on what the answer says
-(`avoids_phrases`, `mentions`, `headline_completion`; see
-[Output expectations](#output-expectations)).
-
 These are the code checks production scores coaching runs with, so a run
 compares directly with a `production` run in the dataset's runs view. The
 run is named `<label>-v<version>-<UTC time>`. A provider error still scores
 every check: `parse_ok`, `needed_retry` and `truncated` are 0, and
 `fallback_used` is 1. The command prints a summary and exits
 non-zero if any item failed.
+
+An item with an `expected_output` is also scored on what the answer says
+(`avoids_phrases`, `mentions`, `headline_completion`; see
+[Output expectations](#output-expectations)).
 
 ## Langfuse UI experiments
 

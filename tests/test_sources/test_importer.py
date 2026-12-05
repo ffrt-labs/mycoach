@@ -252,11 +252,11 @@ class TestImportWorkouts:
         from tests.conftest import test_session
 
         async with test_session() as session:
-            await import_workouts(session, user.id, [_workout()], source="hevy")
+            await import_workouts(session, user.id, [_workout()], source="script")
             await session.commit()
 
         async with test_session() as session:
-            result = await import_workouts(session, user.id, [_workout()], source="hevy")
+            result = await import_workouts(session, user.id, [_workout()], source="script")
             await session.commit()
 
         assert result.activities_skipped == 1
@@ -501,13 +501,13 @@ class TestSourceRecordIntake:
 
     @pytest.mark.asyncio
     async def test_a_source_without_an_external_id_is_still_idempotent(self, user: User) -> None:
-        """Hevy CSV rows carry no id: the (title, start_time) identity is derived, not lost."""
+        """A workout pushed with no id: the (title, start_time) identity is derived, not lost."""
         from mycoach.models.source_record import SourceRecord
         from tests.conftest import test_session
 
         for expected_created in (1, 0):
             async with test_session() as session:
-                result = await import_workouts(session, user.id, [_workout(None)], source="hevy")
+                result = await import_workouts(session, user.id, [_workout(None)], source="script")
                 await session.commit()
             assert result.activities_created == expected_created
 

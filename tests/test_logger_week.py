@@ -176,7 +176,8 @@ class TestTrainingWeekFromPlan:
     @pytest.mark.asyncio
     async def test_done_is_the_week_scoped_completion(self, client, user: User) -> None:  # type: ignore[no-untyped-def]
         """#218: a gym session lifted on another day this week is done, so the
-        Logger doesn't offer it again; one nobody lifted stays open."""
+        Logger doesn't offer it again; one nobody lifted stays open. The activity is
+        Hevy history on purpose: stored Hevy rows still count toward Completion (#284)."""
         from tests.conftest import test_session
 
         await _add_plan(

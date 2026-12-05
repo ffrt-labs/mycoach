@@ -427,8 +427,8 @@ async def list_snapshots(
 async def get_last_sync(athlete_id: int) -> dict[str, str | None]:
     """When Garmin last delivered data, as ISO strings or None.
 
-    ``garmin`` is the latest health snapshot or activity record; ``garmin_snapshots``
-    the latest health snapshot alone.
+    ``garmin`` is the latest of its health snapshots and source records;
+    ``garmin_snapshots`` the latest health snapshot alone.
     """
     async with health_session() as session:
         garmin_health = await session.scalar(

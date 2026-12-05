@@ -90,7 +90,7 @@ class TestRecordWorkout:
         assert event.athlete_id == ATHLETE
 
     async def test_a_source_without_a_native_id_still_gets_an_external_id(self):
-        out = await health.record_workout(ATHLETE, "hevy", _workout(external_id=None))
+        out = await health.record_workout(ATHLETE, "script", _workout(external_id=None))
         assert out.activity_external_id.startswith("derived:")
 
     async def test_prescriptions_are_not_stored_on_the_performed_set(self):

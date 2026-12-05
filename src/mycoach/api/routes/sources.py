@@ -1,4 +1,4 @@
-"""Data source management endpoints — workout import, Garmin sync, merge and status."""
+"""Data source endpoints: workout import, Garmin sync, Garmin linking and status."""
 
 import logging
 from datetime import datetime, timedelta

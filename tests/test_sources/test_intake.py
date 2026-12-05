@@ -106,7 +106,7 @@ async def test_the_same_external_id_from_another_source_is_a_different_record() 
     from tests.conftest import test_session
 
     async with test_session() as session:
-        for source in ("logger", "hevy"):
+        for source in ("logger", "script"):
             await intake_source_record(
                 session,
                 athlete_id=1,
@@ -144,7 +144,7 @@ async def test_canonical_external_ids_stay_unique_when_two_sources_share_an_id()
     from tests.conftest import test_session
 
     async with test_session() as session:
-        for source in ("logger", "hevy"):
+        for source in ("logger", "script"):
             await intake_source_record(
                 session,
                 athlete_id=1,
@@ -155,4 +155,4 @@ async def test_canonical_external_ids_stay_unique_when_two_sources_share_an_id()
             )
         await session.commit()
         ids = (await session.execute(select(Activity.external_id).order_by(Activity.id))).scalars()
-        assert list(ids) == ["shared", "hevy:shared"]
+        assert list(ids) == ["shared", "script:shared"]

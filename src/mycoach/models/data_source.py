@@ -13,7 +13,9 @@ class DataSourceConfig(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     # Athlete ID, see Activity.user_id.
     user_id: Mapped[int] = mapped_column("athlete_id")
-    source_type: Mapped[str] = mapped_column(String(50))  # garmin, hevy_csv, strava, etc.
+    source_type: Mapped[str] = mapped_column(
+        String(50)
+    )  # garmin, strava, etc. (hevy_csv: retired, historical)
     credentials_encrypted: Mapped[str | None] = mapped_column(Text, default=None)
     enabled: Mapped[bool] = mapped_column(default=True)
     last_sync_at: Mapped[datetime | None] = mapped_column(default=None)

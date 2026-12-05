@@ -1,8 +1,7 @@
 """Generic importer: canonical WorkoutImport → Activity + GymWorkoutDetail.
 
-Source-agnostic replacement for the old Hevy-specific mapper. Every gym source
-(Hevy CSV, offline logger, …) parses to ``WorkoutImport`` objects and calls
-``import_workouts`` with its source name.
+Source-agnostic: every gym source (the offline logger, scripts, …) parses to
+``WorkoutImport`` objects and calls ``import_workouts`` with its source name.
 """
 
 import dataclasses
@@ -23,7 +22,7 @@ from mycoach.sources.workout_import import WorkoutImport
 def source_external_id(workout: WorkoutImport) -> str:
     """The identity a workout is recorded under: its own id, else one derived from it.
 
-    A source with no native id (the Hevy CSV) still needs an identity for the intake's
+    A source with no native id (a script, a manual push) still needs an identity for the intake's
     (athlete, source, external_id) idempotency. The derivation is the old fallback key,
     (title, start_time), made a single stable string.
     """

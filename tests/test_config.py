@@ -1,4 +1,5 @@
 import logging
+from pathlib import Path
 
 import pytest
 
@@ -157,3 +158,22 @@ def test_announce_email_config_silent_when_enabled(caplog: pytest.LogCaptureFixt
     with caplog.at_level(logging.WARNING, logger="mycoach.config"):
         announce_email_config(settings)
     assert not any(record.levelno == logging.WARNING for record in caplog.records)
+
+
+def test_stale_hevy_credentials_do_not_break_boot(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The Hevy importer is gone (#284), but old .env files and deploys still carry its keys."""
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "MYCOACH_HEVY_EMAIL=athlete@example.com\n"
+        "MYCOACH_HEVY_PASSWORD=hunter2\n"
+        "MYCOACH_OPENROUTER_API_KEY=sk-or-test\n"
+    )
+    monkeypatch.setenv("MYCOACH_HEVY_EMAIL", "athlete@example.com")
+    monkeypatch.setenv("MYCOACH_HEVY_PASSWORD", "hunter2")
+    monkeypatch.delenv("MYCOACH_OPENROUTER_API_KEY", raising=False)
+
+    settings = Settings(_env_file=env_file, llm_provider="openrouter")  # type: ignore[call-arg]
+
+    assert settings.openrouter_api_key == "sk-or-test"

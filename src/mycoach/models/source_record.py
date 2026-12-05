@@ -25,7 +25,7 @@ class SourceRecord(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     athlete_id: Mapped[int]
-    source: Mapped[str] = mapped_column(String(20))  # garmin, hevy, logger
+    source: Mapped[str] = mapped_column(String(20))  # garmin, logger (hevy: historical rows only)
     external_id: Mapped[str] = mapped_column(String(100))
     sport: Mapped[str] = mapped_column(String(50))
     start_time: Mapped[datetime]

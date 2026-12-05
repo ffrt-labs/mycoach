@@ -1,8 +1,8 @@
 """Reconcile a Garmin source record with a gym one: canonical-activity linking.
 
 Replaces ``merger.py``'s delete-and-overwrite (map #85, ticket #185; designs #109/#110).
-A gym source (Hevy CSV or the offline logger) is the truth for the performed sets; Garmin
-supplies the HR/calorie/training-effect overlay. When a Garmin-only canonical activity
+A gym source (the offline logger, or historical Hevy rows) is the truth for the performed
+sets; Garmin supplies the HR/calorie/training-effect overlay. When a Garmin-only canonical activity
 overlaps a gym one in time:
 
 1. its join row moves onto the gym canonical activity, so that activity now has both

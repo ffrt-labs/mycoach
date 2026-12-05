@@ -1,7 +1,7 @@
 """Source-agnostic canonical workout ingestion schema.
 
-Any workout source (Hevy CSV, the offline companion logger, scripts, iOS
-Shortcuts, future apps) maps its data to these dataclasses, and
+Any workout source (the offline companion logger, scripts, iOS Shortcuts,
+future apps) maps its data to these dataclasses, and
 ``sources.importer.import_workouts`` turns them into ``Activity`` +
 ``GymWorkoutDetail`` rows. This decouples the domain model from any single
 source's wire format.
@@ -40,7 +40,7 @@ class WorkoutImport:
 
     ``planned_session_id`` is the prescription this workout answers, stamped by
     the logger when the session is started from the week's plan. Null for every
-    source that has no plan to start from (Garmin, Hevy CSV) and for an ad-hoc
+    source that has no plan to start from (Garmin, a script) and for an ad-hoc
     session. A non-null value that no longer resolves is tolerated, not fatal —
     see ``plan_linking.claim_planned_session``.
     """

@@ -326,7 +326,7 @@ async def find_matching_planned_session(
     lift actually happened on.
 
     Only when nothing is linked does this fall back to matching by day of week
-    and sport. That fallback is still the whole story for Garmin and Hevy, which
+    and sport. That fallback is still the whole story for Garmin and Hevy history, which
     carry no prescription reference and never will; but it is guesswork once the
     week is unpinned from days, so it never overrides what the athlete stated.
 

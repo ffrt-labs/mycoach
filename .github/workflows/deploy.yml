@@ -64,8 +64,6 @@ jobs:
 
           MYCOACH_GARMIN_EMAIL=${{ secrets.MYCOACH_GARMIN_EMAIL }}
           MYCOACH_GARMIN_PASSWORD=${{ secrets.MYCOACH_GARMIN_PASSWORD }}
-          MYCOACH_HEVY_EMAIL=${{ secrets.MYCOACH_HEVY_EMAIL }}
-          MYCOACH_HEVY_PASSWORD=${{ secrets.MYCOACH_HEVY_PASSWORD }}
 
           # The coaching provider. The app defaults to openrouter; production is
           # pinned through this deploy variable instead (see the #183 cutover).

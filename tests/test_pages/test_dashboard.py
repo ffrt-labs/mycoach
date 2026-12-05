@@ -43,6 +43,15 @@ async def test_dashboard_empty(client: AsyncClient) -> None:
     assert "No daily briefing generated yet" in resp.text
 
 
+async def test_dashboard_offers_no_csv_upload(client: AsyncClient) -> None:
+    """The Hevy CSV import was removed (#284): gym data comes in through the Logger."""
+    resp = await client.get("/")
+    assert resp.status_code == 200
+    assert "Import CSV" not in resp.text
+    assert 'type="file"' not in resp.text
+    assert "/api/sources/import/hevy" not in resp.text
+
+
 async def test_dashboard_with_health(client: AsyncClient) -> None:
     """Dashboard shows health metrics when available."""
     await _seed_user()
@@ -52,7 +61,7 @@ async def test_dashboard_with_health(client: AsyncClient) -> None:
             snapshot_date=_local_today(),
             resting_hr=52,
             hrv_last_night_ms=65.0,
-            body_battery_high=85,
+            body_battery_morning=85,
             sleep_score=82,
             sleep_duration_minutes=450,
             steps=8500,

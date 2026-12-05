@@ -1,6 +1,6 @@
 """The one shared intake every ingestion path funnels through (map #85, ticket #185, design #109).
 
-Garmin sync, the logger push and the Hevy CSV import all end here: a source record is
+Garmin sync, the logger push and the universal workout import all end here: a source record is
 recorded as received, immutable, and a canonical activity is built from it at once.
 Idempotent on (athlete, source, external_id), so a replay is a no-op, and shaped so an n8n
 workflow can later call it over HTTP (#106). Reconciling a Garmin record with a gym one

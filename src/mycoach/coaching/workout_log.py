@@ -1,6 +1,6 @@
 """Logging workouts: health records the facts, coaching records what the plan called for.
 
-One call site for the Logger push, the universal import endpoint and the Hevy CSV upload
+One call site for the Logger push and the universal import endpoint
 (map #85, tickets #111, #186). The order is the design:
 
 1. ``health.record_workouts``: one idempotent call, its own transaction, committed;

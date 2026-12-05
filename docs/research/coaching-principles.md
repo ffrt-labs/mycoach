@@ -2,7 +2,7 @@
 
 Status: research basis for #285 (Dec 2026). It audits every principle in the bundled principles file (`src/mycoach/prompts/principles/v1.md`, `PRINCIPLES_VERSION = "v1"`). The principles come from the *Huberman Lab Neural Network Digest Vol. 1*, which [METHODOLOGY §2](../METHODOLOGY.md#2-evidence-hierarchy) puts at **tier 2**. This doc traces each one back to tier-1 research where tier-1 research exists, and says so where it doesn't.
 
-How this was produced: every source was looked up in PubMed (or Crossref, if PubMed doesn't index it) to confirm the title, journal, DOI and study design. Abstracts were read for all of them. Where PubMed Central had the open full text, the figures quoted here were checked against it. Figures taken only from an abstract are marked *(unverified)*. Every outcome number is observational and population-level unless the design says RCT or lab study: "associated with", never "causes".
+How this was produced: every source was looked up in PubMed (or Crossref, if PubMed doesn't index it) to confirm the title, journal, DOI and study design. Abstracts were read for all of them except Piñero 2024, where only the title and journal could be checked. Where PubMed Central had the open full text, the figures quoted here were checked against it. Figures taken only from an abstract are marked *(unverified)*. Every outcome number is observational and population-level unless the design says RCT or lab study: "associated with", never "causes".
 
 **Evidence statuses** (exactly one per principle):
 
@@ -20,21 +20,21 @@ Rewording or dropping a principle is out of scope here: it needs a new `PRINCIPL
 |---|---|---|---|---|
 | 1 | Sleep | Fixed wake time; bed when sleepy | Supported | >~1 h spread: convention |
 | 2 | Sleep | Outside light after waking and late afternoon; dim lights at night | Weak/extrapolated | 30–60 min after waking: convention |
-| 3 | Sleep | No caffeine 8–10 h before bed | Supported | 8–10 h: study-derived for ~100 mg; too short for pre-workout doses |
+| 3 | Sleep | No caffeine 8–10 h before bed | Supported | 8–10 h: study-derived for ~100 mg *(unverified)*; too short for pre-workout doses |
 | 4 | Sleep | Alcohol degrades sleep | Supported | none |
 | 5 | Sleep | Cool, dark room, removable layers | Supported | none |
 | 6 | Sleep | Naps under 90 min or skip | **Contested** | 90 min: convention; evidence points to <30 and <60 min |
 | 7 | Sleep | Alertness ~1 h before bedtime is normal | Supported | ~1 h: convention |
 | 8 | Sleep | NSDR 10–30 min after a poor night | Weak/extrapolated | 10–30 min: convention |
 | 9 | Timing | No hard resistance training late in the evening | **Contested** | "late": undefined; studies point to ≤1–4 h before sleep |
-| 10 | Timing | No cold immersion 6–8 h after lifting | Supported (effect) | 6–8 h: convention, untested |
+| 10 | Timing | No cold immersion 6–8 h after lifting | Supported | 6–8 h: convention, untested |
 | 11 | Cardio | Zone 2 180–200 min/week | **Contested** | 180–200 min: convention, inside WHO's 150–300 min |
-| 12 | Cardio | HIIT only with movements done in perfect form | Weak/extrapolated | none |
+| 12 | Cardio | HIIT only with movements done in perfect form | Weak/extrapolated (no tier-1 evidence found) | none |
 | 13 | Recovery | Physiological sigh between hard sets | Weak/extrapolated | none |
 | 14 | Recovery | 3–5 min slow breathing after a session | Weak/extrapolated | 3–5 min: convention |
 | 15 | Recovery | Static stretching 30–60 s holds, ≥3×/week | Supported | 30 s: study-derived; 60 s and 3×/week: convention |
 | 16 | Cold | ~11 min/week in 2–4 sessions of 1–5 min, early, end on cold | Weak/extrapolated | 11 min: observed habit, not a tested dose |
-| 17 | Travel | Live on destination clock; light, caffeine and training on local time | **Contested** | ≥3 h shift: study-derived (consensus definition) |
+| 17 | Travel | Live on destination clock; light, caffeine and training on local time | **Contested** | ≥3 h shift: convention (expert consensus definition) |
 | 18 | Illness | Mild cold ≤50% or skip; sick skip; ramp back 3–7 days | Weak/extrapolated | 50% and 3–7 days: convention |
 | 19 | Illness | Poor sleep or acute stress: skip or go easier, make up later | Supported | none |
 | 20 | Out of scope | Never recommend a supplement or dose | N/A (policy, not a claim) | none |
@@ -50,10 +50,10 @@ The three principles already flagged in [METHODOLOGY §4](../METHODOLOGY.md#4-co
 > When: wake times vary by more than about 1 h, or sleep score drops after a late night.
 
 - **Primary sources:**
-  - Windred 2024, *Sleep* ([doi](https://doi.org/10.1093/sleep/zsad253)), prospective cohort, UK Biobank accelerometry, n=60,977. Compared with the least regular quintile, the top four Sleep Regularity Index quintiles had 20–48% lower all-cause mortality. Regularity predicted mortality better than duration.
+  - Windred 2024, *Sleep* ([PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC10782501)), prospective cohort, UK Biobank accelerometry, n=60,977. Compared with the least regular quintile, the top four Sleep Regularity Index quintiles had 20–48% lower all-cause mortality. Regularity predicted mortality better than duration.
   - Phillips 2017, *Sci Rep* ([PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC5468315)), observational, 61 students. Irregular sleepers had melatonin onset about 2.5 h later and lower academic performance *(unverified)*.
   - Roenneberg 2012, *Curr Biol* ([doi](https://doi.org/10.1016/j.cub.2012.03.038)), large cross-sectional survey: social jetlag (weekday vs weekend timing) is associated with higher BMI *(unverified)*.
-- **Evidence: supported.** Large cohort data tie regular sleep timing to lower mortality, and lab data show irregular timing delays the clock. Both are observational, and no trial tested an anchored wake time against outcomes. "Go to bed when first sleepy" matches stimulus-control practice from CBT for insomnia, but no source was checked for it here.
+- **Evidence: supported.** Large cohort data tie regular sleep timing to lower mortality, and smaller observational data link irregular timing to a later body clock. Both are observational, and no trial tested an anchored wake time against outcomes. "Go to bed when first sleepy" matches stimulus-control practice from CBT for insomnia, but no source was checked for it here.
 - **Thresholds:** **convention.** Windred measured regularity with the SRI, not the SD of wake time, so no study sets "about 1 h". The trigger matches the `sleep_regularity.py` constants (`VARIABLE_MAX_MINUTES = 60`), which are themselves a convention.
 
 ### 2. Outside light within 30–60 min of waking and in the late afternoon; dim bright lights late at night
@@ -61,7 +61,7 @@ The three principles already flagged in [METHODOLOGY §4](../METHODOLOGY.md#4-co
 > Advice only, no trigger.
 
 - **Primary sources:**
-  - Windred 2024, *PNAS* ([doi](https://doi.org/10.1073/pnas.2405924121)), prospective cohort, n=88,905, a week of wrist light sensors. Compared with the darkest half, the brightest day-light decile had all-cause mortality HR 0.66–0.83, and the brightest night-light decile had HR 1.21–1.34. The paper makes no claim about morning minutes.
+  - Windred 2024, *PNAS* ([PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC11513964)), prospective cohort, n=88,905, a week of wrist light sensors. Compared with the darkest half, the brightest day-light decile had all-cause mortality HR 0.66–0.83, and the brightest night-light decile had HR 1.21–1.34. The paper makes no claim about morning minutes.
   - Wright 2013, *Curr Biol* ([PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC4020279)), field study (camping): natural light alone pulled the clock about 2 h earlier *(unverified)*.
   - Khalsa 2003, *J Physiol* ([PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC2342968)), lab phase-response curve, n=21: light after the core-temperature minimum advances the clock, light before it delays it.
   - Gooley 2011, *J Clin Endocrinol Metab* ([PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC3047226)), lab, n=116: room light (<200 lux) before bed delayed melatonin onset in 99% of people and shortened melatonin duration by about 90 min *(unverified)*.
@@ -88,7 +88,7 @@ The three principles already flagged in [METHODOLOGY §4](../METHODOLOGY.md#4-co
 - **Primary sources:**
   - Gardiner 2025, *Sleep Med Rev* ([doi](https://doi.org/10.1016/j.smrv.2024.102030)), systematic review and meta-analysis, 27 studies. Even a low dose (≤0.5 g/kg, about two drinks) delayed and reduced REM sleep, worse at higher doses. Effects on total sleep time and wake after sleep onset were too uncertain to call *(unverified)*.
   - Ebrahim 2013, *Alcohol Clin Exp Res* ([doi](https://doi.org/10.1111/acer.12006)), narrative review: alcohol shortens sleep onset and disrupts the second half of the night *(unverified)*.
-  - Pietilä 2018, *JMIR Ment Health* ([PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC5878366)), real-world observational, n=4,098, within-person: alcohol lowered HRV and raised HR in the first 3 h of sleep, dose-dependently.
+  - Pietilä 2018, *JMIR Ment Health* ([PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC5878366)), real-world observational, n=4,098, within-person: nights with alcohol had lower HRV and higher HR in the first 3 h of sleep than nights without, and more so at higher doses.
 - **Evidence: supported.** A meta-analysis shows a dose-response on sleep architecture, and a large within-person study shows the HRV drop the trigger looks for.
 - **Thresholds:** none in the principle.
 
@@ -109,7 +109,7 @@ The three principles already flagged in [METHODOLOGY §4](../METHODOLOGY.md#4-co
 
 - **Primary sources:**
   - Yamada 2015, *Sleep* ([PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC4667384)), dose-response meta-analysis, 11 prospective cohorts, n=151,588. Naps ≥60 min/day were associated with higher cardiovascular disease (RR 1.82) and all-cause mortality (RR 1.27) than no nap. Naps <60 min were not. The cardiovascular curve was J-shaped, lowest around 30 min *(unverified)*.
-  - Brooks 2006, *Sleep* ([doi](https://doi.org/10.1093/sleep/29.6.831)), repeated-measures lab study, n=24, after restricted sleep. A 10-min nap gave the most immediate benefit; a 30-min nap caused sleep inertia first.
+  - Brooks 2006, *Sleep* ([doi](https://doi.org/10.1093/sleep/29.6.831)), repeated-measures lab study, n=24, after restricted sleep. A 10-min nap gave the most immediate benefit; a 30-min nap caused sleep inertia first *(unverified)*.
   - Milner 2009, *J Sleep Res* ([doi](https://doi.org/10.1111/j.1365-2869.2008.00718.x)), narrative review: short naps improve alertness and performance; longer naps bring sleep inertia *(unverified)*.
 - **Evidence: contested.** The tier-1 data put the line well below 90 min: <60 min for long-term risk (observational, open to reverse causation from illness), and 10–20 min for alertness without grogginess. A 60–90 min nap passes the principle but falls in the range the meta-analysis associates with risk.
 - **Thresholds:** 90 min is a **convention** (one sleep cycle). The study-derived figures are <60 min (Yamada 2015) and 10–20 min (Brooks 2006).
@@ -119,7 +119,7 @@ The three principles already flagged in [METHODOLOGY §4](../METHODOLOGY.md#4-co
 > No trigger.
 
 - **Primary sources:**
-  - Lavie 1986, *Electroencephalogr Clin Neurophysiol* ([PubMed](https://pubmed.ncbi.nlm.nih.gov/2420557/)), lab ultrashort sleep-wake schedule: a "forbidden zone" for sleep around 20:00–22:00, followed by an abrupt "sleep gate".
+  - Lavie 1986, *Electroencephalogr Clin Neurophysiol* ([PubMed](https://pubmed.ncbi.nlm.nih.gov/2420557/)), lab ultrashort sleep-wake schedule: a "forbidden zone" for sleep around 20:00–22:00, followed by an abrupt "sleep gate" *(unverified)*.
   - Shekleton 2013, *J Clin Sleep Med* ([PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC3601314)), lab constant routine, n=31: performance improved in the ~3 h before melatonin onset (the wake maintenance zone), despite more time awake.
 - **Evidence: supported.** The evening wake maintenance zone is a well-replicated lab finding. The advice not to push past the first sleepiness after it has no direct test; it's a reasonable reading of Lavie's sleep gate.
 - **Thresholds:** ~1 h is a **convention**. The lab window is about 3 h long and ends at melatonin onset (Shekleton 2013), so it covers more than the last hour before bed.
@@ -129,7 +129,7 @@ The three principles already flagged in [METHODOLOGY §4](../METHODOLOGY.md#4-co
 > When: low sleep score, short sleep or high awake time.
 
 - **Primary sources:**
-  - Kjaer 2002, *Brain Res Cogn Brain Res* ([PubMed](https://pubmed.ncbi.nlm.nih.gov/11958969/)), PET study, n=8: yoga nidra lowered raclopride binding in the ventral striatum by 7.9%, which the authors read as a 65% rise in dopamine release *(unverified)*. This is the paper Huberman cites. It doesn't measure sleep or recovery.
+  - Kjaer 2002, *Brain Res Cogn Brain Res* ([PubMed](https://pubmed.ncbi.nlm.nih.gov/11958969/)), PET study, n=8: yoga nidra lowered raclopride binding in the ventral striatum by 7.9%, which the authors read as a 65% rise in dopamine release *(unverified)*. It doesn't measure sleep or recovery.
   - Datta 2021, *Natl Med J India* ([PubMed](https://pubmed.ncbi.nlm.nih.gov/34825538/)), RCT, n=41 with chronic insomnia: yoga nidra improved sleep about as much as CBT-I over the trial *(unverified)*.
   - Rusch 2019, *Ann N Y Acad Sci* ([PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC6557693)), meta-analysis of 18 RCTs: mindfulness meditation improved sleep quality against non-specific controls (ES 0.33), but not against evidence-based sleep treatments.
 - **Evidence: weak/extrapolated.** Practices like NSDR help sleep over weeks in insomnia trials. Nobody tested a single 10–30 min session after a poor night as a recovery tool, and the dopamine figure comes from 8 people.
@@ -169,11 +169,11 @@ The three principles already flagged in [METHODOLOGY §4](../METHODOLOGY.md#4-co
 
 - **Primary sources:**
   - Bull 2020, WHO guidelines, *Br J Sports Med* ([PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC7719906)), guideline built on systematic reviews: 150–300 min/week moderate, or 75–150 min vigorous, or a mix.
-  - Arem 2015, *JAMA Intern Med* ([PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC4451435)), pooled analysis of 6 cohorts, n=661,137: 31% lower mortality at 1–2× the guideline minimum, levelling off at 3–5× (39%).
+  - Arem 2015, *JAMA Intern Med* ([PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC4451435)), pooled analysis of 6 cohorts, n=661,137: 1–2× the guideline minimum was associated with 31% lower mortality, levelling off at 3–5× (39%).
   - Storoschuk 2025, *Sports Med* ([doi](https://doi.org/10.1007/s40279-025-02261-y)), narrative review: current evidence doesn't support Zone 2 as the optimal intensity for mitochondrial capacity; higher intensities matter more at low training volumes. One author advises a company in this field.
   - Milanović 2015, *Sports Med* ([doi](https://doi.org/10.1007/s40279-015-0365-0)), meta-analysis, 28 studies: HIIT raised VO2max more than continuous endurance training *(unverified)*.
-  - Jamnick 2020, *Sports Med* ([doi](https://doi.org/10.1007/s40279-020-01322-8)), critical review: fixed percentages of max HR don't reliably land in a given intensity domain. Garmin's default zones are percentages of max HR.
-- **Evidence: contested.** The weekly volume is well supported: it sits inside WHO's moderate range and the cohort dose-response. The idea that Zone 2 specifically is the intensity to chase is disputed (Storoschuk 2025, Milanović 2015), and Garmin's HR zones only roughly match lactate-defined Zone 2.
+  - Jamnick 2020, *Sports Med* ([doi](https://doi.org/10.1007/s40279-020-01322-8)), critical review: fixed percentages of max HR don't reliably land in a given intensity domain.
+- **Evidence: contested.** The weekly volume is well supported: it sits inside WHO's moderate range and the cohort dose-response. The idea that Zone 2 specifically is the intensity to chase is disputed (Storoschuk 2025, Milanović 2015), and MyCoach reads Garmin's default HR zones, which aren't lactate-defined (METHODOLOGY §6).
 - **Thresholds:** 180–200 min is a **convention**. It falls inside the study-derived 150–300 min of moderate activity (WHO 2020), and the code default is 180.
 
 ### 12. HIIT only with movements done in perfect form
@@ -182,7 +182,7 @@ The three principles already flagged in [METHODOLOGY §4](../METHODOLOGY.md#4-co
 
 - **Primary sources:**
   - Rynecki 2019, *J Sports Med Phys Fitness* ([doi](https://doi.org/10.23736/S0022-4707.19.09407-6)), US emergency-department surveillance (NEISS): HIIT-type injuries rose 144% between 2007–11 and 2012–16, in step with HIIT's popularity *(unverified)*. This is ecological, with no exposure denominator.
-- **Evidence: weak/extrapolated.** No tier-1 evidence was found comparing injury risk by HIIT modality or technique. The rule is a sensible precaution, not a tested one.
+- **Evidence: weak/extrapolated (no tier-1 evidence found).** No tier-1 evidence was found comparing injury risk by HIIT modality or technique. The rule is a sensible precaution, not a tested one.
 - **Thresholds:** none.
 
 ## In-session and recovery
@@ -206,11 +206,11 @@ The three principles already flagged in [METHODOLOGY §4](../METHODOLOGY.md#4-co
 ### 15. Static stretching: 30–60 s holds per major muscle group, ≥3×/week, long exhales
 
 - **Primary sources:**
-  - Bandy 1997, *Phys Ther* ([doi](https://doi.org/10.1093/ptj/77.10.1090)), RCT, n=93, 6 weeks: 30-s hamstring stretches increased range of motion; 60 s, or stretching 3 times a day, added nothing.
+  - Bandy 1997, *Phys Ther* ([doi](https://doi.org/10.1093/ptj/77.10.1090)), RCT, n=93, 6 weeks: 30-s hamstring stretches increased range of motion; 60 s, or stretching 3 times a day, added nothing *(unverified)*.
   - Thomas 2018, *Int J Sports Med* ([doi](https://doi.org/10.1055/s-0044-101146)), systematic review, 23 studies: weekly time (≥5 min a week) and frequency (≥5 days a week) drive range-of-motion gains; time per session doesn't *(unverified)*.
-  - Garber 2011, ACSM position stand, *Med Sci Sports Exerc* ([doi](https://doi.org/10.1249/MSS.0b013e318213fefb)), guideline: 60 s total per exercise, ≥2 days a week.
+  - Garber 2011, ACSM position stand, *Med Sci Sports Exerc* ([doi](https://doi.org/10.1249/MSS.0b013e318213fefb)), guideline: 60 s total per exercise, ≥2 days a week *(unverified)*.
 - **Evidence: supported.** RCTs and a systematic review show regular static stretching increases range of motion. "Long exhales during the hold" has **no tier-1 evidence found**.
-- **Thresholds:** 30 s is **study-derived** (Bandy 1997). 60 s is the upper end of an observed plateau, not a target. ≥3×/week is a **convention** between ACSM's ≥2 days and Thomas 2018's ≥5 days.
+- **Thresholds:** 30 s is **study-derived** (Bandy 1997). 60 s is a **convention**: Bandy 1997 found no gain over 30 s. ≥3×/week is a **convention** between ACSM's ≥2 days and Thomas 2018's ≥5 days.
 
 ## Cold exposure
 
@@ -235,16 +235,16 @@ The three principles already flagged in [METHODOLOGY §4](../METHODOLOGY.md#4-co
   - Eastman & Burgess 2009, *Sleep Med Clin* ([PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC2829880)), narrative review built on phase-response curves: after flying **8 or more time zones east**, the clock often shifts the wrong way (antidromic re-entrainment), for example when light lands before the body-temperature minimum.
   - Roach & Sargent 2019, *Front Physiol* ([PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC6684967)), review with model schedules: right after flying 8 h east, the body-temperature minimum falls around local midday, so the traveller should **avoid sunlight before midday** and seek it 3–6 h after.
   - Youngstedt 2019, *J Physiol* ([PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC6462487)), lab phase-response curve, n=101: exercise at 07:00 or 13:00–16:00 advanced the clock; exercise at 19:00–22:00 delayed it. Delays help westward adjustment.
-  - Janse van Rensburg 2020, *Br J Sports Med* ([doi](https://doi.org/10.1136/bjsports-2019-101635)), systematic review: 22 studies, only 12 of them in athletes *(unverified)*. The 2021 consensus statement ([PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC8279034)) defines jet lag as following travel across **three or more** time zones.
+  - Janse van Rensburg 2020, *Br J Sports Med* ([doi](https://doi.org/10.1136/bjsports-2019-101635)), systematic review: 22 studies, only 12 of them in athletes *(unverified)*. Janse van Rensburg 2021, *Sports Med* ([PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC8279034)), expert consensus statement, defines jet lag as following travel across **three or more** time zones.
 - **Evidence: contested.** Shifting sleep, light and activity to the destination is supported. Two parts of the blanket rule conflict with the phase-response evidence: morning light after large eastward shifts (≥8 h) can push the clock the wrong way, and evening training *helps* after westward travel, where a delay is wanted.
-- **Thresholds:** ≥3 h is **study-derived** from the consensus definition (Janse van Rensburg 2021). "From day one" is a **convention**: the reviews time light by the body clock, not the local clock, for the first days after a large shift.
+- **Thresholds:** ≥3 h is a **convention**: it comes from an expert consensus definition (Janse van Rensburg 2021), not a study. "From day one" is a **convention**: the reviews time light by the body clock, not the local clock, for the first days after a large shift.
 
 ## Illness and stress
 
 ### 18. Mild cold: train at ≤50% or skip; truly sick: skip; ramp back over 3–7 days
 
 - **Primary sources:**
-  - Weidner 1998, *Med Sci Sports Exerc* ([doi](https://doi.org/10.1097/00005768-199811000-00004)), RCT, n=50, inoculated with rhinovirus: 40 min at 70% of HR reserve every other day didn't change the severity or duration of the cold.
+  - Weidner 1998, *Med Sci Sports Exerc* ([doi](https://doi.org/10.1097/00005768-199811000-00004)), RCT, n=50, inoculated with rhinovirus: 40 min at 70% of HR reserve every other day didn't change the severity or duration of the cold *(unverified)*.
   - Elliott 2020, *Br J Sports Med* ([PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC7371566)), expert guidance (not tier 1) for COVID-19: at least 10 days' rest and 7 days symptom-free before a staged return; step back a stage if symptoms recur.
 - **Evidence: weak/extrapolated.** The one RCT supports moderate exercise with a head cold (it didn't make it worse), which is gentler than the 50% rule. Skipping when systemically ill is standard clinical caution, but no tier-1 study was found. The ramp-back length isn't tested.
 - **Thresholds:** ≤50% and 3–7 days: **convention**. For COVID-19 the expert guidance is much longer (≥10 days rest + 7 symptom-free days + staged return).
@@ -253,9 +253,9 @@ The three principles already flagged in [METHODOLOGY §4](../METHODOLOGY.md#4-co
 
 - **Primary sources:**
   - Craven 2022, *Sports Med* ([PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC9584849)), systematic review and meta-analysis, 69 studies: sleep loss (≤6 h) cut exercise performance by 7.56% on average, across all exercise types, mostly after full deprivation or early waking.
-  - Stults-Kolehmainen 2014, *J Strength Cond Res* ([doi](https://doi.org/10.1519/JSC.0000000000000335)), prospective study, n=31: higher life stress slowed recovery of strength, energy and soreness over 96 h after heavy lifting *(unverified)*.
+  - Stults-Kolehmainen 2014, *J Strength Cond Res* ([doi](https://doi.org/10.1519/JSC.0000000000000335)), prospective study, n=31: higher life stress was associated with slower recovery of strength, energy and soreness over 96 h after heavy lifting *(unverified)*.
   - Düking 2021, *J Sci Med Sport* ([doi](https://doi.org/10.1016/j.jsams.2021.04.012)), meta-analysis, 8 studies: adjusting endurance training by HRV gave similar performance with fewer non-responders *(unverified)*.
-- **Evidence: supported.** A meta-analysis shows sleep loss costs performance, stress slows recovery, and readiness-guided adjustment does at least as well as a fixed plan. Making the work up later is a **convention**; NSDR here inherits #8's weak evidence.
+- **Evidence: supported.** A meta-analysis shows sleep loss costs performance, stress is associated with slower recovery, and readiness-guided adjustment does at least as well as a fixed plan. Making the work up later is a **convention**; NSDR here inherits #8's weak evidence.
 - **Thresholds:** none in the principle.
 
 ## Out of scope
@@ -335,8 +335,8 @@ Sorted by author. Design in brackets.
 - Stutz 2019, *Sports Med* [systematic review, meta-analysis]: [doi](https://doi.org/10.1007/s40279-018-1015-0)
 - Thomas 2018, *Int J Sports Med* [systematic review]: [doi](https://doi.org/10.1055/s-0044-101146)
 - Weidner 1998, *Med Sci Sports Exerc* [RCT]: [doi](https://doi.org/10.1097/00005768-199811000-00004)
-- Windred 2024, *PNAS* [prospective cohort]: [doi](https://doi.org/10.1073/pnas.2405924121)
-- Windred 2024, *Sleep* [prospective cohort]: [doi](https://doi.org/10.1093/sleep/zsad253)
+- Windred 2024, *PNAS* [prospective cohort]: [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC11513964)
+- Windred 2024, *Sleep* [prospective cohort]: [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC10782501)
 - Wright 2013, *Curr Biol* [field study]: [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC4020279)
 - Yamada 2015, *Sleep* [meta-analysis of cohorts]: [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC4667384)
 - Youngstedt 2019, *J Physiol* [lab phase-response curve]: [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC6462487)

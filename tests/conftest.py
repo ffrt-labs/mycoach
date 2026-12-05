@@ -8,6 +8,7 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
+from mycoach.clock import set_clock
 from mycoach.coaching.prompt_store import set_prompt_store
 from mycoach.database import SQLITE_SCHEMA_TRANSLATE_MAP, Base, get_db
 from mycoach.health import runtime as health_runtime
@@ -38,6 +39,14 @@ health_runtime.configure(test_session)
 def _app_sessions_on_the_test_engine(monkeypatch: pytest.MonkeyPatch) -> None:
     """Event handlers and jobs open their own sessions; point them at the test engine."""
     monkeypatch.setattr("mycoach.database.async_session", test_session)
+
+
+@pytest.fixture(autouse=True)
+def _home_clock() -> Generator[None, None, None]:
+    """Each test starts on the home clock; a trip a test loaded must not leak (#288)."""
+    set_clock(None)
+    yield
+    set_clock(None)
 
 
 @pytest.fixture(autouse=True)

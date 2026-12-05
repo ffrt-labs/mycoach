@@ -22,12 +22,12 @@ container restarts. The container did restart mid-incident.
 
 import logging
 from dataclasses import dataclass
-from datetime import date, datetime, time, timedelta
-from zoneinfo import ZoneInfo
+from datetime import date, datetime, time
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from mycoach.clock import Clock, current_clock
 from mycoach.config import Settings, get_settings
 from mycoach.models.coaching import CoachingInsight
 from mycoach.models.job_run import JobRun
@@ -230,20 +230,22 @@ async def load_briefing_window(
     session: AsyncSession,
     now: datetime | None = None,
     settings: Settings | None = None,
+    clock: Clock | None = None,
 ) -> BriefingWindow:
     """Read today's ``job_runs`` and build the window state from them.
 
-    ``now`` defaults to the current time in the scheduler's timezone. The same
-    timezone fixes which local day is "today" and therefore which runs count,
-    so a poll and the dashboard rendered a second apart cannot disagree.
+    ``now`` defaults to the current time, read on the athlete's clock (home, or a
+    trip's time zone: #288). That clock fixes which local day is "today" and so
+    which runs count, so a poll and the dashboard rendered a second apart cannot
+    disagree.
     """
     settings = settings or get_settings()
-    tz = ZoneInfo(settings.scheduler_timezone or settings.timezone)
-    now = now or datetime.now(tz)
+    clock = clock or current_clock()
+    now = clock.local(now)
     day = now.date()
     opens_at = time(settings.scheduler_briefing_hour, settings.scheduler_briefing_minute)
 
-    runs = await _runs_on_local_day(session, day, tz)
+    runs = await _runs_on_local_day(session, day)
     briefing_exists = await _briefing_exists(session, day)
 
     briefing_runs = [r for r in runs if r.job_name == BRIEFING_JOB]
@@ -280,25 +282,18 @@ async def _briefing_exists(session: AsyncSession, day: date) -> bool:
     return found is not None
 
 
-async def _runs_on_local_day(session: AsyncSession, day: date, tz: ZoneInfo) -> list[JobRun]:
-    """Briefing and alert runs that started on ``day`` in ``tz``, oldest first.
+async def _runs_on_local_day(session: AsyncSession, day: date) -> list[JobRun]:
+    """Briefing and alert runs recorded for local ``day``, oldest first.
 
-    ``JobRun.started_at`` is a naive UTC timestamp, so the local day's bounds
-    are converted to UTC before comparison rather than the column being
-    converted per row — the latter cannot use an index and, on SQLite, has no
-    timezone-aware function to do it with anyway.
+    Keyed on ``JobRun.local_day``, stored when each run started, rather than on a
+    UTC range of the day: with a trip's time zone the athlete's day is not a fixed
+    span of any one zone, and a later trip edit must not move a past run (#288).
     """
-    local_start = datetime.combine(day, time.min, tzinfo=tz)
-    local_end = local_start + timedelta(days=1)
-    utc_start = local_start.astimezone(ZoneInfo("UTC")).replace(tzinfo=None)
-    utc_end = local_end.astimezone(ZoneInfo("UTC")).replace(tzinfo=None)
-
     result = await session.execute(
         select(JobRun)
         .where(
             JobRun.job_name.in_((BRIEFING_JOB, BRIEFING_ALERT_JOB)),
-            JobRun.started_at >= utc_start,
-            JobRun.started_at < utc_end,
+            JobRun.local_day == day,
         )
         .order_by(JobRun.started_at, JobRun.id)
     )

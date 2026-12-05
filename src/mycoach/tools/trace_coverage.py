@@ -174,8 +174,8 @@ async def check_trace_coverage(
     """Check every successful LLM-job run that started at or after ``since``.
 
     ``since`` is naive UTC, like ``JobRun.started_at``. ``tz`` is the
-    scheduler's timezone, which fixes the local day a run worked on when its
-    key has to be rebuilt from the clock.
+    home timezone, which fixes the local day of a run that predates
+    ``JobRun.local_day`` when its key has to be rebuilt from the clock.
     """
     runs = (
         await session.scalars(
@@ -199,7 +199,11 @@ async def _check_run(
 ) -> list[RunCheck]:
     start = run.started_at - _SLACK
     end = run.started_at + timedelta(milliseconds=run.duration_ms) + _SLACK
-    local_day = run.started_at.replace(tzinfo=ZoneInfo("UTC")).astimezone(tz).date()
+    # The day the run recorded for itself (#288); a run from before that column falls
+    # back to its start on the home clock, which is what it ran on.
+    local_day = (
+        run.local_day or run.started_at.replace(tzinfo=ZoneInfo("UTC")).astimezone(tz).date()
+    )
 
     def check(
         status: Status, subject: str, tid: str | None = None, note: str | None = None
@@ -386,7 +390,7 @@ def main(argv: Sequence[str] | None = None, *, httpx_client: httpx.Client | None
         timeout=30,
         httpx_client=httpx_client,
     )
-    tz = ZoneInfo(settings.scheduler_timezone or settings.timezone)
+    tz = ZoneInfo(settings.timezone)
     since = datetime.utcnow() - timedelta(days=args.days)
     floor = datetime.combine(args.not_before, time.min) if args.not_before else None
     if floor and floor > since:

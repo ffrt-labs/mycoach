@@ -7,8 +7,11 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from mycoach.clock import current_clock
+from mycoach.config import get_settings
 from mycoach.database import get_db
 from mycoach.models.job_run import JobRun
+from mycoach.scheduler.scheduler import RUNNERS, describe, dispatch, next_run
 
 router = APIRouter(prefix="/api/system", tags=["system"])
 
@@ -42,22 +45,31 @@ async def system_status() -> StatusResponse:
 
 @router.get("/scheduler", response_model=SchedulerStatusResponse)
 async def scheduler_status(request: Request) -> SchedulerStatusResponse:
+    """The jobs and when each next comes round, on the athlete's clock (#288).
+
+    ``timezone`` is the zone that clock is on now: home, or a trip's.
+    """
     scheduler = getattr(request.app.state, "scheduler", None)
     if scheduler is None:
         return SchedulerStatusResponse(running=False, jobs=[])
 
-    jobs = [
-        SchedulerJob(
-            id=job.id,
-            next_run_time=job.next_run_time.isoformat() if job.next_run_time else None,
-            trigger=str(job.trigger),
+    settings = get_settings()
+    clock = current_clock()
+    now = datetime.now(UTC)
+    jobs = []
+    for job_id in RUNNERS:
+        upcoming = next_run(job_id, settings, clock, now)
+        jobs.append(
+            SchedulerJob(
+                id=job_id,
+                next_run_time=upcoming.isoformat() if upcoming else None,
+                trigger=describe(job_id, settings),
+            )
         )
-        for job in scheduler.get_jobs()
-    ]
     return SchedulerStatusResponse(
         running=scheduler.running,
-        timezone=str(scheduler.timezone),
-        now=datetime.now(UTC).isoformat(),
+        timezone=clock.zone_at(now).key,
+        now=now.isoformat(),
         jobs=jobs,
     )
 
@@ -68,16 +80,15 @@ async def scheduler_status(request: Request) -> SchedulerStatusResponse:
     status_code=202,
 )
 async def trigger_scheduler_job(job_id: str, request: Request) -> TriggerResponse:
-    """Fire a scheduled job immediately, ahead of its normal cron time.
+    """Run a scheduled job now, ahead of its slot, for today on the athlete's clock.
 
-    Reschedules the job's next run to "now" via APScheduler's own threadpool, so
-    this returns before the job (an LLM call) finishes. Because these are cron
-    jobs, APScheduler recomputes the next fire time from the trigger after the
-    run completes — the normal schedule is restored automatically.
+    Starts it on APScheduler's own threadpool, so this returns before the job (an
+    LLM call) finishes. A manual run does not stand in for the day's scheduled
+    one: the due-check only counts runs from the slot's instant on (``scheduler.due``).
 
     A 202 means "queued", not "email sent" — jobs skip silently on missing
     preconditions (see ``scheduler/jobs.py``), so the inbox and app logs remain
-    the real verification signal.
+    the real verification signal. A 409 means that job is already running.
     """
     scheduler = getattr(request.app.state, "scheduler", None)
     if scheduler is None:
@@ -85,19 +96,16 @@ async def trigger_scheduler_job(job_id: str, request: Request) -> TriggerRespons
             status_code=503,
             detail="Scheduler is not running (disabled in this environment).",
         )
-
-    job = scheduler.get_job(job_id)
-    if job is None:
-        valid_ids = sorted(j.id for j in scheduler.get_jobs())
+    if job_id not in RUNNERS:
         raise HTTPException(
             status_code=404,
-            detail=f"Unknown job '{job_id}'. Valid job ids: {valid_ids}",
+            detail=f"Unknown job '{job_id}'. Valid job ids: {sorted(RUNNERS)}",
         )
 
-    run_at = datetime.now(scheduler.timezone)
-    job.modify(next_run_time=run_at)
-
-    return TriggerResponse(job_id=job_id, scheduled_for=run_at.isoformat())
+    clock = current_clock()
+    if not dispatch(scheduler, job_id, clock.today()):
+        raise HTTPException(status_code=409, detail=f"'{job_id}' is already running.")
+    return TriggerResponse(job_id=job_id, scheduled_for=clock.local().isoformat())
 
 
 class JobRunEntry(BaseModel):

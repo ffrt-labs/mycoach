@@ -661,7 +661,10 @@ async def _recap_on(today: date) -> MagicMock:
     mock_engine = MagicMock()
     mock_engine.generate_weekly_recap = AsyncMock(return_value=insight)
     with (
-        patch("mycoach.scheduler.jobs.local_today", return_value=today),
+        patch(
+            "mycoach.scheduler.jobs.current_clock",
+            return_value=MagicMock(today=MagicMock(return_value=today)),
+        ),
         patch("mycoach.scheduler.jobs.CoachingEngine", return_value=mock_engine),
         patch("mycoach.scheduler.jobs.async_session", db_session),
         patch("mycoach.scheduler.jobs._get_user_email_pref", AsyncMock(return_value=True)),
@@ -797,7 +800,10 @@ async def _send_post_workout(
         for target, value in (
             ("async_session", MagicMock(return_value=session)),
             ("_get_user_email_pref", AsyncMock(return_value=True)),
-            ("local_today", MagicMock(return_value=THURSDAY)),
+            (
+                "current_clock",
+                MagicMock(return_value=MagicMock(today=MagicMock(return_value=THURSDAY))),
+            ),
             ("get_week_completion", adherence),
             ("life_context_for", life),
             ("get_open_this_week", open_week),
@@ -1028,7 +1034,10 @@ async def test_weekly_recap_email_without_coach_notes_still_goes() -> None:
     mock_engine = MagicMock()
     mock_engine.generate_weekly_recap = AsyncMock(return_value=insight)
     with (
-        patch("mycoach.scheduler.jobs.local_today", return_value=date(2026, 11, 16)),
+        patch(
+            "mycoach.scheduler.jobs.current_clock",
+            return_value=MagicMock(today=MagicMock(return_value=date(2026, 11, 16))),
+        ),
         patch("mycoach.scheduler.jobs.CoachingEngine", return_value=mock_engine),
         patch("mycoach.scheduler.jobs.async_session", db_session),
         patch("mycoach.scheduler.jobs._get_user_email_pref", AsyncMock(return_value=True)),

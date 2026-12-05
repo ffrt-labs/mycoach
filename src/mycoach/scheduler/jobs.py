@@ -20,6 +20,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mycoach import health
+from mycoach.clock import current_clock
 from mycoach.coaching.athlete import athlete_id_for
 from mycoach.coaching.body import BodySummary
 from mycoach.coaching.context import (
@@ -73,7 +74,7 @@ from mycoach.email.sender import (
     send_weekly_recap,
 )
 from mycoach.health.events import CanonicalActivityRevised, CanonicalActivitySettled, HealthEvent
-from mycoach.localtime import WEEKDAY_NAMES, local_today
+from mycoach.localtime import WEEKDAY_NAMES
 from mycoach.models.coaching import CoachingInsight
 from mycoach.models.job_run import JobRun
 from mycoach.models.plan import PlannedSession
@@ -85,6 +86,7 @@ from mycoach.scheduler.briefing_window import (
     BriefingWindow,
     load_briefing_window,
 )
+from mycoach.scheduler.due import week_of
 from mycoach.scheduler.weeks import SCHEDULER_USER_ID, plan_week_start, recap_week_start
 from mycoach.sources.base import ImportResult
 from mycoach.sources.garmin.source import DeviceUpload, GarminSource
@@ -178,8 +180,13 @@ def _deliver(send: Callable[[], bool], email_label: str) -> None:
     logger.info("Scheduler: %s email sent", email_label)
 
 
-async def _record_run(job_name: str, coro) -> None:  # type: ignore[no-untyped-def]
+async def _record_run(job_name: str, coro, local_day: date | None = None) -> None:  # type: ignore[no-untyped-def]
     """Run a job body, timing it and recording its outcome durably.
+
+    ``local_day`` is the athlete's local day the run is for: the slot's day when the
+    tick ran it (a slot a switch skipped runs on the next day's clock but counts for its
+    own), today on the athlete's clock otherwise. It is stored with its week and the zone
+    the clock is on now, never recomputed (#288).
 
     Writes one append-only ``JobRun`` row — job identifier, start time,
     duration, status (``success`` / ``skipped`` / ``failed``), error detail on
@@ -194,6 +201,9 @@ async def _record_run(job_name: str, coro) -> None:  # type: ignore[no-untyped-d
     that delivered one email and then failed on another.
     """
     started_at = datetime.utcnow()
+    clock = current_clock()
+    local_day = local_day or clock.today(started_at)
+    zone = clock.zone_at(started_at).key
     start = time.perf_counter()
     status = "success"
     detail: str | None = None  # skip reason or failure message, for the log line
@@ -228,6 +238,9 @@ async def _record_run(job_name: str, coro) -> None:  # type: ignore[no-untyped-d
                 error=error,
                 skip_reason=skip_reason,
                 email_delivered=delivery.delivered,
+                local_day=local_day,
+                local_week=week_of(local_day),
+                timezone=zone,
             )
         )
         await session.commit()
@@ -247,9 +260,9 @@ async def _record_run(job_name: str, coro) -> None:  # type: ignore[no-untyped-d
         logger.info("Scheduler: %s succeeded", job_name, extra=extra)
 
 
-def _run_recorded_job(job_name: str, coro) -> None:  # type: ignore[no-untyped-def]
+def _run_recorded_job(job_name: str, coro, day: date | None = None) -> None:  # type: ignore[no-untyped-def]
     """Sync entry point for a recorded job — the single call site per job."""
-    _run_async(_record_run(job_name, coro))
+    _run_async(_record_run(job_name, coro, day))
 
 
 async def _get_user_email_pref(pref_field: str) -> bool:
@@ -265,10 +278,10 @@ async def _get_user_email_pref(pref_field: str) -> bool:
         return bool(getattr(user, pref_field, False))
 
 
-def job_garmin_sync() -> None:
+def job_garmin_sync(day: date | None = None) -> None:
     """Sync health and activity data from Garmin Connect."""
     logger.info("Scheduler: starting Garmin sync")
-    _run_recorded_job(GARMIN_SYNC_JOB, _scheduled_garmin_sync())
+    _run_recorded_job(GARMIN_SYNC_JOB, _scheduled_garmin_sync(), day)
 
 
 async def _scheduled_garmin_sync() -> None:
@@ -419,8 +432,7 @@ async def _post_workout_week_and_life(activity: dict[str, Any] | None) -> dict[s
     is what is open as of the send. Best-effort like the briefing's: a failed read
     leaves its block out of the email.
     """
-    settings = get_settings()
-    today = local_today(settings.scheduler_timezone or settings.timezone)
+    today = current_clock().today()
     views: dict[str, Any] = {
         "activity": activity,
         "week": None,
@@ -456,7 +468,7 @@ async def _dispatch_health_events(events: list[HealthEvent]) -> None:
         )
 
 
-def job_daily_briefing_poll() -> None:
+def job_daily_briefing_poll(day: date | None = None) -> None:
     """One tick of the daily-briefing retry loop.
 
     Registered on a 15-minute cron across the whole window rather than as a
@@ -486,7 +498,7 @@ async def _daily_briefing_poll() -> None:
             window.attempts + 1,
             window.day,
         )
-        await _record_run(BRIEFING_JOB, _daily_briefing(window.day))
+        await _record_run(BRIEFING_JOB, _daily_briefing(window.day), window.day)
         # Re-read rather than reason forward from the old state: the attempt
         # just made is exactly the one that decides whether an alert is due,
         # and its outcome is only knowable from the row it wrote.
@@ -494,7 +506,7 @@ async def _daily_briefing_poll() -> None:
             window = await load_briefing_window(session)
 
     if window.should_alert:
-        await _record_run(BRIEFING_ALERT_JOB, _briefing_alert(window))
+        await _record_run(BRIEFING_ALERT_JOB, _briefing_alert(window), window.day)
 
 
 async def _daily_briefing(today: date | None = None) -> None:
@@ -515,8 +527,7 @@ async def _daily_briefing(today: date | None = None) -> None:
     the dashboard button all get the same answer; this body only decorates the
     resulting skip with what the sync saw.
     """
-    settings = get_settings()
-    today = today or local_today(settings.scheduler_timezone or settings.timezone)
+    today = today or current_clock().today()
 
     # A sync failure is not a reason to withhold a briefing — yesterday's data
     # may well be enough, and the failure is recorded either way. Only the
@@ -733,15 +744,18 @@ async def _last_device_upload() -> DeviceUpload | None:
     return source.get_last_device_upload()
 
 
-def job_weekly_plan() -> None:
-    """Generate the weekly training plan (runs Sunday evening for next week)."""
+def job_weekly_plan(day: date | None = None) -> None:
+    """Generate the weekly training plan (runs Sunday evening for next week).
+
+    ``day`` is the local day of the slot, which a switch can make yesterday's
+    (a Sunday plan caught up on Monday's clock is still next week's plan)."""
     logger.info("Scheduler: generating weekly plan")
-    _run_recorded_job("weekly_plan", _weekly_plan())
+    _run_recorded_job("weekly_plan", _weekly_plan(day), day)
 
 
 async def _weekly_plan(today: date | None = None) -> None:
     engine = CoachingEngine()
-    today = today or date.today()
+    today = today or current_clock().today()
     next_monday = plan_week_start(today)
 
     async with async_session() as session:
@@ -805,10 +819,10 @@ async def _weekly_plan(today: date | None = None) -> None:
             )
 
 
-def job_weekly_recap() -> None:
+def job_weekly_recap(day: date | None = None) -> None:
     """Generate the weekly recap (runs Monday morning for the previous week)."""
     logger.info("Scheduler: generating weekly recap")
-    _run_recorded_job("weekly_recap", _weekly_recap())
+    _run_recorded_job("weekly_recap", _weekly_recap(day), day)
 
 
 async def _health_days_missing(week_start: date, today: date) -> int:
@@ -862,11 +876,11 @@ async def _plan_generation_failing() -> bool:
     return last is not None and last.status == "failed"
 
 
-async def _weekly_recap() -> None:
+async def _weekly_recap(today: date | None = None) -> None:
     engine = CoachingEngine()
-    settings = get_settings()
-    # The scheduler's local day, as the briefing job uses (the server runs on UTC).
-    today = local_today(settings.scheduler_timezone or settings.timezone)
+    # The athlete's local day, as the briefing job uses (the server runs on UTC), or
+    # the slot's day the tick ran it for.
+    today = today or current_clock().today()
     last_monday = recap_week_start(today)
 
     async with async_session() as session:
@@ -917,14 +931,14 @@ async def _weekly_recap() -> None:
             )
 
 
-def job_post_workout_analysis() -> None:
+def job_post_workout_analysis(day: date | None = None) -> None:
     """Analyze recent activities that don't have a post-workout insight yet.
 
     Runs after Garmin sync. Finds activities from the last 2 days without
     an existing CoachingInsight, generates analysis for each, and sends email.
     """
     logger.info("Scheduler: starting post-workout analysis scan")
-    _run_recorded_job("post_workout_analysis", _post_workout_analysis())
+    _run_recorded_job("post_workout_analysis", _post_workout_analysis(), day)
 
 
 async def _post_workout_analysis() -> None:

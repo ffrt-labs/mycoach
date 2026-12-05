@@ -1,37 +1,25 @@
 """Tests for scheduler API endpoints."""
 
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Any
 
 import pytest
 from httpx import AsyncClient
 
+from mycoach.clock import current_clock
 from mycoach.main import app
-
-
-class _FakeJob:
-    def __init__(self, job_id: str) -> None:
-        self.id = job_id
-        self.next_run_time: datetime | None = None
-        self.trigger = "cron"
-        self.modify_calls: list[dict[str, Any]] = []
-
-    def modify(self, **kwargs: Any) -> None:
-        self.modify_calls.append(kwargs)
-        self.next_run_time = kwargs.get("next_run_time")
+from mycoach.scheduler.scheduler import _running
 
 
 class _FakeScheduler:
-    def __init__(self, jobs: list[_FakeJob]) -> None:
-        self._jobs = {job.id: job for job in jobs}
+    """Records the one-off jobs the trigger endpoint starts."""
+
+    def __init__(self) -> None:
         self.running = True
-        self.timezone = UTC
+        self.added: list[dict[str, Any]] = []
 
-    def get_jobs(self) -> list[_FakeJob]:
-        return list(self._jobs.values())
-
-    def get_job(self, job_id: str) -> _FakeJob | None:
-        return self._jobs.get(job_id)
+    def add_job(self, func: Any, **kwargs: Any) -> None:
+        self.added.append({"func": func, **kwargs})
 
 
 @pytest.fixture
@@ -42,10 +30,11 @@ def fake_scheduler():  # type: ignore[no-untyped-def]
     (see tests/conftest.py), so a leaked ``app.state.scheduler`` would break
     other scheduler tests depending on run order.
     """
-    scheduler = _FakeScheduler([_FakeJob("daily_briefing"), _FakeJob("weekly_recap")])
+    scheduler = _FakeScheduler()
     app.state.scheduler = scheduler
     yield scheduler
     del app.state.scheduler
+    _running.clear()
 
 
 async def test_scheduler_status_no_scheduler(client: AsyncClient) -> None:
@@ -74,7 +63,7 @@ class TestTriggerSchedulerJob:
         assert resp.status_code == 404
         assert "daily_briefing" in resp.json()["detail"]
 
-    async def test_202_reschedules_job_to_now(
+    async def test_202_starts_the_job_now_for_today(
         self, client: AsyncClient, fake_scheduler: _FakeScheduler
     ) -> None:
         resp = await client.post(
@@ -83,15 +72,35 @@ class TestTriggerSchedulerJob:
         assert resp.status_code == 202
         body = resp.json()
         assert body["job_id"] == "daily_briefing"
+        assert datetime.fromisoformat(body["scheduled_for"]).tzinfo is not None
 
-        job = fake_scheduler.get_job("daily_briefing")
-        assert job is not None
-        assert len(job.modify_calls) == 1
-        run_at = job.modify_calls[0]["next_run_time"]
-        assert isinstance(run_at, datetime)
-        assert run_at.tzinfo is not None
+        assert len(fake_scheduler.added) == 1
+        job, day = fake_scheduler.added[0]["args"]
+        assert job == "daily_briefing"
+        assert day == current_clock().today()
 
-        # The other job must be untouched.
-        other = fake_scheduler.get_job("weekly_recap")
-        assert other is not None
-        assert other.modify_calls == []
+    async def test_409_while_the_job_is_still_running(
+        self, client: AsyncClient, fake_scheduler: _FakeScheduler
+    ) -> None:
+        await client.post("/api/system/scheduler/trigger/weekly_recap")
+        resp = await client.post("/api/system/scheduler/trigger/weekly_recap")
+
+        assert resp.status_code == 409
+        assert len(fake_scheduler.added) == 1
+
+
+async def test_status_lists_every_job_on_the_athletes_clock(
+    client: AsyncClient, fake_scheduler: _FakeScheduler
+) -> None:
+    resp = await client.get("/api/system/scheduler")
+
+    data = resp.json()
+    assert data["timezone"] == current_clock().zone_at().key
+    assert {j["id"] for j in data["jobs"]} == {
+        "garmin_sync",
+        "daily_briefing",
+        "post_workout_analysis",
+        "weekly_plan",
+        "weekly_recap",
+    }
+    assert all(j["next_run_time"] for j in data["jobs"])

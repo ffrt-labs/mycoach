@@ -676,7 +676,7 @@ def test_a_stat_value_and_its_unit_never_wrap(name: str) -> None:
 
 @pytest.mark.parametrize("name", ["post_workout", "weekly_recap"])  # the briefing has none
 def test_the_action_numbers_are_centred_in_their_circles(name: str) -> None:
-    markers = re.findall(r'<span style="([^"]*)">(\d)</span>', _render(name))
+    markers = re.findall(r'<span\b[^>]*style="([^"]*)">(\d)</span>', _render(name))
     assert [n for _, n in markers][:2] == ["1", "2"]
     for decls, _ in markers:
         style = _style(decls)
@@ -725,6 +725,55 @@ def test_every_inline_border_colour_has_a_dark_mode_override(html: str) -> None:
         if coloured and not overridden & set(classes.group(1).split() if classes else []):
             bare.append((coloured, tag[:120]))
     assert not bare, bare
+
+
+def _dark_background_classes(dark: str) -> set[str]:
+    """Every class the dark-mode block gives an ``!important`` background."""
+    classes: set[str] = set()
+    for selectors, body in re.findall(r"([^{}]+)\{([^}]*)\}", dark):
+        if re.search(r"background(?:-color)?:[^;]*!important", body):
+            classes |= set(re.findall(r"\.([\w-]+)", selectors))
+    return classes
+
+
+def test_every_inline_background_colour_has_a_dark_mode_override(html: str) -> None:
+    """An inline background beats the style sheet unless dark mode overrides it with
+    !important: without a class that does, the box stays light on a dark page (#263)."""
+    overridden = _dark_background_classes(_media_block(html, "prefers-color-scheme: dark"))
+    body = html[html.index("<body") :]
+    bare = []
+    for tag in re.findall(r"<\w+\b[^>]*>", body):
+        style = re.search(r'style="([^"]*)"', tag)
+        if not style:
+            continue
+        coloured = [
+            f"{k}:{v}"
+            for k, v in _style(style.group(1)).items()
+            if k in ("background", "background-color") and re.search(r"#[0-9a-fA-F]{3,6}", v)
+        ]
+        classes = re.search(r'class="([^"]*)"', tag)
+        if coloured and not overridden & set(classes.group(1).split() if classes else []):
+            bare.append((coloured, tag[:120]))
+    assert not bare, bare
+
+
+@pytest.mark.parametrize("name", ["post_workout", "weekly_recap"])  # the briefing has none
+def test_the_action_numbers_take_the_accent_chip_colours(name: str) -> None:
+    """The numbered circles in the "Next time" card take the accent chip's light colours
+    inline and carry its class, which dark mode gives the accent dark colours."""
+    accent = CHIP_STYLES["accent"]
+    html = _render(name)
+    rule = re.search(r"\.c-accent\s*\{([^}]*)\}", _media_block(html, "prefers-color-scheme: dark"))
+    assert rule
+    assert f"background:{accent.dark.bg} !important" in rule.group(1)
+    assert f"color:{accent.dark.fg} !important" in rule.group(1)
+    markers = re.findall(r"(<span\b[^>]*>)\d</span>", html)
+    assert markers
+    for tag in markers:
+        classes = re.search(r'class="([^"]*)"', tag)
+        assert classes and "c-accent" in classes.group(1).split(), tag
+        style = _style(re.search(r'style="([^"]*)"', tag).group(1))  # type: ignore[union-attr]
+        assert (style["background"], style["color"]) == (accent.light.bg, accent.light.fg), tag
 
 
 def test_the_if_and_plus_one_badges_take_the_mark_chip_colours() -> None:

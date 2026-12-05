@@ -1,6 +1,6 @@
-from datetime import datetime
+from datetime import date, datetime
 
-from sqlalchemy import String, Text
+from sqlalchemy import Index, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from mycoach.database import COACHING_SCHEMA, Base
@@ -23,7 +23,10 @@ class JobRun(Base):
     """
 
     __tablename__ = "job_runs"
-    __table_args__ = {"schema": COACHING_SCHEMA}
+    __table_args__ = (
+        Index("ix_job_runs_job_name_local_day", "job_name", "local_day"),
+        {"schema": COACHING_SCHEMA},
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     job_name: Mapped[str] = mapped_column(String(100))
@@ -41,3 +44,10 @@ class JobRun(Base):
     # delivery its own field represents both without overloading the status
     # vocabulary, and lets monitoring alert on "succeeding but not delivering".
     email_delivered: Mapped[bool] = mapped_column(default=False)
+    # The athlete's local day (and its week's Monday) the run counted for, and the
+    # zone the clock was on, fixed when the run starts (#288). A trip's time zone moves
+    # the clock, so this is stored, never recomputed: a later trip edit cannot move a
+    # past run onto another day. The due-checks and the briefing window key on it.
+    local_day: Mapped[date | None] = mapped_column(default=None)
+    local_week: Mapped[date | None] = mapped_column(default=None)
+    timezone: Mapped[str | None] = mapped_column(String(64), default=None)

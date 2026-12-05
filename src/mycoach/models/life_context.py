@@ -35,7 +35,7 @@ class LifeContextEpisode(Base):
     Coaching-owned, never a health fact: the athlete says it, no device measures it.
     One row per episode, of one ``kind``. The shared fields say when it ran;
     kind-specific fields are nullable columns that only their kind sets (illness:
-    ``severity``; travel: ``equipment``, ``tz_shift_hours``, ``no_training``).
+    ``severity``; travel: ``equipment``, ``timezone``, ``tz_shift_hours``, ``no_training``).
     ``ended_on`` is the last affected day, null while open.
     Episodes may overlap: per day the most restrictive effect wins
     (``coaching.life_context``).
@@ -54,7 +54,12 @@ class LifeContextEpisode(Base):
     severity: Mapped[str | None] = mapped_column(String(10), default=None)
     # travel only (#221): an Equipment value, editable mid-trip
     equipment: Mapped[str | None] = mapped_column(String(10), default=None)
-    # travel only: destination clock minus home clock, in hours (may be fractional)
+    # travel only (#288): the destination's IANA zone; the athlete's clock follows it on
+    # the trip's days (``mycoach.clock``). Null on trips stored before it, which keep
+    # their typed ``tz_shift_hours`` and stay on home time.
+    timezone: Mapped[str | None] = mapped_column(String(64), default=None)
+    # travel only: destination clock minus home clock, in hours (may be fractional).
+    # Typed by hand before #288; derived from ``timezone`` per day since.
     tz_shift_hours: Mapped[float | None] = mapped_column(Float, default=None)
     # travel only: "no training possible" -- each covered day excuses one session
     no_training: Mapped[bool | None] = mapped_column(Boolean, default=None)

@@ -68,9 +68,9 @@ The [Coaching principles](../src/mycoach/prompts/principles/v1.md) are the coach
 
 - **Zone 2 at 180–200 min a week: contested.** The volume sits inside WHO's 150–300 min of moderate activity, but Storoschuk 2025 (*Sports Med*) disputes that Zone 2 is the optimal intensity, and Garmin's default zones rarely match lactate-defined Zone 2.
 - **Minute counts for morning light: weak/extrapolated.** Windred 2024 (*PNAS*) supports bright days and dark nights in general; no study sets the minutes.
-- **No cold immersion 6–8 h after lifting: supported effect, conventional window.** RCTs and meta-analyses show post-lifting cold immersion blunts hypertrophy, but every trial applied it within minutes, so the 6–8 h gap is untested.
+- **No cold immersion 6–8 h after lifting: supported; the window is a convention.** RCTs and meta-analyses show post-lifting cold immersion blunts hypertrophy, but every trial applied it within minutes, so the 6–8 h gap is untested.
 
-Suggested rewordings are listed under the doc's Follow-ups. Each needs a new principles version.
+Suggested rewordings are listed under the doc's [Follow-ups](research/coaching-principles.md#follow-ups). Each needs a new principles version.
 
 ## 5. What we track and how we read it
 

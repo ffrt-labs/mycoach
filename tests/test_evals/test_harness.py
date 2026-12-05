@@ -160,6 +160,25 @@ class TestRun:
         ]
         assert {c["data_type"] for c in langfuse.score_calls} == {"BOOLEAN"}
 
+    def test_an_item_stating_expectations_is_also_scored_on_what_the_answer_says(
+        self, langfuse: Any, fake: FakeLangfuseAPI
+    ) -> None:
+        fake.datasets[DATASET] = []
+        fake.add_item(
+            DATASET,
+            briefing_variables("daily_briefing_irregular_wake"),
+            expected_output={"mentions": [["wake"], ["anchor"]], "absent": ["REM"]},
+        )
+
+        run(
+            "--dataset", DATASET, "--label", "candidate", "--limit", "1",
+            langfuse=langfuse, llm=FakeLLM(reply(VALID_LLM_RESPONSE)),
+        )  # fmt: skip
+
+        [scores] = scores_by_item(langfuse)
+        assert scores["parse_ok"] == 1.0
+        assert (scores["mentions"], scores["avoids_phrases"]) == (0.0, 0.0)
+
     def test_the_labelled_prompt_is_compiled_with_each_item_and_called_as_production(
         self, langfuse: Any
     ) -> None:

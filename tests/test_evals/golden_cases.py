@@ -1,0 +1,66 @@
+"""The golden cases ``python -m mycoach.evals seed`` puts in the Langfuse datasets (#226).
+
+Each is a prompt case from ``tests/test_coaching/prompt_cases.py`` whose
+acceptance is about what the model writes: its input is the case's variable
+map, its ``expected_output`` the expectations ``mycoach.evals.expectations``
+scores. This module is the source of ``src/mycoach/evals/golden_cases.json``;
+after changing a case or a prompt's variables, rewrite the file with
+
+    python -m tests.test_evals.golden_cases
+"""
+
+import json
+from typing import Any
+
+from mycoach.coaching.prompt_builder import PROMPT_VARIABLES, Operation
+from mycoach.evals.seed import GOLDEN_CASES_PATH
+from tests.test_coaching.prompt_cases import CASES
+
+# (case, dataset, expected_output, note)
+_GOLDEN: list[tuple[str, str, dict[str, Any], str]] = [
+    (
+        "weekly_recap_2026_11_02",
+        "weekly-recap",
+        {
+            "absent": ["on paper", "moved", "shifted", "fewer, firmer slots", "firmer slots"],
+            "headline_figures": ["4/5", "80%"],
+        },
+        "#217: a session done on another day is done; the headline quotes no "
+        "completion figure but the Completion line's (4/5, 80%).",
+    ),
+    (
+        "daily_briefing_irregular_wake",
+        "daily-briefing",
+        {
+            "mentions": [
+                ["wake", "waking", "get up", "rise"],
+                ["anchor", "anchored", "same time", "consistent", "fixed", "regular", "every day"],
+            ],
+        },
+        "#219: wake times swing by over 3 h, so the briefing nudges toward one anchored wake time.",
+    ),
+]
+
+
+def golden_cases() -> list[dict[str, Any]]:
+    cases = []
+    for case, dataset, expected, note in _GOLDEN:
+        operation, inputs = CASES[case]
+        cases.append(
+            {
+                "id": case,
+                "dataset": dataset,
+                "input": dict(PROMPT_VARIABLES[Operation(operation)](**inputs)),
+                "expected_output": expected,
+                "metadata": {"case": case, "note": note},
+            }
+        )
+    return cases
+
+
+def dump() -> str:
+    return json.dumps(golden_cases(), indent=2, ensure_ascii=False) + "\n"
+
+
+if __name__ == "__main__":
+    GOLDEN_CASES_PATH.write_text(dump(), encoding="utf-8")

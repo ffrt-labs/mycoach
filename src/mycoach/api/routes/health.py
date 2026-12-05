@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from mycoach import health
 from mycoach.api.defaults import DEFAULT_USER_ID
+from mycoach.clock import current_clock
 from mycoach.coaching.athlete import athlete_id_for
 from mycoach.database import get_db
 from mycoach.schemas.health import DailyHealthSnapshotRead
@@ -24,7 +25,7 @@ async def get_today_health(
 ) -> dict[str, Any]:
     """Get today's health snapshot."""
     snapshot = await health.get_snapshot(
-        await athlete_id_for(session, DEFAULT_USER_ID), date.today()
+        await athlete_id_for(session, DEFAULT_USER_ID), current_clock().today()
     )
     if snapshot is None:
         raise HTTPException(status_code=404, detail="No health data for today")
@@ -37,7 +38,7 @@ async def get_health_trends(
     session: AsyncSession = Depends(get_db),
 ) -> list[dict[str, Any]]:
     """Get health snapshots for the last N days."""
-    since = date.today() - timedelta(days=days)
+    since = current_clock().today() - timedelta(days=days)
     return await health.list_snapshots(await athlete_id_for(session, DEFAULT_USER_ID), since)
 
 

@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from mycoach.clock import current_clock
 from mycoach.coaching.context import get_default_availability as fetch_default_availability
 from mycoach.database import get_db
 from mycoach.models.availability import DefaultAvailability, WeeklyAvailability
@@ -22,11 +23,9 @@ router = APIRouter(prefix="/api/availability", tags=["availability"])
 USER_ID = 1  # Single-user MVP
 
 
-def _next_monday(ref: date | None = None) -> date:
-    """Return the Monday of the next week relative to `ref` (default: today)."""
-    d = ref or date.today()
-    days_ahead = 7 - d.weekday()  # weekday(): 0=Mon
-    return d + timedelta(days=days_ahead)
+def _next_monday(ref: date) -> date:
+    """Return the Monday of the week after `ref`'s."""
+    return ref + timedelta(days=7 - ref.weekday())  # weekday(): 0=Mon
 
 
 @router.post("", response_model=list[WeeklyAvailabilityRead], status_code=201)
@@ -69,7 +68,7 @@ async def get_next_week_availability(
     session: AsyncSession = Depends(get_db),
 ) -> list[WeeklyAvailability]:
     """Get availability slots for the upcoming week (next Monday onwards)."""
-    monday = _next_monday()
+    monday = _next_monday(current_clock().today())
     stmt = (
         select(WeeklyAvailability)
         .where(

@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from mycoach.clock import current_clock
 from mycoach.coaching.engine import CoachingEngine
 from mycoach.coaching.exceptions import PipelineSkip
 from mycoach.database import get_db
@@ -23,9 +24,8 @@ router = APIRouter(prefix="/api/plans", tags=["plans"])
 USER_ID = 1  # Single-user MVP
 
 
-def _current_week_monday() -> date:
-    """Return the Monday of the current week."""
-    today = date.today()
+def _current_week_monday(today: date) -> date:
+    """Return the Monday of ``today``'s week."""
     return today - timedelta(days=today.weekday())
 
 
@@ -45,7 +45,7 @@ async def generate_plan(
     """
     if week_start is None:
         # Default to next Monday
-        today = date.today()
+        today = current_clock().today()
         days_ahead = 7 - today.weekday()
         week_start = today + timedelta(days=days_ahead)
 
@@ -66,7 +66,7 @@ async def get_current_plan(
     session: AsyncSession = Depends(get_db),
 ) -> WeeklyPlan:
     """Get the active plan for the current week."""
-    monday = _current_week_monday()
+    monday = _current_week_monday(current_clock().today())
     stmt = select(WeeklyPlan).where(
         WeeklyPlan.user_id == USER_ID,
         WeeklyPlan.week_start == monday,

@@ -5,6 +5,7 @@ from datetime import date, timedelta
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from mycoach.clock import current_clock
 from mycoach.models.health import DailyHealthSnapshot
 from mycoach.models.user import User
 from tests.conftest import test_session
@@ -41,12 +42,12 @@ async def _create_snapshot(
 async def test_get_today_health(client: AsyncClient) -> None:
     async with test_session() as session:
         await _create_user(session)
-        await _create_snapshot(session, date.today(), resting_hr=52)
+        await _create_snapshot(session, current_clock().today(), resting_hr=52)
 
     response = await client.get("/api/health/today")
     assert response.status_code == 200
     data = response.json()
-    assert data["snapshot_date"] == date.today().isoformat()
+    assert data["snapshot_date"] == current_clock().today().isoformat()
     assert data["resting_hr"] == 52
 
 
@@ -88,7 +89,7 @@ async def test_get_health_by_date_not_found(client: AsyncClient) -> None:
 async def test_get_health_trends(client: AsyncClient) -> None:
     async with test_session() as session:
         await _create_user(session)
-        today = date.today()
+        today = current_clock().today()
         for i in range(5):
             await _create_snapshot(
                 session,
@@ -116,7 +117,7 @@ async def test_get_health_trends_empty(client: AsyncClient) -> None:
 async def test_get_health_trends_respects_days(client: AsyncClient) -> None:
     async with test_session() as session:
         await _create_user(session)
-        today = date.today()
+        today = current_clock().today()
         # Create snapshots spanning 10 days
         for i in range(10):
             await _create_snapshot(session, today - timedelta(days=i))

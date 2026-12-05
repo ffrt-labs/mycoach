@@ -80,7 +80,7 @@ async def get_weekly_recap(
     Defaults to last week (most recent completed Monday) if week_start is not provided.
     """
     if week_start is None:
-        today = date.today()
+        today = current_clock().today()
         # Last Monday = this Monday minus 7 days
         week_start = today - timedelta(days=today.weekday() + 7)
     if week_start.weekday() != 0:

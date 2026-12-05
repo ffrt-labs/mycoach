@@ -16,7 +16,7 @@ database by ``refresh_clock`` on startup, on every scheduler tick and after a tr
 so sync callers (Jinja filters, email views) can read it without a session.
 """
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from functools import lru_cache
@@ -177,8 +177,15 @@ class Switch:
 class Clock:
     """Which zone the athlete's clock is on at any instant."""
 
-    def __init__(self, home: str, trips: Iterable[TripZone] = ()) -> None:
+    def __init__(
+        self,
+        home: str,
+        trips: Iterable[TripZone] = (),
+        now: Callable[[], datetime] | None = None,
+    ) -> None:
+        """``now`` gives the current instant (aware); tests pin it, the app never does."""
         self.home = ZoneInfo(home)
+        self._now = now or (lambda: datetime.now(UTC))
         self.trips = tuple(sorted(trips, key=lambda t: t.started_on))
         self.segments: tuple[Segment, ...] = self._build_segments()
 
@@ -224,8 +231,14 @@ class Clock:
             if b.start is not None
         ]
 
+    def _aware(self, instant: datetime | None) -> datetime:
+        """``instant`` as aware UTC: naive is UTC, None is now."""
+        if instant is None:
+            return self._now()
+        return instant.replace(tzinfo=UTC) if instant.tzinfo is None else instant
+
     def zone_at(self, instant: datetime | None = None) -> ZoneInfo:
-        instant = _aware(instant)
+        instant = self._aware(instant)
         for segment in self.segments:
             if segment.contains(instant):
                 return segment.zone
@@ -236,7 +249,7 @@ class Clock:
 
     def local(self, instant: datetime | None = None) -> datetime:
         """``instant`` (naive is UTC; None is now) on the athlete's clock, aware."""
-        instant = _aware(instant)
+        instant = self._aware(instant)
         return instant.astimezone(self.zone_at(instant))
 
     def today(self, now: datetime | None = None) -> date:
@@ -253,12 +266,6 @@ class Clock:
         if self.is_home(instant):
             return ""
         return f" {local.tzname()}"
-
-
-def _aware(instant: datetime | None) -> datetime:
-    if instant is None:
-        return datetime.now(UTC)
-    return instant.replace(tzinfo=UTC) if instant.tzinfo is None else instant
 
 
 _current: Clock | None = None

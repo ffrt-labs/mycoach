@@ -9,6 +9,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from mycoach.clock import current_clock
 from mycoach.coaching.context import get_default_availability
 from mycoach.database import get_db
 from mycoach.localtime import WEEKDAY_NAMES
@@ -19,17 +20,14 @@ router = APIRouter(tags=["pages"])
 USER_ID = 1  # Single-user MVP
 
 
-def _current_monday(ref: date | None = None) -> date:
-    """Return the Monday of the current week relative to `ref` (default: today)."""
-    d = ref or date.today()
-    return d - timedelta(days=d.weekday())
+def _current_monday(ref: date) -> date:
+    """Return the Monday of `ref`'s week."""
+    return ref - timedelta(days=ref.weekday())
 
 
-def _next_monday(ref: date | None = None) -> date:
-    """Return the Monday of the next week relative to `ref` (default: today)."""
-    d = ref or date.today()
-    days_ahead = 7 - d.weekday()  # weekday(): 0=Mon
-    return d + timedelta(days=days_ahead)
+def _next_monday(ref: date) -> date:
+    """Return the Monday of the week after `ref`'s."""
+    return ref + timedelta(days=7 - ref.weekday())  # weekday(): 0=Mon
 
 
 @router.get("/availability", response_class=HTMLResponse)
@@ -77,8 +75,9 @@ async def availability_page(
             },
         )
 
-    current_mon = _current_monday()
-    next_mon = _next_monday()
+    today = current_clock().today()
+    current_mon = _current_monday(today)
+    next_mon = _next_monday(today)
     target_monday = current_mon if week == "current" else next_mon
     week_label = "this week" if week == "current" else "next week"
 

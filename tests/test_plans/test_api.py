@@ -5,6 +5,7 @@ from datetime import date, datetime
 
 from httpx import AsyncClient
 
+from mycoach.clock import current_clock
 from mycoach.models.activity import Activity, GymWorkoutDetail
 from mycoach.models.availability import WeeklyAvailability
 from mycoach.models.plan import PlannedSession, WeeklyPlan
@@ -343,7 +344,7 @@ class TestGetCurrentPlanWithData:
         """When a plan exists for current week's Monday, return it."""
         from datetime import timedelta
 
-        today = date.today()
+        today = current_clock().today()
         current_monday = today - timedelta(days=today.weekday())
 
         async with test_session() as session:

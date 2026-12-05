@@ -452,10 +452,9 @@ async def get_sport_profiles(session: AsyncSession, user_id: int) -> list[dict[s
 
 
 async def get_today_planned_sessions(
-    session: AsyncSession, user_id: int, today: date | None = None
+    session: AsyncSession, user_id: int, today: date
 ) -> list[dict[str, Any]]:
-    """Get planned sessions for today from the active weekly plan."""
-    today = today or date.today()
+    """Get planned sessions for ``today`` (the athlete's) from the active weekly plan."""
     day_of_week = today.weekday()
     week_start = today - timedelta(days=day_of_week)
 
@@ -524,10 +523,10 @@ async def get_recent_plan_summaries(
     session: AsyncSession,
     user_id: int,
     weeks: int = 4,
-    before_date: date | None = None,
+    *,
+    before_date: date,
 ) -> list[dict[str, Any]]:
-    """Get summaries of recent weekly plans for trend analysis."""
-    before_date = before_date or date.today()
+    """Get summaries of the weekly plans before ``before_date``, for trend analysis."""
     stmt = (
         select(WeeklyPlan)
         .where(
@@ -572,26 +571,24 @@ async def get_recent_plan_summaries(
 # ``prompt_builder``.
 
 
-async def get_today_health(
-    session: AsyncSession, user_id: int, today: date | None = None
-) -> dict[str, Any]:
+async def get_today_health(session: AsyncSession, user_id: int, today: date) -> dict[str, Any]:
     """Get today's health snapshot as a dict (empty dict if none)."""
     return await health.get_today_health(await athlete_id_for(session, user_id), today)
 
 
 async def get_health_trends(
-    session: AsyncSession, user_id: int, days: int = 3, today: date | None = None
+    session: AsyncSession, user_id: int, days: int = 3, *, today: date
 ) -> list[dict[str, Any]]:
     """Get recent health snapshots (excluding today) as a list of dicts."""
-    return await health.get_health_trends(await athlete_id_for(session, user_id), days, today)
+    return await health.get_health_trends(await athlete_id_for(session, user_id), days, today=today)
 
 
 async def get_health_trends_averaged(
-    session: AsyncSession, user_id: int, days: int = 7, today: date | None = None
+    session: AsyncSession, user_id: int, days: int = 7, *, today: date
 ) -> dict[str, Any]:
     """Get a 7-day averaged health summary instead of individual daily snapshots."""
     return await health.get_health_trends_averaged(
-        await athlete_id_for(session, user_id), days, today
+        await athlete_id_for(session, user_id), days, today=today
     )
 
 
@@ -617,10 +614,12 @@ async def get_body_summary(
 
 
 async def get_recent_activities(
-    session: AsyncSession, user_id: int, days: int = 3, today: date | None = None
+    session: AsyncSession, user_id: int, days: int = 3, *, today: date
 ) -> list[dict[str, Any]]:
     """Get recent activities as a list of dicts."""
-    return await health.get_recent_activities(await athlete_id_for(session, user_id), days, today)
+    return await health.get_recent_activities(
+        await athlete_id_for(session, user_id), days, today=today
+    )
 
 
 async def get_activities_for_week(

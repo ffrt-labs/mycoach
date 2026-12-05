@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from mycoach import health
 from mycoach.api.pages.insights import markdown_html
+from mycoach.clock import current_clock
 from mycoach.coaching.athlete import athlete_id_for
 from mycoach.coaching.email_schemas import PostWorkoutEmail, WeeklyRecapEmail
 from mycoach.database import get_db
@@ -107,7 +108,7 @@ async def history_page(
     available_sports = await health.list_sports(athlete_id)
 
     # Week picker: determine which week to show
-    today = date.today()
+    today = current_clock().today()
     default_last_monday = today - timedelta(days=today.weekday() + 7)
 
     # Parse recap_week param if provided; must be a valid Monday

@@ -18,7 +18,7 @@ single one-minute tick instead, which reads the clock and asks ``scheduler.due``
 slots have come round without a run, and polls the briefing every 15 minutes of the
 athlete's local time across its window.
 
-Gym workouts arrive via Hevy CSV import or the offline companion logger
+Gym workouts arrive via the offline companion logger
 (POST /api/sources/import/workouts), not a scheduled sync.
 """
 

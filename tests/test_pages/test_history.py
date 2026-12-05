@@ -63,6 +63,38 @@ async def test_history_page_empty(client: AsyncClient) -> None:
     assert "0 activities" in resp.text
 
 
+async def test_history_empty_state_offers_no_hevy_upload(client: AsyncClient) -> None:
+    """The Hevy CSV import was removed (#284): the empty state points at the live sources."""
+    resp = await client.get("/history")
+    assert resp.status_code == 200
+    assert "No activities yet" in resp.text
+    assert "hevy" not in resp.text.lower()
+    assert 'type="file"' not in resp.text
+
+
+async def test_history_still_shows_an_activity_imported_from_hevy(client: AsyncClient) -> None:
+    """Hevy history stays readable after the importer's removal (#284)."""
+    await _seed_user()
+    activity = await _seed_activity(title="Old Hevy Push Day", data_source="hevy")
+    async with test_session() as session:
+        session.add(
+            GymWorkoutDetail(
+                activity_id=activity.id,
+                exercise_title="Bench Press",
+                set_index=1,
+                weight_kg=80.0,
+                reps=8,
+            )
+        )
+        await session.commit()
+
+    resp = await client.get("/history")
+    assert resp.status_code == 200
+    assert "Old Hevy Push Day" in resp.text
+    assert "Bench Press" in resp.text
+    assert "1 activity" in resp.text
+
+
 async def test_history_page_with_activities(client: AsyncClient) -> None:
     """History page shows activities grouped by date."""
     await _seed_user()

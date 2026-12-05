@@ -425,7 +425,11 @@ async def list_snapshots(
 
 
 async def get_last_sync(athlete_id: int) -> dict[str, str | None]:
-    """When each source last delivered data: ``{"garmin": ..., "hevy": ...}`` (ISO or None)."""
+    """When Garmin last delivered data, as ISO strings or None.
+
+    ``garmin`` is the latest health snapshot or activity record; ``garmin_snapshots``
+    the latest health snapshot alone.
+    """
     async with health_session() as session:
         garmin_health = await session.scalar(
             select(
@@ -437,18 +441,15 @@ async def get_last_sync(athlete_id: int) -> dict[str, str | None]:
                 DailyHealthSnapshot.data_source == "garmin",
             )
         )
-        received: dict[str, datetime | None] = {}
-        for source in ("garmin", "hevy"):
-            received[source] = await session.scalar(
-                select(func.max(SourceRecord.received_at)).where(
-                    SourceRecord.athlete_id == athlete_id, SourceRecord.source == source
-                )
+        garmin_records = await session.scalar(
+            select(func.max(SourceRecord.received_at)).where(
+                SourceRecord.athlete_id == athlete_id, SourceRecord.source == "garmin"
             )
-    garmin_times = [t for t in (garmin_health, received["garmin"]) if t is not None]
+        )
+    garmin_times = [t for t in (garmin_health, garmin_records) if t is not None]
     return {
         "garmin": str(max(garmin_times)) if garmin_times else None,
         "garmin_snapshots": str(garmin_health) if garmin_health else None,
-        "hevy": str(received["hevy"]) if received["hevy"] else None,
     }
 
 

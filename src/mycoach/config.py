@@ -68,8 +68,7 @@ class Settings(BaseSettings):
     garmin_password: str = ""
     garmin_token_dir: Path = Field(default=Path(".garmin_tokens"))
 
-    # Gym workouts arrive via Hevy CSV import or the offline companion logger
-    # (POST /api/sources/import/workouts).
+    # Gym workouts arrive via the built-in Logger (POST /api/sources/import/workouts).
 
     # LLM Provider (openrouter, claude_code)
     llm_provider: str = "openrouter"

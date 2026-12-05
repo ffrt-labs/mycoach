@@ -61,7 +61,7 @@ class Activity(Base):
     fastest_split_100_seconds: Mapped[float | None] = mapped_column(Float, default=None)
     avg_strokes_per_length: Mapped[float | None] = mapped_column(Float, default=None)
 
-    # The source that created this activity (garmin, hevy, logger): a cache of the first
+    # The source that created this activity (garmin, logger; hevy for history): a cache of the first
     # contributing source record, never "merged". Reconciliation is not a value any more;
     # provenance is the set of linked source records (``canonical_activity_sources``), and
     # the Garmin HR/training-effect columns above are a cache copied from the Garmin one.

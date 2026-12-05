@@ -318,3 +318,13 @@ class TestHealthReads:
         trends = await health.get_health_trends(ATHLETE, days=3, today=day)
         assert trends[0]["wake_time"] == "06:42"
         assert "wake_time" not in await health.get_today_health(ATHLETE, today=day)
+
+
+class TestGetLastSync:
+    async def test_reports_garmin_only_even_with_hevy_history(self):
+        """Hevy is no longer a live source (#284): its stored rows don't make a key."""
+        await health.record_workout(ATHLETE, "hevy", _workout(external_id="h1"))
+
+        synced = await health.get_last_sync(ATHLETE)
+
+        assert synced == {"garmin": None, "garmin_snapshots": None}

@@ -30,14 +30,14 @@ class ImportResult:
 class DataSource(ABC):
     """Abstract interface for all data source plugins.
 
-    Each data source (Garmin, Hevy CSV, Strava, etc.) implements this interface
+    Each data source (Garmin, Strava, etc.) implements this interface
     to provide a consistent way to authenticate, fetch, and import data.
     """
 
     @property
     @abstractmethod
     def source_type(self) -> str:
-        """Identifier for this source (e.g. 'garmin', 'hevy_csv')."""
+        """Identifier for this source (e.g. 'garmin')."""
         ...
 
     @abstractmethod

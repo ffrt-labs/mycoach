@@ -6,6 +6,7 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from mycoach.clock import current_clock
 from mycoach.models.user import User
 from tests.conftest import test_session
 
@@ -18,7 +19,7 @@ async def _create_user(session: AsyncSession) -> User:
 
 
 def _next_monday(ref: date | None = None) -> date:
-    d = ref or date.today()
+    d = ref or current_clock().today()
     days_ahead = 7 - d.weekday()
     return d + timedelta(days=days_ahead)
 

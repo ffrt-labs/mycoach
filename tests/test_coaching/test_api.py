@@ -5,6 +5,7 @@ from datetime import date, timedelta
 
 from httpx import AsyncClient
 
+from mycoach.clock import current_clock
 from mycoach.config import get_settings
 from mycoach.localtime import local_today
 from mycoach.models.coaching import CoachingInsight
@@ -148,7 +149,7 @@ class TestGenerateBriefing:
 class TestGetWeeklyRecap:
     async def test_returns_existing(self, client: AsyncClient) -> None:
         # Use last Monday as week_start
-        today = date.today()
+        today = current_clock().today()
         last_monday = today - timedelta(days=today.weekday() + 7)
         await _seed_user_and_weekly_recap(last_monday)
         resp = await client.get(f"/api/coaching/weekly-recap?week_start={last_monday}")
@@ -159,7 +160,7 @@ class TestGetWeeklyRecap:
 
     async def test_defaults_to_last_week(self, client: AsyncClient) -> None:
         """When no week_start is provided, defaults to last Monday."""
-        today = date.today()
+        today = current_clock().today()
         last_monday = today - timedelta(days=today.weekday() + 7)
         await _seed_user_and_weekly_recap(last_monday)
         resp = await client.get("/api/coaching/weekly-recap")

@@ -6,6 +6,7 @@ from datetime import date, timedelta
 import pytest
 from httpx import AsyncClient
 
+from mycoach.clock import current_clock
 from mycoach.models.availability import DefaultAvailability, WeeklyAvailability
 from mycoach.models.user import User
 from tests.conftest import test_session
@@ -14,7 +15,7 @@ pytestmark = pytest.mark.anyio
 
 
 def _next_monday() -> date:
-    today = date.today()
+    today = current_clock().today()
     days_ahead = 7 - today.weekday()
     return today + timedelta(days=days_ahead)
 

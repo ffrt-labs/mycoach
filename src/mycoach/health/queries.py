@@ -198,9 +198,11 @@ async def _activities(session: AsyncSession, stmt: Any) -> list[dict[str, Any]]:
 # --- daily health ---------------------------------------------------------------------
 
 
-async def get_today_health(athlete_id: int, today: date | None = None) -> dict[str, Any]:
-    """That day's health snapshot as a dict (empty dict if none)."""
-    today = today or date.today()
+async def get_today_health(athlete_id: int, today: date) -> dict[str, Any]:
+    """That day's health snapshot as a dict (empty dict if none).
+
+    ``today`` is the caller's: health doesn't know whose clock "today" is on (#227).
+    """
     async with health_session() as session:
         snapshot = (
             await session.execute(
@@ -213,11 +215,8 @@ async def get_today_health(athlete_id: int, today: date | None = None) -> dict[s
     return _snapshot(snapshot) if snapshot is not None else {}
 
 
-async def get_health_trends(
-    athlete_id: int, days: int = 3, today: date | None = None
-) -> list[dict[str, Any]]:
+async def get_health_trends(athlete_id: int, days: int = 3, *, today: date) -> list[dict[str, Any]]:
     """Recent snapshots, newest first, excluding ``today``."""
-    today = today or date.today()
     since = today - timedelta(days=days)
     async with health_session() as session:
         rows = (
@@ -350,10 +349,9 @@ async def get_daily_sleep_times(
 
 
 async def get_health_trends_averaged(
-    athlete_id: int, days: int = 7, today: date | None = None
+    athlete_id: int, days: int = 7, *, today: date
 ) -> dict[str, Any]:
     """A averaged summary of the recent snapshots: means for numbers, latest for statuses."""
-    today = today or date.today()
     since = today - timedelta(days=days)
     async with health_session() as session:
         snapshots = list(
@@ -458,9 +456,8 @@ async def get_last_sync(athlete_id: int) -> dict[str, str | None]:
 
 
 async def get_recent_activities(
-    athlete_id: int, days: int = 3, today: date | None = None
+    athlete_id: int, days: int = 3, *, today: date
 ) -> list[dict[str, Any]]:
-    today = today or date.today()
     since = today - timedelta(days=days)
     async with health_session() as session:
         return await _activities(

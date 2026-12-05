@@ -314,8 +314,8 @@ class CoachingEngine:
         Gathers context from DB, calls the LLM, validates the response,
         stores the result as a CoachingInsight, and logs the prompt.
 
-        Returns the saved CoachingInsight. ``today`` defaults to the local day in
-        ``settings.timezone`` (the container runs on UTC).
+        Returns the saved CoachingInsight. ``today`` defaults to the athlete's day on
+        their clock (home, or a trip's time zone: #288; the container runs on UTC).
         """
         today = today or current_clock().today(self._clock())
 
@@ -1155,11 +1155,14 @@ class CoachingEngine:
         import contextlib
         from datetime import datetime as dt
 
-        activity_date = date.today()
+        # The activity's day on the athlete's clock as it was when it started (naive
+        # UTC start: a 23:30 local workout is the next UTC day), else today (#227, #288).
+        clock = current_clock()
+        activity_date = clock.today(self._clock())
         start_time_str = activity_dict.get("start_time")
         if start_time_str:
             with contextlib.suppress(ValueError, TypeError):
-                activity_date = dt.fromisoformat(start_time_str).date()
+                activity_date = clock.local(dt.fromisoformat(start_time_str)).date()
         health_ctx = await get_today_health(session, user_id, activity_date)
         # Ill or ramping back on the activity's day (#220): light is not a regression.
         life = await life_context_for(

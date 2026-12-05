@@ -9,6 +9,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from mycoach.clock import current_clock
 from mycoach.models.athlete import Athlete
 from mycoach.models.health import DailyHealthSnapshot
 from mycoach.sources.base import DataSource, ImportResult
@@ -76,7 +77,7 @@ class GarminSource(DataSource):
             ]
             return result
 
-        end_date = date.today()
+        end_date = current_clock().today()
         if since:
             start_date = since.date() if isinstance(since, datetime) else since
         else:

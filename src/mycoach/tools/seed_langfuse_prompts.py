@@ -12,7 +12,9 @@ tool logs a warning and skips it. So running it again is a no-op, and running
 it after a new bundled version (e.g. one adding a variable) publishes it.
 ``--label staging`` publishes under that label instead, so a candidate can be
 evaluated while ``production`` stays where it is; promotion is a manual label
-move in the Langfuse UI (ADR 0003, #296).
+move in the Langfuse UI (ADR 0003, #296). A prompt whose latest version already
+matches gets the label added to that version rather than skipped, so every
+operation has a ``staging`` version to evaluate; ``production`` is never moved.
 Uses the LANGFUSE_* variables the app uses:
 
     python -m mycoach.tools.seed_langfuse_prompts [--label staging]
@@ -64,6 +66,8 @@ def _was_seeded(latest: Any) -> bool:
 def seed_prompts(client: Langfuse, label: str = PRODUCTION_LABEL) -> list[str]:
     """Publish each prompt that is missing, or whose latest version was itself seeded
     and differs from the bundled text, under ``label``; returns the names published.
+    Under a label other than production, a latest version that matches the bundled
+    text and lacks the label is given it, and counts as published.
 
     A latest version edited in the Langfuse UI is never overwritten: it is logged as a
     warning and skipped, so port the bundled change by hand there.
@@ -79,7 +83,16 @@ def seed_prompts(client: Langfuse, label: str = PRODUCTION_LABEL) -> list[str]:
         if versions:
             latest = _latest(client, name, versions)
             if _matches(latest, messages):
-                logger.info("%s unchanged; skipped", name)
+                if label == PRODUCTION_LABEL or label in latest.labels:
+                    logger.info("%s unchanged; skipped", name)
+                    continue
+                # Unchanged, but a candidate label still needs a version to point
+                # at; existing labels are resent so none is dropped.
+                client.update_prompt(
+                    name=name, version=latest.version, new_labels=[*latest.labels, label]
+                )
+                logger.info("%s unchanged; labelled version %d %s", name, latest.version, label)
+                published.append(name)
                 continue
             if not _was_seeded(latest):
                 logger.warning(

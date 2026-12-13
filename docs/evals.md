@@ -67,7 +67,9 @@ docker compose exec mycoach python -m mycoach.evals seed
 Each item's Langfuse id is its case name, so seeding again updates it in place
 and leaves the dataset's other items alone. Seeding makes no LLM call. After a
 prompt re-seed (`python -m mycoach.tools.seed_langfuse_prompts`; add
-`--label staging` to publish a candidate without moving `production`), run them
+`--label staging` to publish a candidate without moving `production`; a prompt
+whose text is unchanged gets `staging` on its latest version, so every dataset
+has one), run them
 against each label:
 
 ```sh

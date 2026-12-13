@@ -9,7 +9,8 @@ An operation on the structured-output contract (prompt v5, #238) compiles
 from ``prompts/v5`` and its system message is ``system_v5.txt``; so does the
 daily briefing's ``prompts/v6``, which adds ``vo2max_summary`` (#200),
 ``prompts/v7``, which adds ``sleep_regularity_summary`` (#202), and ``prompts/v8``,
-which adds ``zone2_summary`` (#203).
+which adds ``zone2_summary`` (#203). ``prompts/v9`` adds ``recovery_flags`` to the
+daily briefing and the post-workout prompt (#296).
 """
 
 import json
@@ -79,10 +80,10 @@ def test_published_v3_keeps_its_variable_set(operation: Operation) -> None:
 
 def test_each_operation_is_bundled_on_its_version() -> None:
     assert {op: bundled_version(op) for op in Operation} == {
-        Operation.DAILY_BRIEFING: "v8",
+        Operation.DAILY_BRIEFING: "v9",
         Operation.GYM_ADJUSTMENT: "v4",
         Operation.CARDIO_PLAN: "v5",
-        Operation.POST_WORKOUT: "v5",
+        Operation.POST_WORKOUT: "v9",
         Operation.WEEKLY_RECAP: "v5",
     }
 
@@ -229,3 +230,47 @@ def test_v8_briefing_adds_only_the_zone2_summary_to_v7() -> None:
 
 def test_v8_keeps_the_v5_system_prompt() -> None:
     assert get_system_prompt("v8") == get_system_prompt("v5")
+
+
+def test_v9_briefing_adds_only_the_recovery_flags_to_v8() -> None:
+    """ADR 0003: a new variable is a new bundled version; v8 stays as seeded (#296)."""
+    v8 = _placeholders(operation_template(Operation.DAILY_BRIEFING, "v8"))
+    v9 = _placeholders(operation_template(Operation.DAILY_BRIEFING, "v9"))
+    assert v9 - v8 == {"recovery_flags"}
+    assert v8 <= v9
+
+
+def test_v9_post_workout_adds_only_the_recovery_flags_to_v5() -> None:
+    v5 = _placeholders(operation_template(Operation.POST_WORKOUT, "v5"))
+    v9 = _placeholders(operation_template(Operation.POST_WORKOUT, "v9"))
+    assert v9 - v5 == {"recovery_flags"}
+    assert v5 <= v9
+
+
+def test_v9_keeps_the_v5_system_prompt() -> None:
+    assert get_system_prompt("v9") == get_system_prompt("v5")
+
+
+@pytest.mark.parametrize("operation", [Operation.DAILY_BRIEFING, Operation.POST_WORKOUT])
+def test_the_v9_prompts_tell_the_coach_a_flag_is_computed_not_inferred(
+    operation: Operation,
+) -> None:
+    template = " ".join(operation_template(operation, "v9").split())
+
+    assert "## Recovery flags" in template
+    assert "A flag that says no or unknown triggers nothing" in template
+    assert "never work a flag out from the health data yourself" in template
+
+
+def test_the_v9_briefing_reads_the_low_hrv_streak_from_its_flag() -> None:
+    """v8 asked the model to count days below the Low threshold itself."""
+    v9 = operation_template(Operation.DAILY_BRIEFING, "v9")
+
+    assert "3+ days below the Low threshold" not in v9
+    assert "Low status, or low_hrv_streak yes, means a recovery block" in v9
+
+
+def test_the_v9_briefing_sends_post_meal_walks_through_the_steps_flag() -> None:
+    v9 = operation_template(Operation.DAILY_BRIEFING, "v9")
+
+    assert "When the steps block says Below target: yes, apply the post-meal walk principle" in v9

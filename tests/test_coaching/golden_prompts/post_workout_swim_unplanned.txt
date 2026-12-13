@@ -23,6 +23,16 @@ No recent activities.
 ## Today's Health Context
 No health data available for today.
 
+## Recovery flags (computed by code for the workout day)
+- poor_night: unknown (no sleep duration for last night); not flagged
+- low_hrv_streak: unknown (a night's HRV or Low threshold is missing in the last 3); not flagged
+- HRV 7-day avg below the baseline band: unknown (no band or no 7-day avg)
+
+Recovery-flag rules:
+- When poor_night is yes, the session followed a poor night: a lighter session is the poor-night principle working, not a regression. Apply the principle to the recovery advice (an afternoon nap or NSDR), and a guardrail on the next session may cover another short night.
+- When low_hrv_streak is yes, keep the next session easy, and the recovery advice may suggest cyclic sighing from the principles.
+- A flag that says no or unknown triggers nothing. Use the flags as given; never work a flag out from the health data yourself.
+
 ## Life Context
 Nothing to report: no illness, travel or ramp-back.
 

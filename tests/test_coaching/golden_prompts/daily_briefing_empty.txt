@@ -3,6 +3,16 @@ Write the Coach notes of today's daily briefing email from the following data.
 ## Today's Health Data
 No health data available for today.
 
+## Recovery flags (computed by code)
+- poor_night: unknown (no sleep duration for last night); not flagged
+- low_hrv_streak: unknown (a night's HRV or Low threshold is missing in the last 3); not flagged
+- HRV 7-day avg below the baseline band: unknown (no band or no 7-day avg)
+
+Recovery-flag rules:
+- When poor_night is yes, apply the poor-night principle to today. If a session is planned, keep it but make it easier (Zone 2 or reduced volume), ideally in the morning; recommend skipping it only when the HRV 7-day avg is also below the baseline band (the third flag says yes).
+- When low_hrv_streak is yes, treat it as the recovery block of the HRV rules below, and suggest cyclic sighing from the principles.
+- A flag that says no or unknown triggers nothing. Use the flags as given; never work a flag out from the health data yourself.
+
 ## Recent Health Trends (last 3 days)
 No recent health data.
 
@@ -34,8 +44,9 @@ No step data for the last 7 days.
 
 Steps rules:
 - A 7-day average at or above the target means "maintain". Do not ask for more steps; redirect extra effort to Zone 2 and strength.
+- When the steps block says Below target: yes, apply the post-meal walk principle: suggest 5-15 min walks soon after meals, at most briefly and not every day.
 - Ignore single low days. Treat changes within +/-10% as noise (wrist step counts are about that accurate). A weekend-heavy pattern that still meets the weekly volume is fine.
-- Comment on steps only if the 7-day average is more than 15% below the previous 7-day average, or there are 3 or more consecutive days below 50% of the 7-day average. In that case, ask about the cause first (illness, injury, travel, schedule) before prescribing anything.
+- Raise a drop in steps only if the 7-day average is more than 15% below the previous 7-day average, or there are 3 or more consecutive days below 50% of the 7-day average. In that case, ask about the cause first (illness, injury, travel, schedule) before prescribing anything.
 - Say "associated with", never diagnose.
 
 ## Body (weight and waist)
@@ -77,7 +88,7 @@ Zone 2 rules (the minutes above are computed by code from Garmin's HR zones and 
 - The primary signal is the HRV 7-day avg against the athlete's own range (Garmin's baseline band). Never prescribe from one night; last night is context only.
 - Treat changes under about 10% as noise.
 - A drop counts only when it agrees with resting HR at least 5 bpm above its recent level, or with poor sleep. A drop under high training load is expected fatigue; a drop without load suggests illness, stress or alcohol: ask, don't prescribe.
-- Low status, or 3+ days below the Low threshold, means a recovery block; ask about illness.
+- Low status, or low_hrv_streak yes, means a recovery block; ask about illness.
 - Unbalanced above the range together with elevated resting HR or a recent heavy block means possible overreaching.
 - Never compare HRV to other people or population norms. If no range is listed, Garmin is still building the baseline: say so and don't infer from HRV.
 

@@ -759,6 +759,7 @@ def _format_recovery_flags(flags: RecoveryFlags | None, snapshot: Mapping[str, A
     sleep = "" if minutes is None else f"last night's sleep {minutes // 60} h {minutes % 60} min; "
     poor_night = f"{sleep}set at {POOR_NIGHT_MAX_SLEEP_H} h or less"
     streak = f"HRV below Garmin's Low threshold on each of the last {LOW_HRV_STREAK_DAYS} nights"
+    no_streak_data = f"a night's HRV or Low threshold is missing in the last {LOW_HRV_STREAK_DAYS}"
     return "\n".join(
         [
             "- poor_night: "
@@ -773,7 +774,7 @@ def _format_recovery_flags(flags: RecoveryFlags | None, snapshot: Mapping[str, A
                 flags.low_hrv_streak,
                 yes=streak,
                 no=streak,
-                unknown=f"a night's HRV or Low threshold is missing in the last {LOW_HRV_STREAK_DAYS}",
+                unknown=no_streak_data,
             ),
             "- HRV 7-day avg below the baseline band: "
             + _flag_text(flags.hrv_below_band, unknown="no band or no 7-day avg"),

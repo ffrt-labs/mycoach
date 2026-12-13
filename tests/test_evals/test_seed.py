@@ -63,7 +63,11 @@ class TestSeed:
 
         seed(fake)
 
-        assert set(items(fake, "daily-briefing")) == {"item-1", "daily_briefing_irregular_wake"}
+        assert set(items(fake, "daily-briefing")) == {
+            "item-1",
+            "daily_briefing_irregular_wake",
+            "daily_briefing_poor_night",
+        }
 
     def test_it_needs_no_llm_provider(self) -> None:
         fake = FakeLangfuseAPI()

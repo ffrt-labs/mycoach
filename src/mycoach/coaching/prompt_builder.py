@@ -449,6 +449,14 @@ def _format_routine_summary(routine: dict[str, Any] | None) -> str:
 _NO_STEPS = "No step data for the last 7 days."
 
 
+_BELOW_TARGET_LINE = {
+    True: "Below target: yes (the 7-day avg is under the daily target)",
+    False: "Below target: no (the 7-day avg is at or above the daily target)",
+    None: "Below target: unknown (no 7-day avg); not flagged",
+}
+"""The steps flag the post-meal walk principle reads (#296), computed by code."""
+
+
 def _format_steps(steps: "StepsSummary | None") -> str:
     """The steps numbers the email shows, for the coach to interpret (#196)."""
     if steps is None or not steps.has_data:
@@ -461,6 +469,7 @@ def _format_steps(steps: "StepsSummary | None") -> str:
         f"Daily target: {steps.target:,} steps",
         f"Yesterday: {count(steps.yesterday)}" + (" steps" if steps.yesterday is not None else ""),
         f"7-day avg: {count(steps.avg_7d)}/day ({steps.days_at_goal}/7 days at or above target)",
+        _BELOW_TARGET_LINE[steps.below_target],
         "Previous 7-day avg: "
         + ("no data" if steps.prev_avg_7d is None else f"{steps.prev_avg_7d:,}/day"),
     ]

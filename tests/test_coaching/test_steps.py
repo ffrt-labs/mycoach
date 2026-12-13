@@ -82,6 +82,26 @@ def test_no_steps_at_all() -> None:
     assert len(summary.days) == 7
 
 
+def test_below_target_is_the_7_day_average_under_the_target() -> None:
+    """The flag the v2 post-meal walk principle reads (#296): code decides, not the model."""
+    assert summarize_steps(_daily(PREVIOUS + [9999] * 7), 10000).below_target is True
+    assert summarize_steps(_daily(PREVIOUS + [10000] * 7), 10000).below_target is False
+    assert summarize_steps(_daily(PREVIOUS + [14000] * 7), 10000).below_target is False
+
+
+def test_no_7_day_average_is_no_below_target_flag() -> None:
+    assert summarize_steps(_daily([None] * 14), 10000).below_target is None
+
+
+def test_the_below_target_flag_reaches_the_prompt() -> None:
+    at = summarize_steps(_daily(PREVIOUS + [10000] * 7), 10000)
+
+    assert (
+        "Below target: no (the 7-day avg is at or above the daily target)"
+        in (_briefing_variables(at)["steps_summary"])
+    )
+
+
 def _briefing_variables(steps: object) -> dict[str, str]:
     return daily_briefing_variables(
         health_today={}, health_trends=[], recent_activities=[], steps=steps
@@ -97,6 +117,7 @@ def test_steps_summary_prompt_variable() -> None:
         "Daily target: 10,000 steps\n"
         "Yesterday: 12,431 steps\n"
         "7-day avg: 9,405/day (3/7 days at or above target)\n"
+        "Below target: yes (the 7-day avg is under the daily target)\n"
         "Previous 7-day avg: 10,000/day\n"
         "Change: -595/day (-6.0%, within +/-10%: noise)\n"
         "Daily counts, oldest first: Sat 9,000; Sun 12,000; Mon no data; Tue 8,000; "
@@ -109,7 +130,7 @@ def test_steps_summary_flags_a_change_beyond_ten_percent_and_missing_comparison(
     fresh = summarize_steps(_daily([None] * 13 + [6000]), target=10000)
 
     assert "Change: -2,000/day (-20.0%)\n" in _briefing_variables(down)["steps_summary"]
-    assert _briefing_variables(fresh)["steps_summary"].splitlines()[3:5] == [
+    assert _briefing_variables(fresh)["steps_summary"].splitlines()[4:6] == [
         "Previous 7-day avg: no data",
         "Daily counts, oldest first: Sat no data; Sun no data; Mon no data; Tue no data; "
         "Wed no data; Thu no data; Fri 6,000",

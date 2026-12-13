@@ -57,6 +57,12 @@ class StepsSummary:
     def has_data(self) -> bool:
         return any(d.steps is not None for d in self.days)
 
+    @property
+    def below_target(self) -> bool | None:
+        """The 7-day average under the target: the trigger of the post-meal walk
+        principle (#296). None without an average: no flag, nothing inferred."""
+        return None if self.avg_7d is None else self.avg_7d < self.target
+
 
 def _mean(counts: list[int | None]) -> int | None:
     known = [c for c in counts if c is not None]

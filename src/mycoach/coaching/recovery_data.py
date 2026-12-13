@@ -87,24 +87,24 @@ class RecoveryFlags:
 
 
 def recovery_flags(
-    day: Mapping[str, Any], previous: Iterable[Mapping[str, Any]], on: date
+    day: Mapping[str, Any], previous: Iterable[Mapping[str, Any]], today: date
 ) -> RecoveryFlags:
-    """The flags for the day ``on``: its snapshot ``day`` and the snapshots before it
+    """The flags for ``today``: its snapshot ``day`` and the snapshots before it
     (``get_health_trends``, each with its ``snapshot_date``)."""
-    nights = [*previous, {**day, "snapshot_date": str(on)}] if day else list(previous)
+    nights = [*previous, {**day, "snapshot_date": str(today)}] if day else list(previous)
     return RecoveryFlags(
         poor_night=poor_night(day),
-        low_hrv_streak=hrv.low_hrv_streak(nights, on),
+        low_hrv_streak=hrv.low_hrv_streak(nights, today),
         hrv_below_band=hrv.hrv_below_band(day),
     )
 
 
 async def load_recovery_flags(
-    session: AsyncSession, user_id: int, day: Mapping[str, Any], on: date
+    session: AsyncSession, user_id: int, day: Mapping[str, Any], today: date
 ) -> RecoveryFlags:
-    """The flags for the day ``on`` (its snapshot ``day``), fetching the nights before it
-    the streak reads: ``LOW_HRV_STREAK_DAYS`` nights in all, the day's included."""
+    """The flags for ``today`` (its snapshot ``day``), fetching the nights before it the
+    streak reads: ``LOW_HRV_STREAK_DAYS`` nights in all, the day's included."""
     previous = await health.get_health_trends(
-        await athlete_id_for(session, user_id), hrv.LOW_HRV_STREAK_DAYS - 1, today=on
+        await athlete_id_for(session, user_id), hrv.LOW_HRV_STREAK_DAYS - 1, today=today
     )
-    return recovery_flags(day, previous, on)
+    return recovery_flags(day, previous, today)

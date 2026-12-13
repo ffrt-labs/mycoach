@@ -104,20 +104,20 @@ COACH_NOTES_VERSION = "v5"
 """The bundled template set of the structured-output contract (``prompts/v5``):
 an operation whose answer is Coach notes (``coaching/email_schemas.py``)."""
 
-RECOVERY_FLAGS_VERSION = "v9"
-"""The bundled template set (``prompts/v9``) that adds the ``recovery_flags`` variable
-(#296) to the daily briefing and the post-workout prompt: the computed ``poor_night``
-and ``low_hrv_streak`` flags Coaching principles v2 trigger on."""
-
-DAILY_BRIEFING_VERSION = RECOVERY_FLAGS_VERSION
+DAILY_BRIEFING_VERSION = "v9"
 """The daily briefing's bundled template set (``prompts/v9``): the v5 contract plus the
 ``vo2max_summary`` (#200, v6), ``sleep_regularity_summary`` (#202, v7),
 ``zone2_summary`` (#203, v8) and ``recovery_flags`` (#296, v9) variables. A new
 variable is a new bundled version (ADR 0003)."""
 
+POST_WORKOUT_VERSION = "v9"
+"""The post-workout prompt's bundled template set (``prompts/v9``): the v5 contract plus
+the ``recovery_flags`` variable (#296), the computed ``poor_night`` and
+``low_hrv_streak`` flags Coaching principles v2 trigger on."""
+
 BUNDLED_VERSIONS: Mapping[Operation, str] = {
     **{operation: BUNDLED_VERSION for operation in Operation},
-    Operation.POST_WORKOUT: RECOVERY_FLAGS_VERSION,
+    Operation.POST_WORKOUT: POST_WORKOUT_VERSION,
     Operation.WEEKLY_RECAP: COACH_NOTES_VERSION,
     Operation.CARDIO_PLAN: COACH_NOTES_VERSION,
     Operation.DAILY_BRIEFING: DAILY_BRIEFING_VERSION,

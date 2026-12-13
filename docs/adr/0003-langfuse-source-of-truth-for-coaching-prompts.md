@@ -20,3 +20,7 @@ Each generation is linked to the prompt's name and version and carries `prompt_s
 - An edit in the Langfuse UI reaches production within one TTL, with no review. That's acceptable for one user and one operator. The trace link and the artifact's version say which text produced what.
 - A Langfuse version can only rephrase. It can't add a variable, because the code builds the variable map. Adding one means a code change and a new bundled version.
 - The bundled files and the seeded version 1 must stay byte-identical once compiled. A test compiles both for every golden case and compares the results.
+
+## Note (2026-12-13)
+
+The file names above (`prompts/principles/v1.md`, `prompts/v4`, `prompts/v5`) are the ones bundled when this was decided. The decision is unchanged; the current sets are whatever `PRINCIPLES_VERSION` and `BUNDLED_VERSIONS` in `coaching/prompt_builder.py` name. Since #296 the seed also takes `--label staging`, which publishes or labels a candidate for every prompt and never moves `production`.

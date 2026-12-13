@@ -26,7 +26,7 @@ No health data available for today.
 ## Recovery flags (computed by code for the workout day)
 - poor_night: unknown (no sleep duration for last night); not flagged
 - low_hrv_streak: unknown (a night's HRV or Low threshold is missing in the last 3); not flagged
-- HRV 7-day avg below the baseline band: unknown (no band or no 7-day avg)
+- HRV 7-day avg below the baseline band: unknown (no band or no 7-day avg); not flagged
 
 Recovery-flag rules:
 - When poor_night is yes, the session followed a poor night: a lighter session is the poor-night principle working, not a regression. Apply the principle to the recovery advice (an afternoon nap or NSDR), and a guardrail on the next session may cover another short night.

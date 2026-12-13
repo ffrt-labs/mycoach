@@ -10,13 +10,18 @@ skipped; when they differ and the latest version was itself seeded, a new
 edited in the Langfuse UI (no ``bundled:`` source) is never overwritten: the
 tool logs a warning and skips it. So running it again is a no-op, and running
 it after a new bundled version (e.g. one adding a variable) publishes it.
+``--label staging`` publishes under that label instead, so a candidate can be
+evaluated while ``production`` stays where it is; promotion is a manual label
+move in the Langfuse UI (ADR 0003, #296).
 Uses the LANGFUSE_* variables the app uses:
 
-    python -m mycoach.tools.seed_langfuse_prompts
+    python -m mycoach.tools.seed_langfuse_prompts [--label staging]
 """
 
+import argparse
 import logging
 import sys
+from collections.abc import Sequence
 from typing import Any
 
 from langfuse import Langfuse
@@ -56,9 +61,9 @@ def _was_seeded(latest: Any) -> bool:
     return isinstance(source, str) and source.startswith(SEEDED_PREFIX)
 
 
-def seed_prompts(client: Langfuse) -> list[str]:
+def seed_prompts(client: Langfuse, label: str = PRODUCTION_LABEL) -> list[str]:
     """Publish each prompt that is missing, or whose latest version was itself seeded
-    and differs from the bundled text; returns the names published.
+    and differs from the bundled text, under ``label``; returns the names published.
 
     A latest version edited in the Langfuse UI is never overwritten: it is logged as a
     warning and skipped, so port the bundled change by hand there.
@@ -89,7 +94,7 @@ def seed_prompts(client: Langfuse) -> list[str]:
             name=name,
             type="chat",
             prompt=list(messages),
-            labels=[PRODUCTION_LABEL],
+            labels=[label],
             config={"source": f"{SEEDED_PREFIX}{version}"},
             commit_message=f"Seeded from prompts/{version}",
         )
@@ -98,8 +103,21 @@ def seed_prompts(client: Langfuse) -> list[str]:
     return published
 
 
-def main() -> int:
+def parse_label(argv: Sequence[str]) -> str:
+    parser = argparse.ArgumentParser(prog="python -m mycoach.tools.seed_langfuse_prompts")
+    parser.add_argument(
+        "--label",
+        default=PRODUCTION_LABEL,
+        help="label for published versions (default: production; use staging for a candidate)",
+    )
+    label: str = parser.parse_args(list(argv)).label
+    return label
+
+
+def main(argv: Sequence[str] | None = None) -> int:
     from mycoach.config import get_settings
+
+    label = parse_label(sys.argv[1:] if argv is None else argv)
 
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     settings = get_settings()
@@ -114,8 +132,8 @@ def main() -> int:
         base_url=settings.langfuse_base_url,
         tracing_enabled=False,
     )
-    published = seed_prompts(client)
-    logger.info("Published %d prompt(s)", len(published))
+    published = seed_prompts(client, label=label)
+    logger.info("Published %d prompt(s) as %s", len(published), label)
     return 0
 
 

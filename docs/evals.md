@@ -53,6 +53,7 @@ items as well as prompt-input goldens (#226):
 |---|---|---|
 | `weekly_recap_2026_11_02` | `weekly-recap` | no *on paper / moved / shifted / fewer, firmer slots*; the headline quotes only the Completion line's 4/5 or 80% (#217) |
 | `daily_briefing_irregular_wake` | `daily-briefing` | the briefing nudges toward an anchored wake time (#219) |
+| `daily_briefing_poor_night` | `daily-briefing` | after a poor night with a low-HRV streak, the planned session is kept but easier and cyclic sighing is suggested, with no promise of a better HRV or resting heart rate (#296) |
 
 They are bundled in `src/mycoach/evals/golden_cases.json`, written from
 `tests/test_evals/golden_cases.py` (`python -m tests.test_evals.golden_cases`;
@@ -65,7 +66,9 @@ docker compose exec mycoach python -m mycoach.evals seed
 
 Each item's Langfuse id is its case name, so seeding again updates it in place
 and leaves the dataset's other items alone. Seeding makes no LLM call. After a
-prompt re-seed (`python -m mycoach.tools.seed_langfuse_prompts`), run them:
+prompt re-seed (`python -m mycoach.tools.seed_langfuse_prompts`; add
+`--label staging` to publish a candidate without moving `production`), run them
+against each label:
 
 ```sh
 docker compose exec -e MYCOACH_LLM_PROVIDER=openrouter mycoach \

@@ -47,6 +47,8 @@ The three principles already flagged in [METHODOLOGY §4](../METHODOLOGY.md#4-co
 
 No principle has a place of its own in the app. `operation_system_prompt()` in `coaching/prompt_builder.py` appends the whole principles file to the system message of **every** coaching operation: daily briefing, post-workout, weekly recap, cardio plan and gym adjustment. What differs is whether an operation's prompt carries the data a principle's trigger needs.
 
+This section describes `v1` as audited. Since `v2` (#296, [daily-blueprint.md](daily-blueprint.md)), the daily briefing and post-workout prompts are on bundled templates `v9`, which add a `recovery_flags` variable: `poor_night` (`recovery_data.py`, `POOR_NIGHT_MAX_SLEEP_H = 6`) now feeds #8 and #19's poor-sleep half, which `v2` merges into one poor-night principle, and `low_hrv_streak` (`hrv.py`, `LOW_HRV_STREAK_DAYS = 3`) feeds the new cyclic-sighing principle. The steps block states "Below target" for the new post-meal walk principle.
+
 Prompt variables that carry trigger data, by operation (bundled templates: daily briefing `v8`, post-workout, weekly recap and cardio plan `v5`, gym adjustment `v4`):
 
 | Variable | Holds | Operations |

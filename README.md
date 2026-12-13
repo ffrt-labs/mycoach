@@ -18,7 +18,7 @@ It is built for one athlete training across gym, swimming, padel and running. Tw
 
 ## Coaching principles
 
-The coach's habit advice comes from a versioned set of **Coaching principles**, taken from the *Huberman Lab Neural Network Digest Vol. 1* (Toolkit for Sleep, Foundational Fitness Protocol, The Science & Use of Cold Exposure). They cover sleep timing, caffeine and alcohol, training time of day, Zone 2 volume, cold exposure, jet lag, illness and stress.
+The coach's habit advice comes from a versioned set of **Coaching principles**, taken from the *Huberman Lab Neural Network Digest Vol. 1* (Toolkit for Sleep, Foundational Fitness Protocol, The Science & Use of Cold Exposure) and Huberman Lab's *The Daily Blueprint*. They cover sleep timing, recovering from a poor night, caffeine and alcohol, naps, training time of day, Zone 2 volume, walking after meals, cold exposure, jet lag, illness and stress.
 
 Each principle names the **data that triggers it**, and the coach raises one only when your data gives a reason:
 
@@ -28,9 +28,9 @@ Each principle names the **data that triggers it**, and the coach raises one onl
 >
 > *No caffeine 8–10 h before bed.* **When:** sleep score is poor or awake time long, and you mention caffeine or a late pre-workout drink.
 
-The coach never repeats a principle you already follow, and it never recommends a supplement or a dose. The principles are part of every coaching prompt, versioned like the prompts themselves, in [`prompts/principles/v1.md`](src/mycoach/prompts/principles/v1.md).
+The coach never repeats a principle you already follow, and it never recommends a supplement or a dose. The principles are part of every coaching prompt, versioned like the prompts themselves, in [`prompts/principles/v2.md`](src/mycoach/prompts/principles/v2.md).
 
-Under the methodology, the Digest is an expert synthesis (tier 2). Tracing each principle back to primary research is in progress ([#285](https://github.com/ffrt-labs/mycoach/issues/285)).
+Under the methodology, both are expert syntheses (tier 2). Each principle is traced back to primary research in [docs/research/coaching-principles.md](docs/research/coaching-principles.md) and [docs/research/daily-blueprint.md](docs/research/daily-blueprint.md).
 
 ## Features
 

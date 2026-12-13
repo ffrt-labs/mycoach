@@ -57,12 +57,13 @@ flowchart LR
 
 ## 4. Coaching principles
 
-The [Coaching principles](../src/mycoach/prompts/principles/v1.md) are the coach's habit rules. They come from the *Huberman Lab Neural Network Digest Vol. 1* (Toolkit for Sleep, Foundational Fitness Protocol, The Science & Use of Cold Exposure) and are appended to the system message of every coaching operation.
+The [Coaching principles](../src/mycoach/prompts/principles/v2.md) are the coach's habit rules. They come from two tier-2 sources, the *Huberman Lab Neural Network Digest Vol. 1* (Toolkit for Sleep, Foundational Fitness Protocol, The Science & Use of Cold Exposure) and Huberman Lab's *The Daily Blueprint* (since `v2`), and are appended to the system message of every coaching operation.
 
-- **Each principle has a trigger.** It's written after "When:" and names the data that has to show it, e.g. *wake times vary by more than about 1 h*. Principles without a trigger are background, mentioned briefly and not every day.
+- **Each principle has a trigger.** It's written after "When:" and names the data that has to show it, e.g. *wake times vary by more than about 1 h*. Principles without a trigger are background, mentioned briefly and not every day. A trigger written as a name is a flag computed in code: `poor_night` (last night's sleep at or under `POOR_NIGHT_MAX_SLEEP_H = 6`, `recovery_data.py`) and `low_hrv_streak` (HRV below Garmin's `lowUpper` for `LOW_HRV_STREAK_DAYS = 3` nights running, `hrv.py`). The steps block states whether the 7-day average is below target. Missing data sets no flag.
+- **Habits are judged over the week.** One missed morning or late night isn't worth a comment; the coach raises a habit only when it is missed on most days of the week.
 - **The coach doesn't nag.** It never repeats a principle the athlete already follows.
 - **No supplements.** The coach never recommends a supplement or a dose. It only refers to one the athlete already reports taking.
-- **Versioned.** The file is `principles/v1.md` (`PRINCIPLES_VERSION` in `prompt_builder.py`). A change is a new version with golden prompt files ([ADR 0003](adr/0003-langfuse-source-of-truth-for-coaching-prompts.md)).
+- **Versioned.** The file is `principles/v2.md` (`PRINCIPLES_VERSION` in `prompt_builder.py`); `v1.md` is kept as it was seeded. A change is a new version with golden prompt files ([ADR 0003](adr/0003-langfuse-source-of-truth-for-coaching-prompts.md)).
 
 **Evidence status: tier 2, traced to tier 1 in [research/coaching-principles.md](research/coaching-principles.md).** Each principle is marked supported, weak/extrapolated or contested, and each threshold is labelled study-derived or convention. Of the `v1` principles, 8 are supported, 7 weak/extrapolated and 4 contested (naps under 90 min, no evening strength training, Zone 2 180–200 min, jet lag); the supplement rule is a policy. The three flagged earlier:
 
@@ -71,6 +72,8 @@ The [Coaching principles](../src/mycoach/prompts/principles/v1.md) are the coach
 - **No cold immersion 6–8 h after lifting: supported; the window is a convention.** RCTs and meta-analyses show post-lifting cold immersion blunts hypertrophy, but every trial applied it within minutes, so the 6–8 h gap is untested.
 
 The same doc maps each principle to the prompt variables and code constants that feed its trigger ([Where each principle is used](research/coaching-principles.md#where-each-principle-is-used)). Suggested rewordings and the gaps that mapping shows are listed under its [Follow-ups](research/coaching-principles.md#follow-ups). Each needs a new principles version.
+
+**`v2` changes, traced in [research/daily-blueprint.md](research/daily-blueprint.md).** Naps go from "under 90 min" to short naps (10–20 min), any nap under 60 min (Brooks 2006, Yamada 2015). Morning light minutes are labelled rough guides. The poor-sleep half of the old poor-sleep-or-stress principle and the NSDR principle become one poor-night principle on the `poor_night` flag: keep a planned session but easier, skip only with HRV also below the band (Craven 2022; study-derived ≤6 h). Cyclic sighing is added on `low_hrv_streak`, worded as associated with better mood and calmer breathing, never a lower HRV or resting heart rate (Balban 2023; the 3 nights are a convention). Walks of 5–15 min after meals are suggested only when steps are below target (Buffey 2022, Engeroff 2023).
 
 ## 5. What we track and how we read it
 
@@ -83,10 +86,10 @@ Ranked by the strength of the outcome evidence × how well a Garmin watch or a t
 | Resting HR | RR 1.09 per +10 bpm (Zhang 2016) | 7-day average and its trend. Today ≥5 bpm above the average counts as elevated |
 | Waist / waist-to-height | Visceral-fat proxy, HR about 1.11 per +10 cm independent of BMI (Jayedi 2020) | Waist-to-height against 0.5. A change counts at 2 cm or more |
 | Sleep regularity | Predicted mortality better than duration (Windred 2024) | SD of wake time over 7 nights (at least 5): ≤30 min regular, ≤60 variable, else irregular |
-| Daily steps | Benefit levels off around 8–10k/day under 60 (Paluch 2022) | 7-day average against a target (default 10,000). ±10% is device noise |
+| Daily steps | Benefit levels off around 8–10k/day under 60 (Paluch 2022) | 7-day average against a target (default 10,000), flagged when below it. ±10% is device noise |
 | Strength tests | Grip −5 kg → HR 1.16 (Leong 2015) | Grip (best hand), dead hang and carry. Each is due after 90 days |
-| Sleep duration | U-shaped risk (Cappuccio 2010) | Stored and in the prompt. Garmin sleep stages are unreliable |
-| HRV | Good daily readiness signal, weak long-term outcome evidence for wearables | 7-day average against Garmin's personal baseline band. A drop counts only alongside elevated RHR or poor sleep |
+| Sleep duration | U-shaped risk (Cappuccio 2010) | Stored and in the prompt. 6 h or less is a poor night (`poor_night`, Craven 2022). Garmin sleep stages are unreliable |
+| HRV | Good daily readiness signal, weak long-term outcome evidence for wearables | 7-day average against Garmin's personal baseline band. A drop counts only alongside elevated RHR or poor sleep. 3 nights running below `lowUpper` is a low-HRV streak |
 | Weight | Can't tell fat from muscle on its own | A trend over at least 2 weeks, read next to waist |
 | Body Battery / Stress | Proprietary, no outcome validation | Tier 3, context only |
 
@@ -112,6 +115,9 @@ A new metric, a new threshold, a new or reworded Coaching principle, or a coach 
 Every source is cited with a link in [research/health-metrics.md](research/health-metrics.md), and the sources behind the Coaching principles in [research/coaching-principles.md](research/coaching-principles.md). The sources quoted above:
 
 - Huberman Lab, *Neural Network Digest Vol. 1*: Toolkit for Sleep; Foundational Fitness Protocol; The Science & Use of Cold Exposure
+- Huberman Lab, *The Daily Blueprint* (2023)
+- Balban 2023, *Cell Rep Med*: cyclic sighing
+- Craven 2022, *Sports Med*: sleep loss and exercise performance
 - Mandsager 2018, *JAMA Netw Open*: cardiorespiratory fitness and mortality
 - Zhang 2016, *CMAJ*: resting heart rate and mortality
 - Jayedi 2020, *BMJ*: waist circumference and mortality

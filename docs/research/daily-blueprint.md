@@ -1,6 +1,6 @@
 # Huberman Lab *The Daily Blueprint*: what MyCoach adopts
 
-Status: research basis for Coaching principles `v2` (Dec 2026). It reviews *The Daily Blueprint* (Huberman Lab, 2023, 10 pages), a second tier-2 source next to the *Neural Network Digest Vol. 1* behind `principles/v1.md`. It sorts each Blueprint item into: already covered, adopted, or rejected. Every adopted item is traced to tier-1 evidence, per [METHODOLOGY](../METHODOLOGY.md#adding-or-changing-a-rule). Read this doc next to the `v1` audit, [coaching-principles.md](coaching-principles.md), which several decisions build on.
+Status: research basis for Coaching principles `v2` (Dec 2026), shipped in `src/mycoach/prompts/principles/v2.md` with bundled prompt templates `v9` (#296). It reviews *The Daily Blueprint* (Huberman Lab, 2023, 10 pages), a second tier-2 source next to the *Neural Network Digest Vol. 1* behind `principles/v1.md`. It sorts each Blueprint item into: already covered, adopted, or rejected. Every adopted item is traced to tier-1 evidence, per [METHODOLOGY](../METHODOLOGY.md#adding-or-changing-a-rule). Read this doc next to the `v1` audit, [coaching-principles.md](coaching-principles.md), which several decisions build on.
 
 How this was produced: the PDF was read in full and compared line by line with `principles/v1.md`, the `v1` audit and [health-metrics.md](health-metrics.md). The new claims were then checked against primary sources, and a grilling session turned the findings into the decisions below. Figures taken only from an abstract or a secondary summary are marked *(unverified)*.
 
@@ -46,7 +46,7 @@ How this was produced: the PDF was read in full and compared line by line with `
 - **Blueprint:** physiological sighing for 5 min a day improves sleep, lowers resting heart rate and lifts mood.
 - **Primary source:** Balban 2023, *Cell Rep Med* ([PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC9873947)), remote RCT of 5 min a day for a month. Cyclic sighing improved positive mood and lowered resting respiratory rate more than mindfulness meditation did, and the effect grew with consecutive days of practice. Stanford's summary reports **no heart-rate change** in any group, which contradicts the Blueprint's "lower resting heart rate". Huberman is a co-author.
 - **Decision:** add a stress principle: 5 min of cyclic sighing a day for a couple of weeks. The coach may say it is associated with better mood and calmer breathing. It must never promise a better HRV or a lower resting heart rate. Once the athlete says they are doing it, the coach stops suggesting it.
-- **Trigger (computed in code):** HRV below Garmin's `lowUpper` for `LOW_HRV_STREAK_DAYS = 3` or more consecutive days. This is the same condition as [health-metrics.md §3](health-metrics.md) rule 5 (recovery block), so the coach suggests sighing alongside the recovery block. The 3 days are a **convention**.
+- **Trigger (computed in code):** HRV below Garmin's `lowUpper` for `LOW_HRV_STREAK_DAYS = 3` or more consecutive days. This is the same condition as [health-metrics.md §3](health-metrics.md) rule 5 (recovery block), so the coach suggests sighing alongside the recovery block. The 3 days are a **convention**. Each night's own reading (`hrv_last_night_ms`) is compared with that day's `lowUpper`, since the 7-day average below `lowUpper` is already Garmin's Low status. A missing night or threshold sets no flag.
 - **Not adopted:** "athlete reports stress" as a trigger. MyCoach has no channel for self-reported stress yet (audit follow-up #10).
 
 ### 2.4 Walking after meals
@@ -59,7 +59,7 @@ How this was produced: the PDF was read in full and compared line by line with `
 
   Walking compared with sitting is supported; the 5–30 min range is a **convention**.
 - **Decision:** add it to the step principle. When the 7-day step average is below target, the coach suggests 5–15 min walks soon after meals as the easiest way to close the gap. It may mention a smaller post-meal blood-sugar rise, worded as "associated with" and with no glucose numbers: the trials used mostly healthy people, and MyCoach doesn't measure glucose. At or above target, the coach doesn't bring it up, and extra effort goes to Zone 2 and strength ([health-metrics.md §2](health-metrics.md)).
-- **Trigger (computed in code):** `summarize_steps` in `coaching/steps.py` already computes the 7-day average against the target.
+- **Trigger (computed in code):** `summarize_steps` in `coaching/steps.py` already computes the 7-day average against the target; its `below_target` reaches the prompt as a "Below target: yes/no" line, so the model doesn't compare the numbers itself.
 
 ### 2.5 Morning light: minutes as rough guides
 

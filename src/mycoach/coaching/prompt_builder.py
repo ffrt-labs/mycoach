@@ -118,10 +118,13 @@ def bundled_version(operation: Operation) -> str:
     return BUNDLED_VERSIONS[operation]
 
 
-PRINCIPLES_VERSION = "v1"
-"""The coaching principles file (``prompts/principles/v1.md``) appended to the
+PRINCIPLES_VERSION = "v2"
+"""The coaching principles file (``prompts/principles/v2.md``) appended to the
 bundled system prompt. Sourced from the Huberman Lab Neural Network Digest
-Vol. 1; each principle names the data that triggers it (#219)."""
+Vol. 1 (v1, #219) and The Daily Blueprint (v2, #296); each principle names the
+data that triggers it. v2's ``poor_night`` and ``low_hrv_streak`` triggers are
+flags computed by code (``recovery_data.py``, ``hrv.py``). Evidence:
+docs/research/coaching-principles.md and docs/research/daily-blueprint.md."""
 
 
 def coaching_principles(version: str = PRINCIPLES_VERSION) -> str:

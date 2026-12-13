@@ -165,7 +165,7 @@ def test_missing_data_is_unknown_and_not_flagged() -> None:
         "- poor_night: unknown (no sleep duration for last night); not flagged\n"
         "- low_hrv_streak: unknown (a night's HRV or Low threshold is missing in the last 3);"
         " not flagged\n"
-        "- HRV 7-day avg below the baseline band: unknown (no band or no 7-day avg)"
+        "- HRV 7-day avg below the baseline band: unknown (no band or no 7-day avg); not flagged"
     )
 
     assert _briefing(RecoveryFlags()) == expected

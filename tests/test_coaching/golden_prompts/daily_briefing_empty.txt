@@ -6,7 +6,7 @@ No health data available for today.
 ## Recovery flags (computed by code)
 - poor_night: unknown (no sleep duration for last night); not flagged
 - low_hrv_streak: unknown (a night's HRV or Low threshold is missing in the last 3); not flagged
-- HRV 7-day avg below the baseline band: unknown (no band or no 7-day avg)
+- HRV 7-day avg below the baseline band: unknown (no band or no 7-day avg); not flagged
 
 Recovery-flag rules:
 - When poor_night is yes, apply the poor-night principle to today. If a session is planned, keep it but make it easier (Zone 2 or reduced volume), ideally in the morning; recommend skipping it only when the HRV 7-day avg is also below the baseline band (the third flag says yes).

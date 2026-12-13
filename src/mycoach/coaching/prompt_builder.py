@@ -465,12 +465,15 @@ def _format_routine_summary(routine: dict[str, Any] | None) -> str:
 _NO_STEPS = "No step data for the last 7 days."
 
 
-_BELOW_TARGET_LINE = {
-    True: "Below target: yes (the 7-day avg is under the daily target)",
-    False: "Below target: no (the 7-day avg is at or above the daily target)",
-    None: "Below target: unknown (no 7-day avg); not flagged",
-}
-"""The steps flag the post-meal walk principle reads (#296), computed by code."""
+def _flag_text(
+    flag: bool | None, *, unknown: str, yes: str | None = None, no: str | None = None
+) -> str:
+    """A flag code computed, as the prompt states it (#296): "yes (why)", "no (why)", or
+    "unknown (what is missing); not flagged", so the coach never infers a flag."""
+    if flag is None:
+        return f"unknown ({unknown}); not flagged"
+    word, why = ("yes", yes) if flag else ("no", no)
+    return word if why is None else f"{word} ({why})"
 
 
 def _format_steps(steps: "StepsSummary | None") -> str:
@@ -485,7 +488,14 @@ def _format_steps(steps: "StepsSummary | None") -> str:
         f"Daily target: {steps.target:,} steps",
         f"Yesterday: {count(steps.yesterday)}" + (" steps" if steps.yesterday is not None else ""),
         f"7-day avg: {count(steps.avg_7d)}/day ({steps.days_at_goal}/7 days at or above target)",
-        _BELOW_TARGET_LINE[steps.below_target],
+        # The steps flag the post-meal walk principle reads (#296).
+        "Below target: "
+        + _flag_text(
+            steps.below_target,
+            yes="the 7-day avg is under the daily target",
+            no="the 7-day avg is at or above the daily target",
+            unknown="no 7-day avg",
+        ),
         "Previous 7-day avg: "
         + ("no data" if steps.prev_avg_7d is None else f"{steps.prev_avg_7d:,}/day"),
     ]
@@ -741,43 +751,34 @@ def _format_life_context(ctx: LifeContext | None) -> str:
 _OPEN_STATUS_NOTE = {"overdue": ", planned day passed", "today": ", planned for today"}
 
 
-def _yes_no(flag: bool | None, known: str, unknown: str) -> str:
-    if flag is None:
-        return f"unknown ({unknown}); not flagged"
-    return f"{'yes' if flag else 'no'} ({known})"
-
-
 def _format_recovery_flags(flags: RecoveryFlags | None) -> str:
-    """The recovery flags v2 principles trigger on (#296), as code computed them.
-
-    Missing data reads "unknown; not flagged", so the coach never infers a flag.
-    """
+    """The recovery flags v2 principles trigger on (#296), as code computed them."""
     flags = flags or RecoveryFlags()
     sleep = (
         ""
         if flags.sleep_minutes is None
         else f"last night's sleep {flags.sleep_minutes // 60} h {flags.sleep_minutes % 60} min; "
     )
-    if flags.hrv_below_band is None:
-        band = "unknown (no band or no 7-day avg)"
-    else:
-        band = "yes" if flags.hrv_below_band else "no"
+    poor_night = f"{sleep}set at {POOR_NIGHT_MAX_SLEEP_H} h or less"
+    streak = f"HRV below Garmin's Low threshold on each of the last {LOW_HRV_STREAK_DAYS} nights"
     return "\n".join(
         [
             "- poor_night: "
-            + _yes_no(
+            + _flag_text(
                 flags.poor_night,
-                f"{sleep}set at {POOR_NIGHT_MAX_SLEEP_H} h or less",
-                "no sleep duration for last night",
+                yes=poor_night,
+                no=poor_night,
+                unknown="no sleep duration for last night",
             ),
             "- low_hrv_streak: "
-            + _yes_no(
+            + _flag_text(
                 flags.low_hrv_streak,
-                "HRV below Garmin's Low threshold on each of the last"
-                f" {LOW_HRV_STREAK_DAYS} nights",
-                f"a night's HRV or Low threshold is missing in the last {LOW_HRV_STREAK_DAYS}",
+                yes=streak,
+                no=streak,
+                unknown=f"a night's HRV or Low threshold is missing in the last {LOW_HRV_STREAK_DAYS}",
             ),
-            f"- HRV 7-day avg below the baseline band: {band}",
+            "- HRV 7-day avg below the baseline band: "
+            + _flag_text(flags.hrv_below_band, unknown="no band or no 7-day avg"),
         ]
     )
 

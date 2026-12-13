@@ -1,7 +1,7 @@
 """An in-memory Langfuse prompts and datasets API, served to a real client over httpx.
 
 Implements the endpoints MyCoach uses: prompts (list by name, get by label
-or version, create) and datasets (get or create by name, list its items,
+or version, create, add labels to a version) and datasets (get or create by name, list its items,
 upsert an item by id). ``down = True`` makes every request fail as a
 connection error.
 """
@@ -108,6 +108,9 @@ class FakeLangfuseAPI:
                 body["name"], body["prompt"], body.get("labels", []), body.get("config")
             )
             return httpx.Response(200, json=self.versions[body["name"]][version - 1])
+        if raw_path.startswith(_PREFIX + "/") and request.method == "PATCH":
+            name, _, number = raw_path[len(_PREFIX) + 1 :].rpartition("/versions/")
+            return self._label(unquote(name), int(number), json.loads(request.content))
         if raw_path.startswith(_PREFIX + "/") and request.method == "GET":
             name = unquote(raw_path[len(_PREFIX) + 1 :])
             if version := request.url.params.get("version"):
@@ -172,6 +175,19 @@ class FakeLangfuseAPI:
             )
         meta = {"page": 1, "limit": 50, "totalItems": len(data), "totalPages": 1}
         return httpx.Response(200, json={"data": data, "meta": meta})
+
+    def _label(self, name: str, number: int, body: dict[str, Any]) -> httpx.Response:
+        """Add ``newLabels`` to a version; a label moves off any other version."""
+        labels = body.get("newLabels", [])
+        for version in self.versions.get(name, []):
+            if version["version"] == number:
+                version["labels"] = [
+                    *version["labels"],
+                    *(x for x in labels if x not in version["labels"]),
+                ]
+            else:
+                version["labels"] = [x for x in version["labels"] if x not in labels]
+        return self._get_version(name, number)
 
     def _get_version(self, name: str, number: int) -> httpx.Response:
         for version in self.versions.get(name, []):

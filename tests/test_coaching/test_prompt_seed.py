@@ -100,11 +100,41 @@ def test_a_staging_seed_leaves_production_where_it_is(
 
     published = seed_prompts(client, label="staging")
 
-    assert published == ["mycoach/daily-briefing"]
+    assert "mycoach/daily-briefing" in published
     history = fake.versions["mycoach/daily-briefing"]
     assert [v["labels"] for v in history] == [[], ["production"], ["staging"]]
     assert history[-1]["prompt"] == history[0]["prompt"]
     assert seed_prompts(client, label="staging") == []
+
+
+def test_a_staging_seed_labels_an_unchanged_version_too(
+    fake: FakeLangfuseAPI, client: Langfuse
+) -> None:
+    """Every operation gets a staging version, so ``evals run --label staging`` covers
+    all datasets; an unchanged prompt's latest version takes the label, no new version."""
+    seed_prompts(client)
+    posts = sum(1 for r in fake.requests if r.method == "POST")
+
+    published = seed_prompts(client, label="staging")
+
+    assert sorted(published) == ALL_NAMES
+    assert sum(1 for r in fake.requests if r.method == "POST") == posts
+    for history in fake.versions.values():
+        assert [v["labels"] for v in history] == [["production", "staging"]]
+
+
+def test_a_staging_seed_never_moves_production(fake: FakeLangfuseAPI, client: Langfuse) -> None:
+    """Production pinned to an older version stays there while staging takes the latest."""
+    seed_prompts(client)
+    name = "mycoach/cardio-plan"
+    messages = [
+        {"role": m["role"], "content": m["content"]} for m in fake.versions[name][0]["prompt"]
+    ]
+    fake.add(name, messages, labels=[], config={"source": "bundled:v5"})
+
+    seed_prompts(client, label="staging")
+
+    assert [v["labels"] for v in fake.versions[name]] == [["production"], ["staging"]]
 
 
 def test_the_seed_command_takes_a_label() -> None:

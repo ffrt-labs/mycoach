@@ -12,6 +12,7 @@ from mycoach.coaching.exceptions import PipelineSkip
 from mycoach.coaching.llm_client import LLMResponse
 from mycoach.models.activity import Activity, GymWorkoutDetail
 from mycoach.models.coaching import CoachingInsight
+from mycoach.models.health import DailyHealthSnapshot
 from mycoach.models.plan import PlannedSession, WeeklyPlan
 from mycoach.models.user import User
 from tests.conftest import test_session
@@ -110,6 +111,35 @@ class TestGeneratePostWorkoutAnalysis:
             assert insight.user_id == user_id
             assert json.loads(insight.content)["headline"]["verdict"] == "Solid push day"
             mock_llm.call.assert_called_once()
+
+    async def test_the_prompt_carries_the_workout_days_recovery_flags(self) -> None:
+        """#296: the flags are the activity day's: its night and the two before it."""
+        async with test_session() as session:
+            user_id = await _create_user(session)
+            activity_id = await _create_activity(session, user_id)
+            for day, sleep, hrv in [(10, 340, 38.0), (9, 450, 39.0), (8, 450, 40.0)]:
+                session.add(
+                    DailyHealthSnapshot(
+                        user_id=user_id,
+                        snapshot_date=date(2024, 6, day),
+                        sleep_duration_minutes=sleep,
+                        hrv_last_night_ms=hrv,
+                        hrv_baseline_low_upper=43.0,
+                    )
+                )
+            await session.commit()
+
+            mock_llm = _mock_llm_client()
+            await CoachingEngine(llm_client=mock_llm).generate_post_workout_analysis(
+                session, user_id, activity_id
+            )
+
+            user_message = mock_llm.call.call_args.kwargs["user_message"]
+            assert (
+                "- poor_night: yes (last night's sleep 5 h 40 min; set at 6 h or less)"
+                in user_message
+            )
+            assert "- low_hrv_streak: yes" in user_message
 
     async def test_duplicate_raises(self) -> None:
         async with test_session() as session:

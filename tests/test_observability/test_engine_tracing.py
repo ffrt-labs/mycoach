@@ -92,6 +92,7 @@ class TestDailyBriefingTrace:
             "vo2max_summary",
             "sleep_regularity_summary",
             "zone2_summary",
+            "recovery_flags",
             "output_schema",
         }
 

@@ -114,6 +114,39 @@ class TestGenerateDailyBriefing:
                                           *mock_llm.call.call_args.kwargs.values()])  # fmt: skip
         assert "Latest weight: 82.4 kg, measured Sat (2 days ago)." in sent
 
+    async def test_the_prompt_carries_the_recovery_flags_code_computed(self) -> None:
+        """#296: a 5.5 h night after three nights of HRV under Garmin's Low threshold."""
+        async with test_session() as session:
+            user_id = await _create_user(session)
+            today = date(2024, 6, 10)
+            for days_ago, sleep, hrv in [(0, 330, 37.0), (1, 450, 39.0), (2, 460, 41.0)]:
+                session.add(
+                    DailyHealthSnapshot(
+                        user_id=user_id,
+                        snapshot_date=today - timedelta(days=days_ago),
+                        sleep_duration_minutes=sleep,
+                        hrv_last_night_ms=hrv,
+                        hrv_7day_avg=46.0,
+                        hrv_baseline_low=47.0,
+                        hrv_baseline_high=58.0,
+                        hrv_baseline_low_upper=43.0,
+                    )
+                )
+            await session.commit()
+
+            mock_llm = _mock_llm_client()
+            await CoachingEngine(llm_client=mock_llm).generate_daily_briefing(
+                session, user_id, today
+            )
+
+            user_message = mock_llm.call.call_args.kwargs["user_message"]
+            assert (
+                "- poor_night: yes (last night's sleep 5 h 30 min; set at 6 h or less)"
+                in user_message
+            )
+            assert "- low_hrv_streak: yes" in user_message
+            assert "- HRV 7-day avg below the baseline band: yes" in user_message
+
     async def test_success(self) -> None:
         async with test_session() as session:
             user_id = await _create_user(session)

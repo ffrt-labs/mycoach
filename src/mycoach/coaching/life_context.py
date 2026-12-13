@@ -15,6 +15,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mycoach.clock import TripZone, current_clock, shift_hours, zones_conflict
+from mycoach.coaching.hrv import hrv_below_band
 from mycoach.coaching.resting_hr import RestingHrSummary
 from mycoach.config import get_settings
 from mycoach.models.life_context import (
@@ -150,9 +151,8 @@ def recovery_signals(
     yesterday (#201), the rule the briefing email and prompt show. Missing data is no
     signal.
     """
-    hrv, low = today.get("hrv_7day_avg"), today.get("hrv_baseline_low")
     return RecoverySignals(
-        hrv_below_baseline=hrv is not None and low is not None and hrv < low,
+        hrv_below_baseline=hrv_below_band(today) is True,
         resting_hr_elevated=resting_hr is not None and resting_hr.elevated,
     )
 

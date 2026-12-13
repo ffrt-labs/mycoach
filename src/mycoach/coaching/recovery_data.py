@@ -93,12 +93,11 @@ def recovery_flags(
     """The flags for the day ``on``: its snapshot ``day`` and the snapshots before it
     (``get_health_trends``, each with its ``snapshot_date``)."""
     nights = [*previous, {**day, "snapshot_date": str(on)}] if day else list(previous)
-    avg, low = day.get("hrv_7day_avg"), day.get("hrv_baseline_low")
     return RecoveryFlags(
         poor_night=poor_night(day),
         sleep_minutes=day.get("sleep_duration_minutes"),
         low_hrv_streak=hrv.low_hrv_streak(nights, on),
-        hrv_below_band=None if avg is None or low is None else bool(avg < low),
+        hrv_below_band=hrv.hrv_below_band(day),
     )
 
 

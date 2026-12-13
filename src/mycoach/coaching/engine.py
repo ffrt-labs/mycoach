@@ -48,6 +48,7 @@ from mycoach.coaching.exceptions import (
     NoAvailabilityConfigured,
     PipelineSkip,
 )
+from mycoach.coaching.hrv import LOW_HRV_STREAK_DAYS
 from mycoach.coaching.life_context import life_context_for, recovery_signals
 from mycoach.coaching.llm_client import LLMClient, LLMResponse, get_llm_client
 from mycoach.coaching.prompt_builder import (
@@ -60,7 +61,7 @@ from mycoach.coaching.prompt_builder import (
     weekly_recap_variables,
 )
 from mycoach.coaching.prompt_store import PromptStore, ServedPrompt, get_prompt_store
-from mycoach.coaching.recovery_data import missing_recovery_data
+from mycoach.coaching.recovery_data import missing_recovery_data, recovery_flags
 from mycoach.coaching.response_parser import (
     GymAdjustmentExercise,
     GymAdjustmentResponse,
@@ -389,6 +390,7 @@ class CoachingEngine:
             resting_hr=resting_hr,
             sleep_regularity=sleep_regularity,
             zone2=zone2,
+            recovery_flags=recovery_flags(health_today, health_trends, today),
         )
         prompt = await self._serve(Operation.DAILY_BRIEFING, variables)
 
@@ -1164,6 +1166,10 @@ class CoachingEngine:
             with contextlib.suppress(ValueError, TypeError):
                 activity_date = clock.local(dt.fromisoformat(start_time_str)).date()
         health_ctx = await get_today_health(session, user_id, activity_date)
+        # The workout day's recovery flags (#296): its night and the nights before it.
+        nights_before = await get_health_trends(
+            session, user_id, days=LOW_HRV_STREAK_DAYS - 1, today=activity_date
+        )
         # Ill or ramping back on the activity's day (#220): light is not a regression.
         life = await life_context_for(
             session, user_id, activity_date, activity_date, today=activity_date
@@ -1177,6 +1183,7 @@ class CoachingEngine:
             similar_activities=similar,
             health_context=health_ctx,
             life_context=life,
+            recovery_flags=recovery_flags(health_ctx, nights_before, activity_date),
         )
         prompt = await self._serve(Operation.POST_WORKOUT, variables)
 

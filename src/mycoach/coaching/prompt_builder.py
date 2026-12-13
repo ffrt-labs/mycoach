@@ -751,14 +751,12 @@ def _format_life_context(ctx: LifeContext | None) -> str:
 _OPEN_STATUS_NOTE = {"overdue": ", planned day passed", "today": ", planned for today"}
 
 
-def _format_recovery_flags(flags: RecoveryFlags | None) -> str:
-    """The recovery flags v2 principles trigger on (#296), as code computed them."""
+def _format_recovery_flags(flags: RecoveryFlags | None, snapshot: Mapping[str, Any]) -> str:
+    """The recovery flags v2 principles trigger on (#296), as code computed them from the
+    day's ``snapshot``, which also gives the sleep duration the poor-night line shows."""
     flags = flags or RecoveryFlags()
-    sleep = (
-        ""
-        if flags.sleep_minutes is None
-        else f"last night's sleep {flags.sleep_minutes // 60} h {flags.sleep_minutes % 60} min; "
-    )
+    minutes = snapshot.get("sleep_duration_minutes")
+    sleep = "" if minutes is None else f"last night's sleep {minutes // 60} h {minutes % 60} min; "
     poor_night = f"{sleep}set at {POOR_NIGHT_MAX_SLEEP_H} h or less"
     streak = f"HRV below Garmin's Low threshold on each of the last {LOW_HRV_STREAK_DAYS} nights"
     return "\n".join(
@@ -847,7 +845,7 @@ def daily_briefing_variables(
         "vo2max_summary": _format_vo2max(vo2max),
         "sleep_regularity_summary": _format_sleep_regularity(sleep_regularity),
         "zone2_summary": _format_zone2(zone2),
-        "recovery_flags": _format_recovery_flags(recovery_flags),
+        "recovery_flags": _format_recovery_flags(recovery_flags, health_today),
         "life_context": _format_life_context(life_context),
         "output_schema": _coach_notes_schema(DailyBriefingEmail),
     }
@@ -1130,7 +1128,7 @@ def post_workout_variables(
         ),
         "output_schema": _coach_notes_schema(PostWorkoutEmail),
         "life_context": _format_life_context(life_context),
-        "recovery_flags": _format_recovery_flags(recovery_flags),
+        "recovery_flags": _format_recovery_flags(recovery_flags, health_context),
     }
 
 

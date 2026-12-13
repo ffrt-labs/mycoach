@@ -111,9 +111,7 @@ def test_recovery_flags_read_the_day_and_the_nights_before_it() -> None:
     }
     flags = recovery_flags(today, [_night(1, 38), _night(2, 39)], TODAY)
 
-    assert flags == RecoveryFlags(
-        poor_night=True, sleep_minutes=310, low_hrv_streak=True, hrv_below_band=True
-    )
+    assert flags == RecoveryFlags(poor_night=True, low_hrv_streak=True, hrv_below_band=True)
 
 
 def test_hrv_below_the_band_is_the_7_day_avg_under_the_band() -> None:
@@ -130,18 +128,18 @@ def test_no_health_data_is_no_flag_at_all() -> None:
     assert recovery_flags({}, [], TODAY) == RecoveryFlags()
 
 
-def _briefing(flags: RecoveryFlags | None) -> str:
+def _briefing(flags: RecoveryFlags | None, sleep_minutes: int | None = None) -> str:
+    """The briefing's flags, the day's snapshot carrying ``sleep_minutes`` of sleep."""
+    today = {} if sleep_minutes is None else {"sleep_duration_minutes": sleep_minutes}
     return daily_briefing_variables(
-        health_today={}, health_trends=[], recent_activities=[], recovery_flags=flags
+        health_today=today, health_trends=[], recent_activities=[], recovery_flags=flags
     )["recovery_flags"]
 
 
 def test_the_briefing_states_each_flag_with_its_rule() -> None:
-    flags = RecoveryFlags(
-        poor_night=True, sleep_minutes=310, low_hrv_streak=True, hrv_below_band=False
-    )
+    flags = RecoveryFlags(poor_night=True, low_hrv_streak=True, hrv_below_band=False)
 
-    assert _briefing(flags) == (
+    assert _briefing(flags, sleep_minutes=310) == (
         "- poor_night: yes (last night's sleep 5 h 10 min; set at 6 h or less)\n"
         "- low_hrv_streak: yes (HRV below Garmin's Low threshold on each of the last 3 nights)\n"
         "- HRV 7-day avg below the baseline band: no"
@@ -149,11 +147,9 @@ def test_the_briefing_states_each_flag_with_its_rule() -> None:
 
 
 def test_a_flag_that_is_not_set_says_no() -> None:
-    flags = RecoveryFlags(
-        poor_night=False, sleep_minutes=445, low_hrv_streak=False, hrv_below_band=True
-    )
+    flags = RecoveryFlags(poor_night=False, low_hrv_streak=False, hrv_below_band=True)
 
-    assert _briefing(flags) == (
+    assert _briefing(flags, sleep_minutes=445) == (
         "- poor_night: no (last night's sleep 7 h 25 min; set at 6 h or less)\n"
         "- low_hrv_streak: no (HRV below Garmin's Low threshold on each of the last 3 nights)\n"
         "- HRV 7-day avg below the baseline band: yes"
@@ -173,18 +169,18 @@ def test_missing_data_is_unknown_and_not_flagged() -> None:
 
 
 def test_the_post_workout_prompt_gets_the_same_flags() -> None:
-    flags = RecoveryFlags(poor_night=True, sleep_minutes=330)
+    flags = RecoveryFlags(poor_night=True)
 
     variables = post_workout_variables(
         activity={"title": "Run", "sport": "running"},
         gym_details=[],
         planned_session=None,
         similar_activities=[],
-        health_context={},
+        health_context={"sleep_duration_minutes": 330},
         recovery_flags=flags,
     )
 
-    assert variables["recovery_flags"] == _briefing(flags)
+    assert variables["recovery_flags"] == _briefing(flags, sleep_minutes=330)
 
 
 def test_a_poor_night_reaches_the_briefing_with_the_principles_it_triggers() -> None:

@@ -82,7 +82,6 @@ class RecoveryFlags:
     """
 
     poor_night: bool | None = None
-    sleep_minutes: int | None = None
     low_hrv_streak: bool | None = None
     hrv_below_band: bool | None = None
 
@@ -95,7 +94,6 @@ def recovery_flags(
     nights = [*previous, {**day, "snapshot_date": str(on)}] if day else list(previous)
     return RecoveryFlags(
         poor_night=poor_night(day),
-        sleep_minutes=day.get("sleep_duration_minutes"),
         low_hrv_streak=hrv.low_hrv_streak(nights, on),
         hrv_below_band=hrv.hrv_below_band(day),
     )

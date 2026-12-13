@@ -30,7 +30,7 @@ Each principle names the **data that triggers it**, and the coach raises one onl
 
 The coach never repeats a principle you already follow, and it never recommends a supplement or a dose. The principles are part of every coaching prompt, versioned like the prompts themselves, in [`prompts/principles/v2.md`](src/mycoach/prompts/principles/v2.md).
 
-Under the methodology, both are expert syntheses (tier 2). Each principle is traced back to primary research in [docs/research/coaching-principles.md](docs/research/coaching-principles.md) and [docs/research/daily-blueprint.md](docs/research/daily-blueprint.md).
+Under the methodology, both are expert syntheses (tier 2). Each principle is traced back to primary research ([#285](https://github.com/ffrt-labs/mycoach/issues/285)) in [docs/research/coaching-principles.md](docs/research/coaching-principles.md) and [docs/research/daily-blueprint.md](docs/research/daily-blueprint.md).
 
 ## Features
 

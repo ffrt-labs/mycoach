@@ -181,6 +181,9 @@ def test_v2_poor_night_principle_is_triggered_by_the_computed_flag() -> None:
         "make the work up later in the week",
     ]:
         assert phrase in poor, phrase
+    # Issue #296 item 4 is the decided wording: nothing beyond its steps.
+    for phrase in ["protect the next night", "caffeine"]:
+        assert phrase not in poor, phrase
     text = coaching_principles("v2")
     assert "Poor sleep or acute stress" not in text
     assert [line for line in text.splitlines() if "NSDR" in line] == [

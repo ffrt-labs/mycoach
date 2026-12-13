@@ -157,7 +157,9 @@ async def update_episode(
 async def close_episode(episode_id: int, session: AsyncSession = Depends(get_db)) -> EpisodeRead:
     """ "Feeling better", or "Back home" on a trip."""
     episode = await _episode(session, episode_id)
-    if episode.ended_on is None:
+    # A trip with a planned return is closable until "Back home" is pressed.
+    is_open_trip = episode.kind == life_context.EpisodeKind.TRAVEL and episode.closed_at is None
+    if episode.ended_on is None or is_open_trip:
         life_context.close(episode, today=_today())
         await _commit_trip(session)
     return _read(episode)

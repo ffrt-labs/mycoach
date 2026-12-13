@@ -198,7 +198,7 @@ async def dashboard(
         )
         if e.kind == EpisodeKind.TRAVEL
     ]
-    current_trip = next((t for t in trips if t.started_on <= today), None)
+    current_trip = next((t for t in trips if t.started_on <= today and not t.closed), None)
     upcoming_trips = [t for t in trips if t.started_on > today]
 
     # Last Garmin sync time. updated_at is bumped on every successful sync touch

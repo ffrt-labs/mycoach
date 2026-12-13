@@ -680,6 +680,30 @@ async def test_a_trip_under_way_shows_its_day_equipment_and_back_home(
     assert "Back home" in resp.text
 
 
+@pytest.mark.parametrize("planned_return", [None, 2], ids=["open", "return-planned"])
+async def test_back_home_takes_the_trip_off_the_dashboard(
+    client: AsyncClient, planned_return: int | None
+) -> None:
+    await _seed_user()
+    today = _local_today()
+    trip_id = await _episode(
+        kind="travel",
+        equipment="none",
+        no_training=True,
+        started_on=today - timedelta(days=1),
+        ended_on=None if planned_return is None else today + timedelta(days=planned_return),
+    )
+
+    closed = await client.post(f"/api/life-context/episodes/{trip_id}/close")
+    resp = await client.get("/")
+
+    assert closed.status_code == 200
+    assert closed.json()["ended_on"] == today.isoformat()
+    assert f"closeEpisode({trip_id})" not in resp.text
+    assert "Travelling · day" not in resp.text
+    assert "travelling(event)" in resp.text
+
+
 async def test_a_trip_entered_in_advance_shows_as_planned_and_cancellable(
     client: AsyncClient,
 ) -> None:

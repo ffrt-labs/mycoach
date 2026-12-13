@@ -7,7 +7,7 @@ that every coaching run reads around. This module holds the rules as pure functi
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from enum import StrEnum
 from typing import Any, Literal
 
@@ -89,6 +89,7 @@ class Episode:
     tz_shift_hours: float | None = None
     no_training: bool | None = None
     timezone: str | None = None
+    closed: bool = False
 
     @classmethod
     def from_row(cls, row: LifeContextEpisode) -> "Episode":
@@ -103,6 +104,7 @@ class Episode:
             tz_shift_hours=trip_shift_hours(row),
             no_training=row.no_training,
             timezone=row.timezone,
+            closed=row.closed_at is not None,
         )
 
     def shift_on(self, day: date) -> float | None:
@@ -487,8 +489,10 @@ def close(episode: LifeContextEpisode, *, today: date) -> None:
     """ "Feeling better": the episode's last day is yesterday (today is ramp-back day 1).
 
     An episode opened today and closed today still covers today. "Back home" on a
-    trip ends it today instead: the journey home is still a travel day.
+    trip ends it today instead: the journey home is still a travel day. A trip with
+    a planned return is cut short to today; ``closed_at`` marks it as over.
     """
+    episode.closed_at = datetime.utcnow()
     if episode.kind == EpisodeKind.TRAVEL:
         episode.ended_on = max(episode.started_on, today)
         return

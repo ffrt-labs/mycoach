@@ -63,5 +63,8 @@ class LifeContextEpisode(Base):
     tz_shift_hours: Mapped[float | None] = mapped_column(Float, default=None)
     # travel only: "no training possible" -- each covered day excuses one session
     no_training: Mapped[bool | None] = mapped_column(Boolean, default=None)
+    # set by "Feeling better" / "Back home": a trip closed today still ends today, so
+    # ``ended_on`` alone cannot tell it from one planned to end today
+    closed_at: Mapped[datetime | None] = mapped_column(default=None)
     created_at: Mapped[datetime] = mapped_column(default=datetime.utcnow)
     updated_at: Mapped[datetime] = mapped_column(default=datetime.utcnow, onupdate=datetime.utcnow)

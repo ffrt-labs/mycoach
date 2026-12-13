@@ -8,7 +8,7 @@ from langfuse import Langfuse
 
 from mycoach.coaching.prompt_builder import PROMPT_VARIABLES, Operation, compile_prompt
 from mycoach.coaching.prompt_store import LangfusePrompts, to_langfuse_template
-from mycoach.tools.seed_langfuse_prompts import seed_prompts
+from mycoach.tools.seed_langfuse_prompts import parse_label, seed_prompts
 from tests.fake_langfuse import FakeLangfuseAPI, langfuse_over
 from tests.test_coaching.prompt_cases import CASES
 
@@ -85,6 +85,31 @@ def test_seed_publishes_a_new_production_version_over_an_older_seeded_one(
     assert history[-1]["labels"] == ["production"]
     assert history[-1]["prompt"] == history[0]["prompt"]
     assert history[-1]["config"] == {"source": "bundled:v9"}
+
+
+def test_a_staging_seed_leaves_production_where_it_is(
+    fake: FakeLangfuseAPI, client: Langfuse
+) -> None:
+    """#296 rollout: a new bundled version goes to staging; production moves by hand."""
+    seed_prompts(client)
+    fake.add(
+        "mycoach/daily-briefing",
+        [{"role": "system", "content": "old"}, {"role": "user", "content": "old {{health_data}}"}],
+        config=SEEDED_V2,
+    )
+
+    published = seed_prompts(client, label="staging")
+
+    assert published == ["mycoach/daily-briefing"]
+    history = fake.versions["mycoach/daily-briefing"]
+    assert [v["labels"] for v in history] == [[], ["production"], ["staging"]]
+    assert history[-1]["prompt"] == history[0]["prompt"]
+    assert seed_prompts(client, label="staging") == []
+
+
+def test_the_seed_command_takes_a_label() -> None:
+    assert parse_label([]) == "production"
+    assert parse_label(["--label", "staging"]) == "staging"
 
 
 def test_seed_never_publishes_over_a_version_edited_in_the_langfuse_ui(

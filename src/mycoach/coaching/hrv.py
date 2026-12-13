@@ -41,6 +41,17 @@ def hrv_band_text(snapshot: dict[str, Any]) -> str | None:
     return None if found is None else f"{format_ms(found[0])}–{format_ms(found[1])}"
 
 
+def hrv_below_band(snapshot: Mapping[str, Any]) -> bool | None:
+    """Whether the 7-day average is under Garmin's baseline band (``hrv_baseline_low``).
+
+    None without an average or a band: no signal, nothing inferred.
+    """
+    avg, low = snapshot.get("hrv_7day_avg"), snapshot.get("hrv_baseline_low")
+    if avg is None or low is None:
+        return None
+    return bool(avg < low)
+
+
 def _below_low(snapshot: Mapping[str, Any] | None) -> bool | None:
     if snapshot is None:
         return None

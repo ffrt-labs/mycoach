@@ -7,11 +7,18 @@ endpoint. When the rule lived in the job, the manual path bypassed it — for si
 days the dashboard invited the user to press a button that would have produced a
 briefing from a snapshot carrying nothing but a display name.
 
-It also holds ``poor_night``, the flag Coaching principles v2 read after a short
-night (#296). Evidence: docs/research/daily-blueprint.md section 2.2.
+It also holds the recovery flags Coaching principles v2 read (#296): ``poor_night``
+here, ``low_hrv_streak`` in ``hrv.py``, gathered into ``RecoveryFlags`` for the
+daily briefing and post-workout prompts. Evidence: docs/research/daily-blueprint.md
+sections 2.2 and 2.3.
 """
 
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
+from datetime import date
 from typing import Any
+
+from mycoach.coaching.hrv import low_hrv_streak
 
 POOR_NIGHT_MAX_SLEEP_H = 6
 """A night of this many hours of Garmin sleep or less is a poor night. Study-derived:
@@ -48,7 +55,7 @@ def missing_recovery_data(health_today: dict[str, Any]) -> str | None:
     )
 
 
-def poor_night(snapshot: dict[str, Any]) -> bool | None:
+def poor_night(snapshot: Mapping[str, Any]) -> bool | None:
     """Whether last night's Garmin sleep was ``POOR_NIGHT_MAX_SLEEP_H`` or less.
 
     None when the snapshot has no sleep duration: no flag, nothing inferred. Sleep
@@ -59,3 +66,33 @@ def poor_night(snapshot: dict[str, Any]) -> bool | None:
     if minutes is None:
         return None
     return bool(minutes <= POOR_NIGHT_MAX_SLEEP_H * 60)
+
+
+@dataclass(frozen=True)
+class RecoveryFlags:
+    """A day's recovery flags, computed by code for the coach (#296).
+
+    Each is True (set), False (checked, not set) or None (missing data: not set,
+    nothing inferred). ``hrv_below_band`` is the 7-day average under Garmin's
+    baseline band, the condition under which the poor-night principle allows a skip.
+    """
+
+    poor_night: bool | None = None
+    sleep_minutes: int | None = None
+    low_hrv_streak: bool | None = None
+    hrv_below_band: bool | None = None
+
+
+def recovery_flags(
+    day: Mapping[str, Any], previous: Iterable[Mapping[str, Any]], on: date
+) -> RecoveryFlags:
+    """The flags for the day ``on``: its snapshot ``day`` and the snapshots before it
+    (``get_health_trends``, each with its ``snapshot_date``)."""
+    nights = [*previous, {**day, "snapshot_date": str(on)}] if day else list(previous)
+    hrv, low = day.get("hrv_7day_avg"), day.get("hrv_baseline_low")
+    return RecoveryFlags(
+        poor_night=poor_night(day),
+        sleep_minutes=day.get("sleep_duration_minutes"),
+        low_hrv_streak=low_hrv_streak(nights, on),
+        hrv_below_band=None if hrv is None or low is None else bool(hrv < low),
+    )

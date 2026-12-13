@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 
 from mycoach.coaching.body import summarize_body
 from mycoach.coaching.life_context import Episode, LifeContext, RampBack, RecoverySignals
+from mycoach.coaching.recovery_data import recovery_flags
 from mycoach.coaching.sleep_regularity import summarize_sleep_regularity
 from mycoach.coaching.steps import summarize_steps
 from mycoach.coaching.vo2max import summarize_vo2max
@@ -293,6 +294,37 @@ def _open(
     }
 
 
+def _low_hrv_night(day: str, hrv: float) -> dict[str, Any]:
+    return {
+        "snapshot_date": day,
+        "sleep_duration_minutes": 445,
+        "hrv_last_night_ms": hrv,
+        "hrv_7day_avg": 49.0,
+        "hrv_status_text": "BALANCED",
+        "hrv_baseline_low": 47.0,
+        "hrv_baseline_high": 58.0,
+        "hrv_baseline_low_upper": 43.0,
+    }
+
+
+_POOR_NIGHT_TODAY: dict[str, Any] = {
+    "resting_hr": 58,
+    "sleep_duration_minutes": 320,
+    "sleep_score": 52,
+    "sleep_awake_minutes": 41,
+    "hrv_last_night_ms": 39.0,
+    "hrv_7day_avg": 48.0,
+    "hrv_status_text": "BALANCED",
+    "hrv_baseline_low": 47.0,
+    "hrv_baseline_high": 58.0,
+    "hrv_baseline_low_upper": 43.0,
+}
+_POOR_NIGHT_TRENDS: list[dict[str, Any]] = [
+    _low_hrv_night("2024-06-09", 41.0),
+    _low_hrv_night("2024-06-08", 42.0),
+]
+
+
 CASES: dict[str, tuple[str, dict[str, Any]]] = {
     "daily_briefing_full": (
         "daily_briefing",
@@ -358,6 +390,31 @@ CASES: dict[str, tuple[str, dict[str, Any]]] = {
                 },
             ],
             "recent_activities": [],
+        },
+    ),
+    # #296: 5 h 20 min of sleep after three nights of HRV under Garmin's Low
+    # threshold, steps under target. Code sets poor_night, low_hrv_streak and the
+    # steps flag; the 7-day avg is still inside the band, so a planned session is
+    # kept, made easier, not skipped.
+    "daily_briefing_poor_night": (
+        "daily_briefing",
+        {
+            "health_today": _POOR_NIGHT_TODAY,
+            "health_trends": _POOR_NIGHT_TRENDS,
+            "recent_activities": [],
+            "planned_workout": [
+                {"title": "Squat Day", "sport": "gym", "duration_minutes": 60, "track": "gym"}
+            ],
+            "steps": summarize_steps(
+                [
+                    {"date": str(date(2024, 6, 9) - timedelta(days=13 - i)), "steps": s}
+                    for i, s in enumerate([9000] * 7 + [6500, 7200, 5800, 8100, 6900, 7400, 6000])
+                ],
+                target=10000,
+            ),
+            "recovery_flags": recovery_flags(
+                _POOR_NIGHT_TODAY, _POOR_NIGHT_TRENDS, date(2024, 6, 10)
+            ),
         },
     ),
     # Evals case (#219): wake times swing by over 3 h, so the briefing should
@@ -548,6 +605,20 @@ CASES: dict[str, tuple[str, dict[str, Any]]] = {
             "planned_session": None,
             "similar_activities": [],
             "health_context": {},
+        },
+    ),
+    # #296: a planned run cut short the morning after a poor night.
+    "post_workout_after_poor_night": (
+        "post_workout",
+        {
+            "activity": {"title": "Easy Run", "sport": "running", "duration_minutes": 25},
+            "gym_details": [],
+            "planned_session": {"title": "Tempo Run", "sport": "running"},
+            "similar_activities": [],
+            "health_context": _POOR_NIGHT_TODAY,
+            "recovery_flags": recovery_flags(
+                _POOR_NIGHT_TODAY, _POOR_NIGHT_TRENDS, date(2024, 6, 10)
+            ),
         },
     ),
     "post_workout_run_planned_no_gym": (

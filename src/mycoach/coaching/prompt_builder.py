@@ -15,7 +15,13 @@ from mycoach.coaching.email_schemas import (
     PostWorkoutEmail,
     WeeklyRecapEmail,
 )
-from mycoach.coaching.hrv import format_ms, hrv_band, hrv_band_text, hrv_status_word
+from mycoach.coaching.hrv import (
+    LOW_HRV_STREAK_DAYS,
+    format_ms,
+    hrv_band,
+    hrv_band_text,
+    hrv_status_word,
+)
 from mycoach.coaching.life_context import (
     EXCUSED_LABEL,
     STATUS_LABEL,
@@ -26,6 +32,7 @@ from mycoach.coaching.life_context import (
     excused_summary,
     is_jet_lag,
 )
+from mycoach.coaching.recovery_data import POOR_NIGHT_MAX_SLEEP_H, RecoveryFlags
 from mycoach.coaching.resting_hr import (
     MIN_READINGS,
     NEUTRAL_BAND_BPM,
@@ -97,14 +104,20 @@ COACH_NOTES_VERSION = "v5"
 """The bundled template set of the structured-output contract (``prompts/v5``):
 an operation whose answer is Coach notes (``coaching/email_schemas.py``)."""
 
-DAILY_BRIEFING_VERSION = "v8"
-"""The daily briefing's bundled template set (``prompts/v8``): the v5 contract plus the
-``vo2max_summary`` (#200, v6), ``sleep_regularity_summary`` (#202, v7) and
-``zone2_summary`` (#203) variables. A new variable is a new bundled version (ADR 0003)."""
+RECOVERY_FLAGS_VERSION = "v9"
+"""The bundled template set (``prompts/v9``) that adds the ``recovery_flags`` variable
+(#296) to the daily briefing and the post-workout prompt: the computed ``poor_night``
+and ``low_hrv_streak`` flags Coaching principles v2 trigger on."""
+
+DAILY_BRIEFING_VERSION = RECOVERY_FLAGS_VERSION
+"""The daily briefing's bundled template set (``prompts/v9``): the v5 contract plus the
+``vo2max_summary`` (#200, v6), ``sleep_regularity_summary`` (#202, v7),
+``zone2_summary`` (#203, v8) and ``recovery_flags`` (#296, v9) variables. A new
+variable is a new bundled version (ADR 0003)."""
 
 BUNDLED_VERSIONS: Mapping[Operation, str] = {
     **{operation: BUNDLED_VERSION for operation in Operation},
-    Operation.POST_WORKOUT: COACH_NOTES_VERSION,
+    Operation.POST_WORKOUT: RECOVERY_FLAGS_VERSION,
     Operation.WEEKLY_RECAP: COACH_NOTES_VERSION,
     Operation.CARDIO_PLAN: COACH_NOTES_VERSION,
     Operation.DAILY_BRIEFING: DAILY_BRIEFING_VERSION,
@@ -728,6 +741,47 @@ def _format_life_context(ctx: LifeContext | None) -> str:
 _OPEN_STATUS_NOTE = {"overdue": ", planned day passed", "today": ", planned for today"}
 
 
+def _yes_no(flag: bool | None, known: str, unknown: str) -> str:
+    if flag is None:
+        return f"unknown ({unknown}); not flagged"
+    return f"{'yes' if flag else 'no'} ({known})"
+
+
+def _format_recovery_flags(flags: RecoveryFlags | None) -> str:
+    """The recovery flags v2 principles trigger on (#296), as code computed them.
+
+    Missing data reads "unknown; not flagged", so the coach never infers a flag.
+    """
+    flags = flags or RecoveryFlags()
+    sleep = (
+        ""
+        if flags.sleep_minutes is None
+        else f"last night's sleep {flags.sleep_minutes // 60} h {flags.sleep_minutes % 60} min; "
+    )
+    if flags.hrv_below_band is None:
+        band = "unknown (no band or no 7-day avg)"
+    else:
+        band = "yes" if flags.hrv_below_band else "no"
+    return "\n".join(
+        [
+            "- poor_night: "
+            + _yes_no(
+                flags.poor_night,
+                f"{sleep}set at {POOR_NIGHT_MAX_SLEEP_H} h or less",
+                "no sleep duration for last night",
+            ),
+            "- low_hrv_streak: "
+            + _yes_no(
+                flags.low_hrv_streak,
+                "HRV below Garmin's Low threshold on each of the last"
+                f" {LOW_HRV_STREAK_DAYS} nights",
+                f"a night's HRV or Low threshold is missing in the last {LOW_HRV_STREAK_DAYS}",
+            ),
+            f"- HRV 7-day avg below the baseline band: {band}",
+        ]
+    )
+
+
 def _format_open_this_week(open_week: "OpenThisWeek | None") -> str:
     """The week's open sessions for the briefing, earliest planned day first (#218).
 
@@ -766,11 +820,13 @@ def daily_briefing_variables(
     resting_hr: "RestingHrSummary | None" = None,
     sleep_regularity: "SleepRegularitySummary | None" = None,
     zone2: "Zone2Summary | None" = None,
+    recovery_flags: RecoveryFlags | None = None,
 ) -> PromptVariables:
     """Format the Coaching context of a daily briefing LLM call.
 
     ``resting_hr`` adds one line to ``health_data`` (#201), not a variable of its own,
     so the bundled template set is unchanged (ADR 0003). None leaves it out.
+    ``recovery_flags`` (#296, prompt v9) is None-safe: every flag reads unknown.
     """
     if isinstance(planned_workout, list):
         formatted_workout = _format_planned_sessions(planned_workout)
@@ -790,6 +846,7 @@ def daily_briefing_variables(
         "vo2max_summary": _format_vo2max(vo2max),
         "sleep_regularity_summary": _format_sleep_regularity(sleep_regularity),
         "zone2_summary": _format_zone2(zone2),
+        "recovery_flags": _format_recovery_flags(recovery_flags),
         "life_context": _format_life_context(life_context),
         "output_schema": _coach_notes_schema(DailyBriefingEmail),
     }
@@ -1041,11 +1098,13 @@ def post_workout_variables(
     similar_activities: list[dict[str, Any]],
     health_context: dict[str, Any],
     life_context: LifeContext | None = None,
+    recovery_flags: RecoveryFlags | None = None,
 ) -> PromptVariables:
     """Format the Coaching context of a post-workout analysis LLM call.
 
     The gym-details and planned-session sections are conditional, so their
     variables carry their own heading and are empty when absent.
+    ``recovery_flags`` are the workout day's (#296, prompt v9).
     """
     has_planned = planned_session is not None
 
@@ -1070,6 +1129,7 @@ def post_workout_variables(
         ),
         "output_schema": _coach_notes_schema(PostWorkoutEmail),
         "life_context": _format_life_context(life_context),
+        "recovery_flags": _format_recovery_flags(recovery_flags),
     }
 
 

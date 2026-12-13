@@ -262,10 +262,11 @@ def test_bundled_store_serves_the_bundled_files() -> None:
 
 
 def test_a_bundled_prompt_records_its_operations_bundled_version() -> None:
-    """Post-workout is on the structured-output contract (prompt v5, #238)."""
+    """Post-workout is on the structured-output contract (prompt v5, #238), with the
+    recovery flags since v9 (#296)."""
     _, inputs = CASES["post_workout_swim_unplanned"]
     variables = PROMPT_VARIABLES[Operation.POST_WORKOUT](**inputs)
 
     served = BundledPrompts().serve(Operation.POST_WORKOUT, variables)
 
-    assert served.artifact_version == "bundled:v5"
+    assert served.artifact_version == "bundled:v9"

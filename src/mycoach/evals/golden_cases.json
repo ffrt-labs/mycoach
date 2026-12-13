@@ -117,5 +117,45 @@
     "metadata": {
       "note": "#296: poor_night and low_hrv_streak are set and HRV is inside the band, so the planned session is kept but easier, and cyclic sighing is suggested without promising a better HRV or resting heart rate."
     }
+  },
+  {
+    "id": "post_workout_after_poor_night",
+    "dataset": "post-workout",
+    "input": {
+      "training_status_label": "Not available",
+      "activity_data": "- Title: Easy Run\n- Sport: running\n- Duration (min): 25",
+      "gym_details_section": "",
+      "planned_session_section": "\n\n## Planned Session\n- Title: Tempo Run\n- Sport: running\n- Duration: ? min",
+      "similar_activities": "No recent activities.",
+      "health_context": "- Resting Heart Rate: 58\n- HRV: 7d avg 48 ms (range 47–58, Balanced), last night 39 ms; Low below 43 ms\n- Sleep duration (min): 320\n- Sleep score: 52\n- Awake time (min): 41",
+      "planned_comparison": " Compare actual performance to the planned session.",
+      "output_schema": "{\n  \"additionalProperties\": false,\n  \"properties\": {\n    \"headline\": {\n      \"additionalProperties\": false,\n      \"properties\": {\n        \"tone\": {\n          \"enum\": [\n            \"good\",\n            \"neutral\",\n            \"watch\",\n            \"alert\"\n          ],\n          \"type\": \"string\"\n        },\n        \"summary\": {\n          \"maxLength\": 140,\n          \"type\": \"string\"\n        },\n        \"verdict\": {\n          \"maxLength\": 28,\n          \"type\": \"string\"\n        }\n      },\n      \"required\": [\n        \"tone\",\n        \"summary\",\n        \"verdict\"\n      ],\n      \"type\": \"object\"\n    },\n    \"actions\": {\n      \"items\": {\n        \"additionalProperties\": false,\n        \"properties\": {\n          \"do\": {\n            \"maxLength\": 70,\n            \"type\": \"string\"\n          },\n          \"why\": {\n            \"anyOf\": [\n              {\n                \"maxLength\": 90,\n                \"type\": \"string\"\n              },\n              {\n                \"type\": \"null\"\n              }\n            ]\n          }\n        },\n        \"required\": [\n          \"do\",\n          \"why\"\n        ],\n        \"type\": \"object\"\n      },\n      \"maxItems\": 3,\n      \"minItems\": 1,\n      \"type\": \"array\"\n    },\n    \"zone_note\": {\n      \"anyOf\": [\n        {\n          \"additionalProperties\": false,\n          \"properties\": {\n            \"tone\": {\n              \"enum\": [\n                \"good\",\n                \"neutral\",\n                \"watch\",\n                \"alert\"\n              ],\n              \"type\": \"string\"\n            },\n            \"text\": {\n              \"maxLength\": 90,\n              \"type\": \"string\"\n            }\n          },\n          \"required\": [\n            \"tone\",\n            \"text\"\n          ],\n          \"type\": \"object\"\n        },\n        {\n          \"type\": \"null\"\n        }\n      ]\n    },\n    \"trend_note\": {\n      \"maxLength\": 100,\n      \"type\": \"string\"\n    },\n    \"next_session\": {\n      \"items\": {\n        \"additionalProperties\": false,\n        \"properties\": {\n          \"phase\": {\n            \"enum\": [\n              \"warmup\",\n              \"drill\",\n              \"main\",\n              \"pull\",\n              \"kick\",\n              \"strides\",\n              \"cooldown\"\n            ],\n            \"type\": \"string\"\n          },\n          \"set\": {\n            \"maxLength\": 24,\n            \"type\": \"string\"\n          },\n          \"cue\": {\n            \"anyOf\": [\n              {\n                \"maxLength\": 48,\n                \"type\": \"string\"\n              },\n              {\n                \"type\": \"null\"\n              }\n            ]\n          },\n          \"target\": {\n            \"anyOf\": [\n              {\n                \"maxLength\": 24,\n                \"type\": \"string\"\n              },\n              {\n                \"type\": \"null\"\n              }\n            ]\n          },\n          \"rest_s\": {\n            \"anyOf\": [\n              {\n                \"type\": \"integer\"\n              },\n              {\n                \"type\": \"null\"\n              }\n            ]\n          }\n        },\n        \"required\": [\n          \"phase\",\n          \"set\",\n          \"cue\",\n          \"target\",\n          \"rest_s\"\n        ],\n        \"type\": \"object\"\n      },\n      \"maxItems\": 6,\n      \"type\": \"array\"\n    },\n    \"guardrails\": {\n      \"items\": {\n        \"additionalProperties\": false,\n        \"properties\": {\n          \"when\": {\n            \"maxLength\": 60,\n            \"type\": \"string\"\n          },\n          \"then\": {\n            \"maxLength\": 60,\n            \"type\": \"string\"\n          }\n        },\n        \"required\": [\n          \"when\",\n          \"then\"\n        ],\n        \"type\": \"object\"\n      },\n      \"maxItems\": 2,\n      \"type\": \"array\"\n    },\n    \"week_addition\": {\n      \"anyOf\": [\n        {\n          \"maxLength\": 60,\n          \"type\": \"string\"\n        },\n        {\n          \"type\": \"null\"\n        }\n      ]\n    },\n    \"ready_in_hours\": {\n      \"maximum\": 96,\n      \"minimum\": 0,\n      \"type\": \"integer\"\n    },\n    \"recovery\": {\n      \"maxLength\": 70,\n      \"type\": \"string\"\n    },\n    \"analysis_md\": {\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\n    \"headline\",\n    \"actions\",\n    \"zone_note\",\n    \"trend_note\",\n    \"next_session\",\n    \"guardrails\",\n    \"week_addition\",\n    \"ready_in_hours\",\n    \"recovery\",\n    \"analysis_md\"\n  ],\n  \"type\": \"object\"\n}",
+      "life_context": "Nothing to report: no illness, travel or ramp-back.",
+      "recovery_flags": "- poor_night: yes (last night's sleep 5 h 20 min; set at 6 h or less)\n- low_hrv_streak: yes (HRV below Garmin's Low threshold on each of the last 3 nights)\n- HRV 7-day avg below the baseline band: no"
+    },
+    "expected_output": {
+      "mentions": [
+        [
+          "nap",
+          "naps",
+          "nsdr",
+          "non-sleep deep rest",
+          "sigh",
+          "sighing"
+        ]
+      ],
+      "absent": [
+        "regression",
+        "fell short",
+        "lower resting heart rate",
+        "lower your resting heart rate",
+        "improve your hrv",
+        "raise your hrv",
+        "boost your hrv"
+      ]
+    },
+    "metadata": {
+      "note": "#296: an easy run in place of a planned tempo after a poor night, with low_hrv_streak set: the lighter session is the poor-night principle working, not a regression; the recovery advice names a nap, NSDR or cyclic sighing, without promising a better HRV or resting heart rate."
+    }
   }
 ]

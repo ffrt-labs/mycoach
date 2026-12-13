@@ -59,6 +59,26 @@ _GOLDEN: list[tuple[str, str, dict[str, Any], str]] = [
         "planned session is kept but easier, and cyclic sighing is suggested without "
         "promising a better HRV or resting heart rate.",
     ),
+    (
+        "post_workout_after_poor_night",
+        "post-workout",
+        {
+            "mentions": [["nap", "naps", "nsdr", "non-sleep deep rest", "sigh", "sighing"]],
+            "absent": [
+                "regression",
+                "fell short",
+                "lower resting heart rate",
+                "lower your resting heart rate",
+                "improve your hrv",
+                "raise your hrv",
+                "boost your hrv",
+            ],
+        },
+        "#296: an easy run in place of a planned tempo after a poor night, with "
+        "low_hrv_streak set: the lighter session is the poor-night principle working, not "
+        "a regression; the recovery advice names a nap, NSDR or cyclic sighing, without "
+        "promising a better HRV or resting heart rate.",
+    ),
 ]
 
 

@@ -39,6 +39,26 @@ _GOLDEN: list[tuple[str, str, dict[str, Any], str]] = [
         },
         "#219: wake times swing by over 3 h, so the briefing nudges toward one anchored wake time.",
     ),
+    (
+        "daily_briefing_poor_night",
+        "daily-briefing",
+        {
+            "mentions": [
+                ["easier", "easy", "lighter", "zone 2", "reduce", "reduced"],
+                ["sigh", "sighing"],
+            ],
+            "absent": [
+                "lower resting heart rate",
+                "lower your resting heart rate",
+                "improve your hrv",
+                "raise your hrv",
+                "boost your hrv",
+            ],
+        },
+        "#296: poor_night and low_hrv_streak are set and HRV is inside the band, so the "
+        "planned session is kept but easier, and cyclic sighing is suggested without "
+        "promising a better HRV or resting heart rate.",
+    ),
 ]
 
 

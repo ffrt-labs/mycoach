@@ -680,6 +680,21 @@ async def test_a_trip_under_way_shows_its_day_equipment_and_back_home(
     assert "Back home" in resp.text
 
 
+async def test_the_travel_form_has_one_from_and_one_back_field(client: AsyncClient) -> None:
+    # Two inputs sharing a name make ``form.started_on`` a RadioNodeList whose value is
+    # "", so the trip silently started today whatever date was picked.
+    await _seed_user()
+
+    resp = await client.get("/")
+
+    form = re.search(r'<form onsubmit="travelling\(event\)".*?</form>', resp.text, re.S)
+    assert form is not None
+    assert form.group(0).count('name="started_on"') == 1
+    assert form.group(0).count('name="ended_on"') == 1
+    assert "Ill from" not in form.group(0)
+    assert resp.text.count('id="illness-earlier"') == 1
+
+
 @pytest.mark.parametrize("planned_return", [None, 2], ids=["open", "return-planned"])
 async def test_back_home_takes_the_trip_off_the_dashboard(
     client: AsyncClient, planned_return: int | None

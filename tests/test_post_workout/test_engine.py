@@ -141,6 +141,33 @@ class TestGeneratePostWorkoutAnalysis:
             )
             assert "- low_hrv_streak: yes" in user_message
 
+    async def test_a_longer_streak_constant_widens_the_nights_read(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The nights fetched follow ``LOW_HRV_STREAK_DAYS`` (#296)."""
+        monkeypatch.setattr("mycoach.coaching.hrv.LOW_HRV_STREAK_DAYS", 5)
+        async with test_session() as session:
+            user_id = await _create_user(session)
+            activity_id = await _create_activity(session, user_id)
+            for day in range(6, 11):
+                session.add(
+                    DailyHealthSnapshot(
+                        user_id=user_id,
+                        snapshot_date=date(2024, 6, day),
+                        sleep_duration_minutes=450,
+                        hrv_last_night_ms=38.0,
+                        hrv_baseline_low_upper=43.0,
+                    )
+                )
+            await session.commit()
+
+            mock_llm = _mock_llm_client()
+            await CoachingEngine(llm_client=mock_llm).generate_post_workout_analysis(
+                session, user_id, activity_id
+            )
+
+            assert "- low_hrv_streak: yes" in mock_llm.call.call_args.kwargs["user_message"]
+
     async def test_duplicate_raises(self) -> None:
         async with test_session() as session:
             user_id = await _create_user(session)

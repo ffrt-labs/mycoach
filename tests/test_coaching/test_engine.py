@@ -147,6 +147,34 @@ class TestGenerateDailyBriefing:
             assert "- low_hrv_streak: yes" in user_message
             assert "- HRV 7-day avg below the baseline band: yes" in user_message
 
+    async def test_a_longer_streak_constant_widens_the_nights_read(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The nights fetched follow ``LOW_HRV_STREAK_DAYS``: raising it can't leave the
+        streak unknown for want of data."""
+        monkeypatch.setattr("mycoach.coaching.hrv.LOW_HRV_STREAK_DAYS", 5)
+        async with test_session() as session:
+            user_id = await _create_user(session)
+            today = date(2024, 6, 10)
+            for days_ago in range(5):
+                session.add(
+                    DailyHealthSnapshot(
+                        user_id=user_id,
+                        snapshot_date=today - timedelta(days=days_ago),
+                        sleep_duration_minutes=450,
+                        hrv_last_night_ms=38.0,
+                        hrv_baseline_low_upper=43.0,
+                    )
+                )
+            await session.commit()
+
+            mock_llm = _mock_llm_client()
+            await CoachingEngine(llm_client=mock_llm).generate_daily_briefing(
+                session, user_id, today
+            )
+
+            assert "- low_hrv_streak: yes" in mock_llm.call.call_args.kwargs["user_message"]
+
     async def test_success(self) -> None:
         async with test_session() as session:
             user_id = await _create_user(session)

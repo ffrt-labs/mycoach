@@ -107,7 +107,7 @@ Body measurements (weight, waist) and Strength tests (grip, dead hang, farmer's 
 
 ## Coaching runs
 
-Each run is one LLM operation, or a group of them, over a **Coaching context** that coaching code builds from Health-data API queries. Before any prompt is assembled, the derived summaries (HRV against its baseline band, 7-day resting HR, sleep regularity, steps, weekly Zone 2, the VO2max trend, body trends, Strength tests) are **computed by code**. The prompt and the email get the same numbers. The LLM writes only Coach notes that interpret them. Every operation's system message ends with the [Coaching principles](../src/mycoach/prompts/principles/v1.md). See [METHODOLOGY.md](METHODOLOGY.md).
+Each run is one LLM operation, or a group of them, over a **Coaching context** that coaching code builds from Health-data API queries. Before any prompt is assembled, the derived summaries (HRV against its baseline band, 7-day resting HR, sleep regularity, steps, weekly Zone 2, the VO2max trend, body trends, Strength tests) are **computed by code**. The prompt and the email get the same numbers. The LLM writes only Coach notes that interpret them. Every operation's system message ends with the [Coaching principles](../src/mycoach/prompts/principles/v2.md). See [METHODOLOGY.md](METHODOLOGY.md).
 
 | Run | Operation(s) | Model tier | Schedule (default) | Manual trigger |
 |-----|--------------|-----------|--------------------|----------------|

@@ -65,7 +65,7 @@ The selection and interpretation of Observed health facts and Coaching artifacts
 _Avoid_: Health-data projection, prompt-ready health response
 
 **Coaching principles**:
-The versioned habit rules (`prompts/principles/v1.md`, from the Huberman Lab Neural Network Digest Vol. 1) appended to every coaching operation's system message. Each principle names the data that triggers it; the coach applies one only when the athlete's data gives a reason. It never recommends a supplement or a dose.
+The versioned habit rules (`prompts/principles/v2.md`, from the Huberman Lab Neural Network Digest Vol. 1 and *The Daily Blueprint*) appended to every coaching operation's system message. Each principle names the data that triggers it; the coach applies one only when the athlete's data gives a reason. Some triggers are flags computed by code (`poor_night`, `low_hrv_streak`). Habits are judged over the week, not the day. It never recommends a supplement or a dose.
 _Avoid_: Protocols, Huberman rules, supplement advice
 
 **Evidence tier**:

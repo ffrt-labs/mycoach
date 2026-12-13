@@ -18,7 +18,11 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
-from mycoach.coaching.hrv import low_hrv_streak
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from mycoach import health
+from mycoach.coaching import hrv
+from mycoach.coaching.athlete import athlete_id_for
 
 POOR_NIGHT_MAX_SLEEP_H = 6
 """A night of this many hours of Garmin sleep or less is a poor night. Study-derived:
@@ -89,10 +93,21 @@ def recovery_flags(
     """The flags for the day ``on``: its snapshot ``day`` and the snapshots before it
     (``get_health_trends``, each with its ``snapshot_date``)."""
     nights = [*previous, {**day, "snapshot_date": str(on)}] if day else list(previous)
-    hrv, low = day.get("hrv_7day_avg"), day.get("hrv_baseline_low")
+    avg, low = day.get("hrv_7day_avg"), day.get("hrv_baseline_low")
     return RecoveryFlags(
         poor_night=poor_night(day),
         sleep_minutes=day.get("sleep_duration_minutes"),
-        low_hrv_streak=low_hrv_streak(nights, on),
-        hrv_below_band=None if hrv is None or low is None else bool(hrv < low),
+        low_hrv_streak=hrv.low_hrv_streak(nights, on),
+        hrv_below_band=None if avg is None or low is None else bool(avg < low),
     )
+
+
+async def load_recovery_flags(
+    session: AsyncSession, user_id: int, day: Mapping[str, Any], on: date
+) -> RecoveryFlags:
+    """The flags for the day ``on`` (its snapshot ``day``), fetching the nights before it
+    the streak reads: ``LOW_HRV_STREAK_DAYS`` nights in all, the day's included."""
+    previous = await health.get_health_trends(
+        await athlete_id_for(session, user_id), hrv.LOW_HRV_STREAK_DAYS - 1, today=on
+    )
+    return recovery_flags(day, previous, on)

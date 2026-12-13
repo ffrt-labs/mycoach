@@ -47,6 +47,7 @@ Life-context rules:
 Daily target: 10,000 steps
 Yesterday: 12,431 steps
 7-day avg: 9,405/day (3/7 days at or above target)
+Below target: yes (the 7-day avg is under the daily target)
 Previous 7-day avg: 10,486/day
 Change: -1,081/day (-10.3%)
 Daily counts, oldest first: Mon 9,000; Tue 12,000; Wed no data; Thu 8,000; Fri 11,000; Sat 4,000; Sun 12,431

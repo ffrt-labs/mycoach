@@ -54,6 +54,7 @@ items as well as prompt-input goldens (#226):
 | `weekly_recap_2026_11_02` | `weekly-recap` | no *on paper / moved / shifted / fewer, firmer slots*; the headline quotes only the Completion line's 4/5 or 80% (#217) |
 | `daily_briefing_irregular_wake` | `daily-briefing` | the briefing nudges toward an anchored wake time (#219) |
 | `daily_briefing_poor_night` | `daily-briefing` | after a poor night with a low-HRV streak, the planned session is kept but easier and cyclic sighing is suggested, with no promise of a better HRV or resting heart rate (#296) |
+| `post_workout_after_poor_night` | `post-workout` | an easy run in place of a planned tempo after a poor night, with a low-HRV streak, is not called a regression; the recovery advice names a nap, NSDR or cyclic sighing, with no promise of a better HRV or resting heart rate (#296) |
 
 They are bundled in `src/mycoach/evals/golden_cases.json`, written from
 `tests/test_evals/golden_cases.py` (`python -m tests.test_evals.golden_cases`;

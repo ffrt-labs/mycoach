@@ -47,6 +47,19 @@ class TestSeed:
         assert "irregular" in briefing["input"]["sleep_regularity_summary"]
         assert briefing["expectedOutput"]["mentions"]
 
+    def test_the_poor_night_post_workout_case_lands_in_its_dataset(self) -> None:
+        """#296: the post-workout prompt gets the workout day's recovery flags."""
+        fake = FakeLangfuseAPI()
+
+        seed(fake)
+
+        [case] = items(fake, "post-workout").values()
+        assert case["id"] == "post_workout_after_poor_night"
+        assert "- poor_night: yes" in case["input"]["recovery_flags"]
+        assert "- low_hrv_streak: yes" in case["input"]["recovery_flags"]
+        assert "regression" in case["expectedOutput"]["absent"]
+        assert case["expectedOutput"]["mentions"]
+
     def test_seeding_again_updates_the_items_in_place(self) -> None:
         fake = FakeLangfuseAPI()
         seed(fake)

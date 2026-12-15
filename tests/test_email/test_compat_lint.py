@@ -1,6 +1,10 @@
 """The email-client compatibility lint (#307): CSS the mainstream email clients don't
 support fails, offline, from the vendored caniemail data."""
 
+import shutil
+import subprocess
+from pathlib import Path
+
 import pytest
 
 from mycoach.email import compat
@@ -88,3 +92,20 @@ def test_the_rule_list_is_the_vendored_caniemail_data_with_its_source() -> None:
     assert "gmail/desktop-webmail" in data.clients
     assert data.features["css-border-radius"].supported_by_all
     assert not data.features["css-position"].supported_by_all
+
+
+def test_make_check_runs_the_lint() -> None:
+    """The lint is its own target (``make lint-emails``) and ``make check`` runs it."""
+    if shutil.which("make") is None:
+        pytest.fail("make is not installed")
+    root = Path(__file__).resolve().parents[2]
+
+    dry_run = subprocess.run(
+        ["make", "--dry-run", "--always-make", "check"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+
+    assert "pytest -q tests/test_email/test_compat_lint.py" in dry_run

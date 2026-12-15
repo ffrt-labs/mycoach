@@ -103,6 +103,7 @@ machine instead:
 
 All of them run in `pytest` (`tests/test_email/test_content_contract.py`,
 `test_compat_lint.py`, `test_render_emails.py`), so `make check` and CI run them.
+`make lint-emails` runs the compatibility lint on its own, and `make check` runs it first.
 
 ## Scripts
 

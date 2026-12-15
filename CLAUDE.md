@@ -10,6 +10,7 @@ uv run python -m mycoach.tools.migrate        # apply both migration histories
 make check      # ruff, mypy, pytest and the logger tests; the Stop gate runs it (coming in #300)
 make dev-safe   # boot with fakes on :8000: no .env, fake LLM, scheduler and Langfuse off, emails written to .outbox/
 make render-emails  # every email kind and state from fixtures into .outbox/<kind>--<state>.html
+make lint-emails    # the email-client CSS compatibility lint; make check runs it
 make seed       # a synthetic dev athlete in dev-safe.db: about 30 days of data; rerun-safe
 make e2e        # Playwright against dev-safe (coming in #309)
 ```

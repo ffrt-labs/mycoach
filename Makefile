@@ -13,17 +13,16 @@ dev-safe:
 seed:
 	MYCOACH_ENV=dev-safe uv run python -m mycoach.tools.seed_dev
 
-# What CI runs (.github/workflows/quality.yml). pytest includes the email content
-# contract and the email-client compatibility lint (#307).
-.PHONY: check
-check:
-	uv run ruff format --check .
-	uv run ruff check src/ tests/ conftest.py
-	uv run mypy src/mycoach/
-	uv run pytest
-	node --test src/mycoach/static/logger/app.test.js
-
 # Every email kind and state from its fixture, into .outbox/<kind>--<state>.html (#307).
 .PHONY: render-emails
 render-emails:
 	uv run python -m mycoach.tools.render_emails
+
+# The email-client compatibility lint (#307): fails on CSS in any rendered email that a
+# mainstream client doesn't support, offline, from the vendored caniemail data.
+.PHONY: lint-emails
+lint-emails:
+	uv run pytest -q tests/test_email/test_compat_lint.py
+
+# make check runs the email lint first (#307); its other steps come from #300.
+check: lint-emails

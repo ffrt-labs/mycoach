@@ -3,7 +3,9 @@
 ## Commands
 
 ```bash
-# Run all tests (no .env needed: conftest.py pins fake settings and ignores any .env)
+# Run all tests (no .env needed: conftest.py pins fake settings and ignores any .env).
+# The email phone-render tests need Playwright's Chromium, installed once:
+uv run playwright install --only-shell chromium
 uv run pytest
 
 # Include the *_postgres tests (CI runs them; they need a superuser on a scratch Postgres 16)

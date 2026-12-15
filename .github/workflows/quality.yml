@@ -61,6 +61,10 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked
 
+      # tests/test_email/test_phone_render.py renders the emails in Chromium.
+      - name: Install Chromium for Playwright
+        run: uv run playwright install --with-deps --only-shell chromium
+
       # The suite needs no .env and no credentials: conftest.py pins fake settings.
       - name: pytest
         run: uv run pytest -q -rs --junitxml=pytest-report.xml

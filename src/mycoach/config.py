@@ -241,6 +241,13 @@ class Settings(BaseSettings):
         """Running in dev-safe mode (#301): fakes only, nothing real reachable."""
         return _is_dev_safe(self.env)
 
+    @property
+    def emails_on(self) -> bool:
+        """Whether the app builds and hands over its emails at all: when email is enabled,
+        and always in dev-safe, whose only backend is the outbox (#302, #305). Outside
+        dev-safe this is exactly ``email_enabled``, so no real send opens up."""
+        return self.email_enabled or self.dev_safe
+
     @model_validator(mode="after")
     def _dev_safe_has_no_real_credentials(self) -> "Settings":
         """Dev-safe refuses to start with a real credential set, and defaults the LLM

@@ -75,6 +75,40 @@ Without seeding, sync synthetic Garmin data with
 changes nothing), then generate today's briefing with
 `curl -X POST 'localhost:8000/api/coaching/today/generate'` and open the dashboard.
 
+### Running a scheduler job
+
+Dev-safe has no scheduler, so run a job by hand with `make run-job JOB=<id>`
+(`MYCOACH_ENV=dev-safe python -m mycoach.tools.run_job <id> [--day YYYY-MM-DD]`).
+The ids are `garmin_sync`, `daily_briefing`, `post_workout_analysis`,
+`weekly_plan` and `weekly_recap`. The job runs in the foreground and records its
+`job_runs` row as the scheduler would, then prints one JSON object: its status,
+the skip reason or error, every run it recorded (a failed Garmin login also
+records `garmin_auth_alert`), the coaching insights it wrote and the
+`.outbox/` files it produced. `daily_briefing` runs one briefing attempt (sync,
+then generate), not the time-of-day poll. `--day` is the athlete's local day,
+today by default.
+
+In dev-safe the jobs always build their emails and write them to `.outbox/`,
+even with `MYCOACH_EMAIL_ENABLED` false (`Settings.emails_on`). The athlete's
+own email preferences still apply. Outside dev-safe, email off still means no
+email.
+
+| Exit code | Meaning |
+|-----------|---------|
+| 0 | The job succeeded. |
+| 1 | The job failed; `error` says why. |
+| 2 | Bad arguments, or an unknown job id. |
+| 3 | The job skipped on purpose; `skip_reason` says why (for example, the recap already exists). |
+| 4 | Refused: `MYCOACH_ENV` is not `dev-safe`. Nothing ran and `.env` wasn't read. |
+
+After `make seed`, `weekly_recap` skips (exit 3) because the seed already
+recapped last week. To see a recap email, run it a week back:
+`make run-job JOB=weekly_recap DAY=<a day last week>` recaps the week before.
+Running a job twice usually skips the second time for the same reason.
+
+`make` reports any non-zero code as its own `Error N` and exits 2, so call
+`python -m mycoach.tools.run_job` directly when the exact code matters.
+
 ## Emails
 
 The redesign mockups in `docs/superpowers/specs/assets/2026-11-19-email-redesign/`

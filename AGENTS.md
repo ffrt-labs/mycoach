@@ -12,6 +12,7 @@ make dev-safe   # boot with fakes on :8000: no .env, fake LLM, scheduler and Lan
 make render-emails  # every email kind and state from fixtures into .outbox/<kind>--<state>.html
 make lint-emails    # the email-client CSS compatibility lint; make check runs it
 make seed       # a synthetic dev athlete in dev-safe.db: about 30 days of data; rerun-safe
+make run-job JOB=weekly_plan  # run one scheduler job in dev-safe; prints JSON, exit 0 ok, 1 failed, 3 skipped
 make e2e        # Playwright against dev-safe (coming in #309)
 ```
 

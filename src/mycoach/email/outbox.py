@@ -12,12 +12,17 @@ can anything else that renders emails for inspection.
 from datetime import UTC, datetime
 from pathlib import Path
 
-__all__ = ["write_to_outbox"]
+__all__ = ["outbox_document", "write_to_outbox"]
 
 
 def _comment_safe(text: str) -> str:
     """Text that can't end (or nest) the HTML comment it sits in."""
     return text.replace("--", "- -").replace("\n", " ")
+
+
+def outbox_document(subject: str, html: str, *, to: str = "") -> str:
+    """An outbox file's text: the HTML under a comment naming its subject and recipient."""
+    return f"<!--\nSubject: {_comment_safe(subject)}\nTo: {_comment_safe(to)}\n-->\n{html}"
 
 
 def write_to_outbox(
@@ -43,6 +48,5 @@ def write_to_outbox(
     while path.exists():
         path = directory / f"{stamp}-{kind}-{n}.html"
         n += 1
-    header = f"<!--\nSubject: {_comment_safe(subject)}\nTo: {_comment_safe(to)}\n-->\n"
-    path.write_text(header + html, encoding="utf-8")
+    path.write_text(outbox_document(subject, html, to=to), encoding="utf-8")
     return path

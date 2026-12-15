@@ -20,7 +20,13 @@ from tests.conftest import test_session as app_session
 @pytest.fixture
 def dev_safe(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     """MYCOACH_ENV=dev-safe in a directory whose `.env` holds real-looking credentials."""
-    for name in ("MYCOACH_OPENROUTER_API_KEY", "MYCOACH_LLM_PROVIDER", "CLAUDE_CODE_OAUTH_TOKEN"):
+    # The suite's conftest.py sets these; dev-safe must pick its own defaults.
+    for name in (
+        "MYCOACH_OPENROUTER_API_KEY",
+        "MYCOACH_LLM_PROVIDER",
+        "CLAUDE_CODE_OAUTH_TOKEN",
+        "MYCOACH_DB_URL",
+    ):
         monkeypatch.delenv(name, raising=False)
     (tmp_path / ".env").write_text(
         "MYCOACH_LLM_PROVIDER=openrouter\nMYCOACH_OPENROUTER_API_KEY=sk-or-real\n"

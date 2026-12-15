@@ -7,33 +7,8 @@ permissions:
   contents: read
 
 jobs:
-  quality:
-    name: ruff + mypy
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up uv
-        uses: astral-sh/setup-uv@v6
-
-      - name: Install dependencies
-        run: uv sync --locked
-
-      # Each check runs even if an earlier one fails, so one run reports all three.
-      - name: ruff format --check
-        run: uv run ruff format --check .
-
-      - name: ruff check
-        if: ${{ !cancelled() }}
-        run: uv run ruff check src/ tests/ conftest.py
-
-      - name: mypy
-        if: ${{ !cancelled() }}
-        run: uv run mypy src/mycoach/
-
-  pytest:
-    name: pytest (with Postgres)
+  check:
+    name: make check
     runs-on: ubuntu-latest
     # Production's engine (docker-compose.yml). The *_postgres tests create their own
     # throwaway databases and roles in it, so they need a superuser.
@@ -58,6 +33,7 @@ jobs:
       - name: Set up uv
         uses: astral-sh/setup-uv@v6
 
+      # Node for the logger tests comes from the nodejs-wheel-binaries dev dependency.
       - name: Install dependencies
         run: uv sync --locked
 
@@ -65,12 +41,15 @@ jobs:
       - name: Install Chromium for Playwright
         run: uv run playwright install --with-deps --only-shell chromium
 
-      # The suite needs no .env and no credentials: conftest.py pins fake settings.
-      - name: pytest
-        run: uv run pytest -q -rs --junitxml=pytest-report.xml
+      # The same target the Stop gate runs locally (#300), so the two can't drift. -k keeps
+      # going after a failed step, so one run reports every failing check. The suite needs
+      # no .env and no credentials: conftest.py pins fake settings.
+      - name: make check
+        run: make -k check PYTEST_ARGS="-rs --junitxml=pytest-report.xml"
 
       # A skipped test here means the Postgres tests silently stopped running.
       - name: No test was skipped
+        if: ${{ !cancelled() && hashFiles('pytest-report.xml') != '' }}
         run: |
           uv run python - <<'EOF'
           import sys
@@ -82,18 +61,3 @@ jobs:
               sys.exit(f"::error::{skipped} test(s) skipped; every test must run in CI")
           print("No test was skipped.")
           EOF
-
-  logger-js:
-    name: logger JS tests
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: node --test
-        run: node --test src/mycoach/static/logger/app.test.js

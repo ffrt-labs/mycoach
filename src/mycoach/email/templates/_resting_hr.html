@@ -2,7 +2,7 @@
 {% import "components/_layout.html" as ui %}
 {% from "components/_resting_hr_line.html" import resting_hr_line %}
 {% if rhr_line %}
-{% call ui.section(layout|default(none), "Resting HR") %}
+{% call ui.section(layout|default(none), "Resting HR", name="resting_hr") %}
     {{ resting_hr_line(rhr_line, margin_top=0) }}
 {% endcall %}
 {% endif %}

@@ -1,0 +1,15 @@
+{
+  "exercises": [
+    {
+      "exercise_id": null,
+      "exercise_name": "Back Squat",
+      "target_weight_kg": null,
+      "target_rpe": 7,
+      "rest_seconds": 120,
+      "adjustment_rationale": "Dev-safe canned adjustment: keep the routine as written.",
+      "notes": null
+    }
+  ],
+  "session_notes": "Canned dev-safe gym adjustment from the fake LLM provider.",
+  "estimated_duration_minutes": 60
+}

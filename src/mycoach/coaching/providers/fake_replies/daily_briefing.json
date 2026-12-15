@@ -1,0 +1,33 @@
+{
+  "readiness": "moderate",
+  "headline": {
+    "tone": "neutral",
+    "summary": "Dev-safe briefing from the fake LLM provider: a canned reply, not a real coach."
+  },
+  "options": [
+    {
+      "open_session_id": null,
+      "title": "Easy Zone 2 ride",
+      "steps": ["10 min easy warm-up", "40 min steady Zone 2", "5 min easy cool-down"],
+      "why": "A steady aerobic session keeps the week moving without strain.",
+      "recommended": true
+    }
+  ],
+  "guardrail": {
+    "when": "Heart rate drifts above Zone 2",
+    "then": "Ease off until it settles"
+  },
+  "sleep_note": "Aim for lights out by 22:30.",
+  "tonight": [
+    {"tone": "good", "text": "Put screens away for the last half hour before bed."}
+  ],
+  "key_metrics": {
+    "body_battery": null,
+    "hrv_last_night_avg": null,
+    "hrv_status_text": null,
+    "sleep_score": null,
+    "training_readiness": null,
+    "resting_hr": null
+  },
+  "analysis_md": "Canned dev-safe analysis. The fake LLM provider wrote this reply; no model saw the data."
+}

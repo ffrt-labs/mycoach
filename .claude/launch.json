@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "mycoach (dev-safe)",
+      "runtimeExecutable": "make",
+      "runtimeArgs": ["dev-safe"],
+      "port": 8000
+    }
+  ]
+}

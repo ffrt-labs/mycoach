@@ -126,6 +126,10 @@ def get_llm_client() -> LLMClient:
         from mycoach.coaching.providers.claude_code import ClaudeCodeClient
 
         return ClaudeCodeClient()
+    elif provider == "fake" and settings.dev_safe:
+        from mycoach.coaching.providers.fake import FakeLLMClient
+
+        return FakeLLMClient()
     else:
         raise ValueError(
             f"Unknown LLM provider: '{provider}'. Supported providers: claude_code, openrouter"

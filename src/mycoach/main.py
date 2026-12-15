@@ -45,6 +45,7 @@ from mycoach.api.routes.system import router as system_router
 from mycoach.clock import current_clock, refresh_clock, zone_choices
 from mycoach.config import announce_email_config, get_settings
 from mycoach.database import Base, async_session, engine
+from mycoach.dev_safe import ensure_dev_user
 from mycoach.email.coach_notes import PAGE_COPY
 from mycoach.logging_config import setup_logging
 from mycoach.observability.tracing import announce_langfuse_config, shutdown_tracer
@@ -90,13 +91,18 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     # The athlete's clock, from the trips with a time zone (#288): the pages read it
     # before the scheduler's first tick would refresh it.
+    settings = get_settings()
     async with async_session() as session:
+        if settings.dev_safe:
+            await ensure_dev_user(session)
         await refresh_clock(session)
 
-    # Start the background scheduler if not in test mode
-    settings = get_settings()
+    # Start the background scheduler, except in tests and in dev-safe (#301), where
+    # nothing may sync Garmin or send email on its own.
     scheduler = None
-    if settings.env != "test":
+    if settings.dev_safe:
+        logger.warning("DEV-SAFE MODE: fakes only, the background scheduler is off")
+    elif settings.env != "test":
         scheduler = create_scheduler(settings)
         scheduler.start()
         app.state.scheduler = scheduler

@@ -44,9 +44,17 @@ fresh worktree with no `.env` (`MYCOACH_ENV=dev-safe`):
 - The scheduler doesn't start and Langfuse is off.
 - Data lives in `./dev-safe.db`, never `mycoach.db`. Boot creates user 1 if missing.
 
-An empty database has no recovery data, so generate today's briefing with
-`curl -X POST 'localhost:8000/api/coaching/today/generate?force=true'`, then open
-the dashboard.
+`make seed` gives `dev-safe.db` a synthetic athlete (`mycoach.tools.seed_dev`):
+user 1 with a routine, a standing availability and 30 days of Garmin health,
+Garmin swims and runs and Logger gym sessions, ending today. The fake provider
+then writes this week's and last week's plans, last week's recap and an
+analysis of the latest gym session. The data is the same on every run, and a
+second run adds nothing. It refuses to run unless `MYCOACH_ENV` is `dev-safe` or
+`test`.
+
+A seeded database has today's recovery data, so the dashboard's briefing button
+(`POST /api/coaching/today/generate`) works. An unseeded one has none: that call
+answers 422 and only `?force=true` gets a briefing.
 
 ## Scripts
 

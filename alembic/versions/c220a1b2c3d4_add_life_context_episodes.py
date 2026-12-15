@@ -46,6 +46,10 @@ def upgrade() -> None:
     op.create_index(
         "ix_life_context_episodes_user_id", "life_context_episodes", ["user_id"], schema=schema
     )
+    if schema:
+        # The one-time cutover replays this as the superuser; the table is still the owner's.
+        for statement in db_roles.finalize_schema_statements(db_roles.COACHING):
+            op.execute(statement)
 
 
 def downgrade() -> None:

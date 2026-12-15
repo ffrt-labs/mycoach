@@ -3,15 +3,23 @@
 ## Commands
 
 ```bash
-# Run all tests
+# Run all tests (no .env needed: conftest.py pins fake settings and ignores any .env).
+# The email phone-render tests need Playwright's Chromium, installed once:
+uv run playwright install --only-shell chromium
 uv run pytest
+
+# Include the *_postgres tests (CI runs them; they need a superuser on a scratch Postgres 16)
+MYCOACH_TEST_PG_URL=postgresql+asyncpg://postgres@127.0.0.1:5432/postgres uv run pytest
+
+# The logger PWA's tests
+node --test src/mycoach/static/logger/app.test.js
 
 # Run a specific test file
 uv run pytest tests/test_api/test_system.py
 
-# Lint and format (CI runs these three on every pull request)
+# Lint and format (CI runs these, pytest with Postgres and the logger tests on every pull request)
 uv run ruff format --check .
-uv run ruff check src/ tests/
+uv run ruff check src/ tests/ conftest.py
 uv run mypy src/mycoach/
 
 # Apply formatting

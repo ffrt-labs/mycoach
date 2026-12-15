@@ -110,6 +110,15 @@ def _legacy_layout(conn_sync: Any) -> None:
         "ADD COLUMN activity_id INTEGER",
         # ... and before c187 (generation_error is that revision's to add).
         "ALTER TABLE public.planned_sessions DROP COLUMN generation_error",
+        # ... and before the later coaching revisions that add these: c215 (intent),
+        # c220/c221/c288/c289 (life context episodes), c243 (coach notes), c288 (run local day).
+        "ALTER TABLE public.planned_sessions DROP COLUMN intent",
+        "DROP TABLE public.life_context_episodes",
+        "ALTER TABLE public.weekly_plans DROP COLUMN coach_notes",
+        "ALTER TABLE public.job_runs DROP COLUMN local_day, DROP COLUMN local_week, "
+        "DROP COLUMN timezone",
+        # ... and before h207 (strength tests are that revision's to create).
+        "DROP TABLE public.strength_tests",
         "ALTER TABLE public.coaching_insights DROP COLUMN activity_external_id, "
         "DROP COLUMN revision, DROP COLUMN source_event_id, ADD COLUMN activity_id INTEGER",
         # ... and before h197 (the HRV baseline band is that revision's to add).
@@ -150,6 +159,18 @@ def _legacy_layout(conn_sync: Any) -> None:
     conn_sync.execute(text("DROP TABLE public.body_measurements"))  # #198
     conn_sync.execute(text("DROP TABLE public.prescription_fulfillments"))
     conn_sync.execute(text("ALTER TABLE public.users DROP COLUMN health_athlete_id"))
+    # The model is gone since #180, but the call log was still there before the seam: c184
+    # moves it into ``coaching`` and c180 drops it.
+    conn_sync.execute(
+        text(
+            "CREATE TABLE public.prompt_logs (id SERIAL PRIMARY KEY, "
+            "prompt_type VARCHAR(50) NOT NULL, prompt_version VARCHAR(10) NOT NULL, "
+            "model VARCHAR(100) NOT NULL, input_tokens INTEGER, output_tokens INTEGER, "
+            "latency_ms INTEGER, estimated_cost_usd DOUBLE PRECISION, prompt_text TEXT, "
+            "response_text TEXT, success BOOLEAN NOT NULL, error TEXT, "
+            "created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL)"
+        )
+    )
     conn_sync.execute(
         text("CREATE TABLE public.alembic_version (version_num varchar(32) NOT NULL PRIMARY KEY)")
     )
@@ -275,7 +296,7 @@ def test_tables_land_in_their_schemas_owned_by_their_owner(migrated: str) -> Non
 
 
 def test_two_histories_each_have_their_own_version_table(migrated: str) -> None:
-    assert _scalar(migrated, "SELECT version_num FROM public.alembic_version") == "c221a1b2c3d4"
+    assert _scalar(migrated, "SELECT version_num FROM public.alembic_version") == "c289a1b2c3d4"
     assert _scalar(migrated, "SELECT version_num FROM health.alembic_version") == "h207a1b2c3d4"
 
 
@@ -370,6 +391,7 @@ def test_analytics_views_read_health_and_grafana_still_reads_only_them(migrated:
     )
     assert views == [
         ("activities", "health_owner"),
+        ("body_measurements", "health_owner"),  # h206
         ("daily_metrics", "health_owner"),
         ("gym_sets", "health_owner"),
     ]
@@ -431,7 +453,11 @@ def test_downgrade_round_trips_on_postgres(migrated: str, monkeypatch: pytest.Mo
     command.downgrade(_cfg("alembic_health.ini", "alembic_health", migrated, monkeypatch), "base")
     command.downgrade(_cfg("alembic.ini", "alembic", migrated, monkeypatch), LEGACY_HEAD)
 
-    assert _tables(migrated, "public") >= COACHING_TABLES - {"prescription_fulfillments"}
+    # The seam's own table and c220's episodes are later than the pre-seam layout.
+    assert _tables(migrated, "public") >= COACHING_TABLES - {
+        "prescription_fulfillments",
+        "life_context_episodes",
+    }
     assert _rows(
         migrated,
         "SELECT prescribed_weight_kg, prescribed_reps FROM public.gym_workout_details "

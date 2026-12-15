@@ -70,21 +70,23 @@ def pytest_sessionstart(session: pytest.Session) -> None:
     _db_files_at_start.update(_app_db_files(session.config))
 
 
+def _touched_app_db_files(config: pytest.Config) -> list[str]:
+    now = _app_db_files(config)
+    return sorted(str(path) for path, meta in now.items() if _db_files_at_start.get(path) != meta)
+
+
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
-    touched = sorted(
-        str(path)
-        for path, meta in _app_db_files(session.config).items()
-        if _db_files_at_start.get(path) != meta
-    )
-    if not touched:
-        return
-    session.exitstatus = pytest.ExitCode.TESTS_FAILED
-    reporter = session.config.pluginmanager.get_plugin("terminalreporter")
-    message = (
-        "The run created or changed the app's database in the working directory or the "
-        f"repo: {', '.join(touched)}. Tests must use the throwaway database (conftest.py)."
-    )
-    if reporter is not None:
-        reporter.write_line(message, red=True, bold=True)
-    else:
-        print(message)
+    if _touched_app_db_files(session.config):
+        session.exitstatus = pytest.ExitCode.TESTS_FAILED
+
+
+def pytest_terminal_summary(
+    terminalreporter: pytest.TerminalReporter, config: pytest.Config
+) -> None:
+    touched = _touched_app_db_files(config)
+    if touched:
+        terminalreporter.write_sep("=", "app database touched", red=True, bold=True)
+        terminalreporter.write_line(
+            "The run created or changed the app's database in the working directory or the "
+            f"repo: {', '.join(touched)}. Tests must use the throwaway database (conftest.py)."
+        )

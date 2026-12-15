@@ -1,6 +1,7 @@
 PORT ?= 8000
 # Extra pytest flags, e.g. `make check PYTEST_ARGS="-x"`. CI adds its junit report here.
 PYTEST_ARGS ?=
+PYTEST_WORKERS ?= auto
 # Node from the nodejs-wheel-binaries dev dependency, so no system Node is needed.
 NODE ?= uv run python -m nodejs_wheel
 
@@ -17,8 +18,10 @@ lint:
 typecheck:
 	uv run mypy src/mycoach/
 
+# In parallel, one pytest-xdist worker per CPU (PYTEST_WORKERS=0 runs it in one process).
+# loadgroup keeps the Postgres tests on one worker: they share the cluster's roles.
 test:
-	uv run pytest -q $(PYTEST_ARGS)
+	uv run pytest -q -n $(PYTEST_WORKERS) --dist loadgroup $(PYTEST_ARGS)
 
 test-js:
 	$(NODE) --test src/mycoach/static/logger/app.test.js

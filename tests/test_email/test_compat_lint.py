@@ -103,7 +103,7 @@ def test_make_check_runs_the_lint() -> None:
 
     def recipe(target: str) -> str:
         return subprocess.run(
-            ["make", "--dry-run", "--always-make", target, "PYTEST_ARGS="],
+            ["make", "--dry-run", "--always-make", target, "PYTEST_ARGS=", "PYTEST_WORKERS=0"],
             cwd=root,
             capture_output=True,
             text=True,

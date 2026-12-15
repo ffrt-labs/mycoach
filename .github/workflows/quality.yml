@@ -92,7 +92,8 @@ jobs:
             || { sleep 15; uv run playwright install --with-deps --only-shell chromium; }
 
       # Every email fixture and the component gallery, desktop and phone, light and dark,
-      # against e2e/visual/baselines/ (#308). Offline: every outside request is blocked.
+      # against e2e/visual/baselines/ (#308). The main pages and the logger PWA against a
+      # seeded dev-safe app on 127.0.0.1 (#309). Offline: every outside request is blocked.
       - name: make e2e
         run: make e2e PYTEST_ARGS="-rs"
 

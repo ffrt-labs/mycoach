@@ -1,15 +1,44 @@
 {
   "sessions": [
     {
-      "day_of_week": 2,
-      "sport": "cycling",
+      "day_of_week": 1,
+      "sport": "swimming",
       "intent": "aerobic_base",
-      "title": "Easy Zone 2 ride",
-      "duration_minutes": 55,
+      "title": "Easy aerobic swim",
+      "duration_minutes": 45,
+      "focus": "Long, relaxed strokes at an easy effort.",
+      "blocks": [
+        {"phase": "warmup", "set": "300 m easy", "cue": "Mixed strokes", "target": "Easy", "rest_s": null},
+        {"phase": "drill", "set": "4 x 50 m drill", "cue": "Catch-up", "target": "Easy", "rest_s": 20},
+        {"phase": "main", "set": "6 x 200 m", "cue": "Even pace", "target": "Zone 2", "rest_s": 30},
+        {"phase": "cooldown", "set": "200 m easy", "cue": null, "target": "Easy", "rest_s": null}
+      ],
+      "foot": null
+    },
+    {
+      "day_of_week": 2,
+      "sport": "running",
+      "intent": "aerobic_base",
+      "title": "Easy Zone 2 run",
+      "duration_minutes": 40,
       "focus": "Steady aerobic work.",
       "blocks": [
         {"phase": "warmup", "set": "10 min easy", "cue": null, "target": "Zone 1", "rest_s": null},
-        {"phase": "main", "set": "40 min steady", "cue": "Even cadence", "target": "Zone 2", "rest_s": null},
+        {"phase": "main", "set": "25 min steady", "cue": "Even cadence", "target": "Zone 2", "rest_s": null},
+        {"phase": "cooldown", "set": "5 min easy", "cue": null, "target": "Zone 1", "rest_s": null}
+      ],
+      "foot": null
+    },
+    {
+      "day_of_week": 5,
+      "sport": "running",
+      "intent": "aerobic_base",
+      "title": "Long easy run",
+      "duration_minutes": 75,
+      "focus": "Time on feet at a conversational pace.",
+      "blocks": [
+        {"phase": "warmup", "set": "10 min easy", "cue": null, "target": "Zone 1", "rest_s": null},
+        {"phase": "main", "set": "60 min steady", "cue": "Conversational", "target": "Zone 2", "rest_s": null},
         {"phase": "cooldown", "set": "5 min easy", "cue": null, "target": "Zone 1", "rest_s": null}
       ],
       "foot": null

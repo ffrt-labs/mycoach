@@ -1,6 +1,7 @@
 PORT ?= 8000
 # Extra pytest flags, e.g. `make check PYTEST_ARGS="-x"`. CI adds its junit report here.
 PYTEST_ARGS ?=
+PYTEST_WORKERS ?= auto
 # Node from the nodejs-wheel-binaries dev dependency, so no system Node is needed.
 NODE ?= uv run python -m nodejs_wheel
 
@@ -17,8 +18,10 @@ lint:
 typecheck:
 	uv run mypy src/mycoach/
 
+# In parallel, one pytest-xdist worker per CPU (PYTEST_WORKERS=0 runs it in one process).
+# loadgroup keeps the Postgres tests on one worker: they share the cluster's roles.
 test:
-	uv run pytest -q $(PYTEST_ARGS)
+	uv run pytest -q -n $(PYTEST_WORKERS) --dist loadgroup $(PYTEST_ARGS)
 
 test-js:
 	$(NODE) --test src/mycoach/static/logger/app.test.js
@@ -50,13 +53,11 @@ render-emails:
 	uv run python -m mycoach.tools.render_emails
 
 # The email-client compatibility lint (#307): fails on CSS in any rendered email that a
-# mainstream client doesn't support, offline, from the vendored caniemail data.
+# mainstream client doesn't support, offline, from the vendored caniemail data. This runs
+# it on its own; make check already runs it inside `make test`, so it isn't a prerequisite.
 .PHONY: lint-emails
 lint-emails:
 	uv run pytest -q tests/test_email/test_compat_lint.py
-
-# make check runs the email lint first (#307); its other steps come from #300.
-check: lint-emails
 
 # The browser suites (#308): every email fixture and the component gallery screenshotted
 # in Chromium at desktop and phone width, light and dark, against e2e/visual/baselines/.

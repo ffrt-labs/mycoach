@@ -45,6 +45,7 @@ dev = [
     "playwright>=1.66.0",
     "nodejs-wheel-binaries>=22",
     "pillow>=11",
+    "pytest-xdist>=3.9.0",
 ]
 
 [build-system]

@@ -20,7 +20,8 @@ from mycoach.observability.tracing import NoopTracer, set_tracer
 # A file, not ``:memory:``: an in-memory engine shares one connection among every session, so
 # the health module's own session (a second connection in production) would roll back
 # whatever the test's coaching session has flushed and not yet committed. Real separate
-# connections keep the tests honest about the seam (ticket #186).
+# connections keep the tests honest about the seam (ticket #186). Under pytest-xdist
+# (``make test`` runs ``-n auto``) each worker imports this module, so each gets its own file.
 _DB_FILE = Path(tempfile.mkdtemp(prefix="mycoach-tests-")) / "test.db"
 atexit.register(shutil.rmtree, _DB_FILE.parent, ignore_errors=True)
 test_engine = create_async_engine(f"sqlite+aiosqlite:///{_DB_FILE}", echo=False).execution_options(
@@ -36,6 +37,21 @@ async def override_get_db() -> AsyncGenerator[AsyncSession, None]:
 
 app.dependency_overrides[get_db] = override_get_db
 health_runtime.configure(test_session)
+
+POSTGRES_GROUP = "postgres"
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """Run every Postgres test on one xdist worker (``--dist loadgroup``).
+
+    Each makes its own database, but roles (``mycoach``, ``grafana_role``, the runtime
+    logins) are cluster-wide, and the tests create, grant and drop them: two workers at once
+    would race on them. ``tryfirst`` so the mark is there when xdist reads it.
+    """
+    for item in items:
+        if item.path.name.endswith("_postgres.py"):
+            item.add_marker(pytest.mark.xdist_group(POSTGRES_GROUP))
 
 
 @pytest.fixture(autouse=True)

@@ -11,6 +11,9 @@ make check
 # The email phone-render tests need Playwright's Chromium, installed once:
 uv run playwright install --only-shell chromium
 uv run pytest
+# make test runs the same suite in parallel (pytest-xdist, one worker per CPU; the
+# Postgres tests share one worker). PYTEST_WORKERS=0 runs it in one process.
+make test
 
 # Include the *_postgres tests (CI runs them; they need a superuser on a scratch Postgres 16)
 MYCOACH_TEST_PG_URL=postgresql+asyncpg://postgres@127.0.0.1:5432/postgres uv run pytest
@@ -23,7 +26,7 @@ uv run pytest tests/test_api/test_system.py
 
 # Lint and format (`make lint`; CI runs `make check` with Postgres on every pull request)
 uv run ruff format --check .
-uv run ruff check src/ tests/ conftest.py
+uv run ruff check src/ tests/ e2e/ conftest.py
 uv run mypy src/mycoach/
 
 # Apply formatting
@@ -69,8 +72,11 @@ fresh worktree with no `.env` (`MYCOACH_ENV=dev-safe`):
 
 `make seed` gives `dev-safe.db` a synthetic athlete (`mycoach.tools.seed_dev`):
 user 1 with a routine, a standing availability and 30 days of Garmin health,
-Garmin swims and runs and Logger gym sessions, ending today. The fake provider
-then writes this week's and last week's plans, last week's recap and an
+Garmin swims and runs and Logger gym sessions, ending today. The Garmin data
+comes from the same fake source as the dev-safe sync, and its week matches the
+seeded availability (gym Monday and Thursday from the Logger, swim Tuesday, run
+Wednesday and Saturday), so a sync afterwards adds no activities. The fake
+provider then writes this week's and last week's plans, last week's recap and an
 analysis of the latest gym session. The data is the same on every run, and a
 second run adds nothing. It refuses to run unless `MYCOACH_ENV` is `dev-safe` or
 `test`.
@@ -153,8 +159,8 @@ machine instead:
 
 All of them run in `pytest` (`tests/test_email/test_content_contract.py`,
 `test_compat_lint.py`, `test_render_emails.py`, `test_gallery.py`), so `make check`
-and CI run them. `make lint-emails` runs the compatibility lint on its own, and
-`make check` runs it first.
+and CI run them. `make lint-emails` runs the compatibility lint on its own; `make check` runs it
+as part of `make test`.
 
 ### Screenshots
 

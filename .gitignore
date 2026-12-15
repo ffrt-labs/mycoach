@@ -45,3 +45,6 @@ ralph-once.sh
 
 # Dev-safe email outbox (#302)
 .outbox/
+
+# Visual suite failures: before/after/diff screenshots (#308)
+e2e/visual/artifacts/

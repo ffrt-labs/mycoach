@@ -44,6 +44,7 @@ dev = [
     "pytest-cov>=7.0.0",
     "playwright>=1.66.0",
     "nodejs-wheel-binaries>=22",
+    "pillow>=11",
 ]
 
 [build-system]

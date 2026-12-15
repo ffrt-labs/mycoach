@@ -4,7 +4,8 @@
 
 Writes ``<kind>--<state>.html`` (``weekly_recap--nothing_logged.html``) for each of
 ``mycoach.email.fixtures.FIXTURES`` into ``DIR`` (default ``.outbox/``), in the
-outbox's format: the HTML under a comment naming its subject and recipient. A rerun
+outbox's format: the HTML under a comment naming its subject and recipient, plus the
+component gallery (#308, ``mycoach.email.gallery``) as ``gallery.html``. A rerun
 overwrites the same files with the same bytes. Nothing is sent and nothing is read
 from ``.env``, the database or the network.
 """
@@ -18,8 +19,10 @@ DEFAULT_OUT = Path(".outbox")
 
 
 def render_all(out: Path) -> list[Path]:
-    """Write every fixture's email into ``out`` and return the paths, in fixture order."""
+    """Write every fixture's email into ``out``, in fixture order, then the gallery;
+    return the paths."""
     from mycoach.email.fixtures import FIXTURES
+    from mycoach.email.gallery import render_gallery
     from mycoach.email.outbox import outbox_document
 
     out.mkdir(parents=True, exist_ok=True)
@@ -31,6 +34,9 @@ def render_all(out: Path) -> list[Path]:
             outbox_document(email.subject, email.html, to=email.settings.email_to).encode()
         )
         paths.append(path)
+    gallery = out / "gallery.html"
+    gallery.write_bytes(render_gallery().encode())
+    paths.append(gallery)
     return paths
 
 

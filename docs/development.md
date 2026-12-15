@@ -144,9 +144,40 @@ machine instead:
 - **Design tokens** (`mycoach.email.design_tokens`, #306): no raw colour or font in a
   template.
 
+- **Component gallery** (`mycoach.email.gallery`, `templates/gallery.html`, #308):
+  every macro in `templates/components/` and every partial, rendered from the
+  fixtures' views on one page with the emails' style sheet and dark mode. It replaces
+  the static status-components mockup as the visual reference. `make render-emails`
+  writes it to `.outbox/gallery.html`. A new component needs an entry
+  (`tests/test_email/test_gallery.py` fails otherwise).
+
 All of them run in `pytest` (`tests/test_email/test_content_contract.py`,
-`test_compat_lint.py`, `test_render_emails.py`), so `make check` and CI run them.
-`make lint-emails` runs the compatibility lint on its own, and `make check` runs it first.
+`test_compat_lint.py`, `test_render_emails.py`, `test_gallery.py`), so `make check`
+and CI run them. `make lint-emails` runs the compatibility lint on its own, and
+`make check` runs it first.
+
+### Screenshots
+
+`make e2e` screenshots every fixture and the gallery in Chromium at 600 px (desktop)
+and 344 px (the Gmail app on a phone), light and dark, and compares each with its
+PNG in `e2e/visual/baselines/` (`e2e/visual/test_email_screenshots.py`). It needs
+Playwright's Chromium once: `uv run playwright install --only-shell chromium`.
+
+- **Threshold** (`e2e/visual/compare.py`): a pixel differs when a colour channel moved
+  by more than 4/255; a screenshot fails when more than 50 pixels differ or its size
+  changed. A failure writes `<shot>-before.png`, `-after.png` and `-diff.png` (changes
+  in red) to `e2e/visual/artifacts/`; CI uploads them as `screenshot-diffs`.
+- **Determinism** (`e2e/visual/browser.py`): no network (every request is blocked,
+  and the Google Fonts stylesheet is answered with the IBM Plex files vendored in
+  `e2e/visual/fonts/`), no system font for text (a test fails if one is used), device
+  scale factor 1, no hinting or LCD text. The Chromium build is pinned by `playwright`
+  in `uv.lock` and recorded in `e2e/visual/browser.txt`; another build fails the run.
+- **Changing what an email looks like**: run `make e2e-update-baselines` and commit
+  the new baselines with the template, component or token change. CI's baseline rule
+  (`python -m mycoach.tools.check_baselines origin/main`) fails a PR whose baselines
+  change without anything under `src/mycoach/email/` or `e2e/visual/` changing too.
+- **Bumping Playwright** changes the browser: re-record the baselines in the same PR
+  (`browser.txt` changes with them, which satisfies the rule).
 
 ## Scripts
 

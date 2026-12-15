@@ -23,7 +23,7 @@ uv run pytest tests/test_api/test_system.py
 
 # Lint and format (`make lint`; CI runs `make check` with Postgres on every pull request)
 uv run ruff format --check .
-uv run ruff check src/ tests/ conftest.py
+uv run ruff check src/ tests/ e2e/ conftest.py
 uv run mypy src/mycoach/
 
 # Apply formatting
@@ -153,8 +153,8 @@ machine instead:
 
 All of them run in `pytest` (`tests/test_email/test_content_contract.py`,
 `test_compat_lint.py`, `test_render_emails.py`, `test_gallery.py`), so `make check`
-and CI run them. `make lint-emails` runs the compatibility lint on its own, and
-`make check` runs it first.
+and CI run them. `make lint-emails` runs the compatibility lint on its own; `make check` runs it
+as part of `make test`.
 
 ### Screenshots
 

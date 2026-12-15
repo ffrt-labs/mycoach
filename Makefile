@@ -50,13 +50,11 @@ render-emails:
 	uv run python -m mycoach.tools.render_emails
 
 # The email-client compatibility lint (#307): fails on CSS in any rendered email that a
-# mainstream client doesn't support, offline, from the vendored caniemail data.
+# mainstream client doesn't support, offline, from the vendored caniemail data. This runs
+# it on its own; make check already runs it inside `make test`, so it isn't a prerequisite.
 .PHONY: lint-emails
 lint-emails:
 	uv run pytest -q tests/test_email/test_compat_lint.py
-
-# make check runs the email lint first (#307); its other steps come from #300.
-check: lint-emails
 
 # The browser suites (#308): every email fixture and the component gallery screenshotted
 # in Chromium at desktop and phone width, light and dark, against e2e/visual/baselines/.

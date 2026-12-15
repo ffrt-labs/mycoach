@@ -1,12 +1,15 @@
 """Agents can't read the athlete's personal data or real credentials (#298).
 
-The checked-in ``.claude/settings.json`` denies Read on every personal-data path. Claude Code
-also applies Read denies to its Bash sandbox, so ``cat .env`` is refused as well.
+The checked-in ``.claude/settings.json`` denies Read on every personal-data path. The rules
+are relative to the session's working directory, so they cover a session started in the main
+checkout, not the main checkout's files seen from a worktree session; those need absolute
+paths in the user's own settings. This only checks the rules are present.
 """
 
 import importlib.util
 import json
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -47,3 +50,19 @@ def test_readme_python_module_commands_exist() -> None:
     assert "mycoach.tools.migrate" in modules
     for module in modules:
         assert importlib.util.find_spec(module) is not None, module
+
+
+@pytest.mark.parametrize(
+    ("path", "protected"),
+    [
+        ("e2e/visual/baselines/daily_briefing--default--desktop-light.png", True),
+        ("e2e/visual/test_email_screenshots.py", False),
+        ("src/mycoach/main.py", False),
+    ],
+)
+def test_harness_protects_the_screenshot_baselines(path: str, protected: bool) -> None:
+    """The Stop gate flags a changed baseline: PROTECTED_PATTERN is an extended regex over
+    repo-relative paths, read by sourcing .claude/harness.env in bash."""
+    script = '. .claude/harness.env; printf "%s\\n" "$1" | grep -Eq "$PROTECTED_PATTERN"'
+    result = subprocess.run(["bash", "-c", script, "_", path], cwd=ROOT)
+    assert (result.returncode == 0) is protected

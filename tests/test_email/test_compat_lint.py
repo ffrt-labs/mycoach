@@ -95,17 +95,32 @@ def test_the_rule_list_is_the_vendored_caniemail_data_with_its_source() -> None:
 
 
 def test_make_check_runs_the_lint() -> None:
-    """The lint is its own target (``make lint-emails``) and ``make check`` runs it."""
+    """The lint is its own target (``make lint-emails``), and ``make check`` runs it once:
+    ``make test``'s pytest run collects it, so no extra prerequisite runs it again."""
     if shutil.which("make") is None:
         pytest.fail("make is not installed")
     root = Path(__file__).resolve().parents[2]
 
-    dry_run = subprocess.run(
-        ["make", "--dry-run", "--always-make", "check"],
+    def recipe(target: str) -> str:
+        return subprocess.run(
+            ["make", "--dry-run", "--always-make", target, "PYTEST_ARGS="],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+
+    assert "pytest -q tests/test_email/test_compat_lint.py" in recipe("lint-emails")
+    assert "tests/test_email/test_compat_lint.py" not in recipe("check")
+
+    (test_cmd,) = [line for line in recipe("test").splitlines() if "pytest" in line]
+    collected = subprocess.run(
+        [*test_cmd.split(), "--collect-only", "-p", "no:cacheprovider"],
         cwd=root,
         capture_output=True,
         text=True,
-        check=True,
-    ).stdout
-
-    assert "pytest -q tests/test_email/test_compat_lint.py" in dry_run
+    )
+    assert collected.returncode == 0, collected.stdout[-2000:] + collected.stderr[-2000:]
+    assert "tests/test_email/test_compat_lint.py::test_make_check_runs_the_lint" in (
+        collected.stdout
+    )

@@ -25,10 +25,10 @@
       {% endfor %}
     </table>
     {% if view.overloaded %}
-    <div class="c-watch" style="margin-top:16px;padding:12px 16px;border-radius:10px;border:1px solid;font:400 14px/1.5 'IBM Plex Sans',sans-serif;">More sessions open than days left.</div>
+    <div class="c-watch" style="margin-top:16px;padding:12px 16px;border-radius:10px;border:1px solid;font:400 14px/1.5 {{ fonts.sans }};">More sessions open than days left.</div>
     {% endif %}
     {% else %}
-    <div class="c-good" style="padding:12px 16px;border-radius:10px;border:1px solid;font:600 14px 'IBM Plex Sans',sans-serif;">Every planned session is done.</div>
+    <div class="c-good" style="padding:12px 16px;border-radius:10px;border:1px solid;font:600 14px {{ fonts.sans }};">Every planned session is done.</div>
     {% endif %}
 {% endcall %}
 {% endif %}
@@ -50,7 +50,7 @@
       {%- for row in view.rows %}{% set c = row.compact %}<span class="{{ c.css }}" style="margin-right:8px;"><b>{{ row.day|upper }}</b> {{ c.label }}</span>{% endfor -%}
     </div>
     {% else %}
-    <div class="c-good" style="padding:12px 16px;border-radius:10px;border:1px solid;font:600 14px 'IBM Plex Sans',sans-serif;">Every planned session is done.</div>
+    <div class="c-good" style="padding:12px 16px;border-radius:10px;border:1px solid;font:600 14px {{ fonts.sans }};">Every planned session is done.</div>
     {% endif %}
 {% endcall %}
 {% endif %}

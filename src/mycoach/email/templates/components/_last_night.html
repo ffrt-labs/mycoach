@@ -36,7 +36,7 @@
 {% call ui.section(layout, "Tonight") %}
     {%- call(tip) box_rows([tips], "tonight", "tip c-neutral", "padding:16px;border-radius:10px;", gap_class="grid-gap tip-gap") %}
             {% if tip.chip %}<div style="margin-bottom:8px;">{{ ui.chip(tip.chip) }}</div>{% endif %}
-            <div class="strong" style="font:600 14px/1.5 'IBM Plex Sans',sans-serif;">{{ tip.text }}</div>
+            <div class="strong" style="font:600 14px/1.5 {{ fonts.sans }};">{{ tip.text }}</div>
     {%- endcall %}
 {% endcall %}
 {% endif %}

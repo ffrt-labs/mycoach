@@ -38,6 +38,24 @@ version with updated golden files in `tests/test_coaching/golden_prompts/` (ADR 
 A change to what the coach tracks, or to a threshold it reads, also follows the
 checklist in [METHODOLOGY.md](METHODOLOGY.md#adding-or-changing-a-rule).
 
+## Dev-safe mode
+
+`make dev-safe` boots the app on http://127.0.0.1:8000 with fakes only, from a
+fresh worktree with no `.env` (`MYCOACH_ENV=dev-safe`):
+
+- `.env` is never read, so its real credentials can't reach the app.
+- Boot fails, naming the variable, if a real credential is set in the
+  environment: Garmin, OpenRouter, the Claude Code token, Langfuse, or an email
+  transport (Resend or SMTP).
+- Coaching uses the `fake` LLM provider, which answers each operation with a
+  canned reply from `src/mycoach/coaching/providers/fake_replies/`.
+- The scheduler doesn't start and Langfuse is off.
+- Data lives in `./dev-safe.db`, never `mycoach.db`. Boot creates user 1 if missing.
+
+An empty database has no recovery data, so generate today's briefing with
+`curl -X POST 'localhost:8000/api/coaching/today/generate?force=true'`, then open
+the dashboard.
+
 ## Scripts
 
 ### Fetch raw Garmin data

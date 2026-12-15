@@ -352,7 +352,7 @@ def _dark_rule(html: str, css_class: str) -> re.Match[str]:
 
 def test_a_tile_sub_lines_tone_keeps_its_colour_in_dark_mode() -> None:
     """The dark ``.muted`` override must not wipe a good/watch/alert sub-line."""
-    from mycoach.email.tones import CHIP_STYLES
+    from mycoach.email.design_tokens import CHIP_STYLES
 
     html = _render(planned=SWIM_PLAN, history=[LAST_SWIM])
     subs = re.findall(r'<div class="muted tone-(\w+)" style="([^"]*)">', html)
@@ -379,7 +379,7 @@ def test_the_zone_bar_colours_come_from_classes_with_dark_overrides() -> None:
 
 
 def test_the_trend_tables_improved_value_keeps_its_colour_in_dark_mode() -> None:
-    from mycoach.email.tones import CHIP_STYLES
+    from mycoach.email.design_tokens import CHIP_STYLES
 
     html = _render(history=[LAST_SWIM, OLDER_SWIM])
     trend = _section(html, "Trend · last 3 swims")

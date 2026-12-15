@@ -1,13 +1,52 @@
 import logging
+import os
+from collections.abc import Mapping
 from pathlib import Path
 
 from pydantic import AliasChoices, Field, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
 
 logger = logging.getLogger(__name__)
 
 DEFAULT_PROMPT_CACHE_TTL = 300
 DEFAULT_OPENROUTER_MODEL = "deepseek/deepseek-v4-pro"
+
+# Dev-safe mode (#301): ``MYCOACH_ENV=dev-safe`` boots the app with fakes only, for an
+# agent or a fresh worktree. It never reads ``.env`` and refuses to start while any
+# setting in ``REAL_CREDENTIALS`` holds a value, so nothing real (Garmin, an LLM,
+# Langfuse, email) can be reached. ``Settings.dev_safe`` is the one check the rest of
+# the app asks.
+DEV_SAFE = "dev-safe"
+DEV_SAFE_DB_URL = "sqlite+aiosqlite:///./dev-safe.db"
+DEV_SAFE_LLM_PROVIDER = "fake"
+REAL_CREDENTIALS: Mapping[str, str] = {
+    "garmin_email": "MYCOACH_GARMIN_EMAIL",
+    "garmin_password": "MYCOACH_GARMIN_PASSWORD",
+    "openrouter_api_key": "MYCOACH_OPENROUTER_API_KEY",
+    "claude_code_oauth_token": "CLAUDE_CODE_OAUTH_TOKEN",
+    "langfuse_base_url": "LANGFUSE_BASE_URL",
+    "langfuse_public_key": "LANGFUSE_PUBLIC_KEY",
+    "langfuse_secret_key": "LANGFUSE_SECRET_KEY",
+    "email_resend_api_key": "MYCOACH_EMAIL_RESEND_API_KEY",
+    "email_smtp_host": "MYCOACH_EMAIL_SMTP_HOST",
+    "email_smtp_user": "MYCOACH_EMAIL_SMTP_USER",
+    "email_smtp_password": "MYCOACH_EMAIL_SMTP_PASSWORD",
+}
+"""Setting -> the variable that sets it, for every credential dev-safe refuses."""
+
+
+def _is_dev_safe(value: object) -> bool:
+    return isinstance(value, str) and value.strip().lower() == DEV_SAFE
+
+
+def dev_safe_requested(environ: Mapping[str, str] | None = None) -> bool:
+    """Whether the process environment asks for dev-safe (names case-insensitive, as
+    ``Settings`` reads them). Only the environment counts: ``.env`` is never read to
+    find out, so a ``.env`` cannot switch dev-safe off."""
+    environ = os.environ if environ is None else environ
+    return any(
+        name.lower() == "mycoach_env" and _is_dev_safe(value) for name, value in environ.items()
+    )
 
 
 class Settings(BaseSettings):
@@ -19,7 +58,24 @@ class Settings(BaseSettings):
         # Ignore env vars that are no longer mapped to a setting (e.g. the
         # retired Hevy web-API credentials) so stale .env files don't break boot.
         extra="ignore",
+        # A refused boot must not print the secrets it was given (#301).
+        hide_input_in_errors=True,
     )
+
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[PydanticBaseSettingsSource, ...]:
+        init_kwargs = getattr(init_settings, "init_kwargs", {})
+        if dev_safe_requested() or _is_dev_safe(init_kwargs.get("env")):
+            # Dev-safe never reads .env: it holds the real credentials.
+            return (init_settings, env_settings, file_secret_settings)
+        return (init_settings, env_settings, dotenv_settings, file_secret_settings)
 
     # App
     env: str = "development"
@@ -178,6 +234,39 @@ class Settings(BaseSettings):
         # The deploy writes the variable even when the GitHub variable is unset.
         return value.strip() if isinstance(value, str) else value
 
+    @property
+    def dev_safe(self) -> bool:
+        """Running in dev-safe mode (#301): fakes only, nothing real reachable."""
+        return _is_dev_safe(self.env)
+
+    @model_validator(mode="after")
+    def _dev_safe_has_no_real_credentials(self) -> "Settings":
+        """Dev-safe refuses to start with a real credential set, and defaults the LLM
+        provider and the database to the fake provider and a throwaway SQLite file
+        (never ``mycoach.db``, which holds personal data)."""
+        if not self.dev_safe:
+            return self
+        present = [
+            env_name
+            for field, env_name in REAL_CREDENTIALS.items()
+            if str(getattr(self, field)).strip()
+        ]
+        if present:
+            raise ValueError(
+                f"MYCOACH_ENV={DEV_SAFE} refuses to start with real credentials set: "
+                f"{', '.join(present)}. Unset them: dev-safe uses fakes only."
+            )
+        if "llm_provider" not in self.model_fields_set:
+            self.llm_provider = DEV_SAFE_LLM_PROVIDER
+        elif self.llm_provider.lower() != DEV_SAFE_LLM_PROVIDER:
+            raise ValueError(
+                f"MYCOACH_ENV={DEV_SAFE} uses the fake LLM provider only, not "
+                f"MYCOACH_LLM_PROVIDER={self.llm_provider!r}."
+            )
+        if "db_url" not in self.model_fields_set:
+            self.db_url = DEV_SAFE_DB_URL
+        return self
+
     @model_validator(mode="after")
     def _one_home_zone(self) -> "Settings":
         if self.scheduler_timezone and self.scheduler_timezone != self.timezone:
@@ -192,6 +281,8 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def _require_llm_provider_key(self) -> "Settings":
         provider = self.llm_provider.lower()
+        if provider == DEV_SAFE_LLM_PROVIDER and self.dev_safe:
+            return self  # the fake provider needs no key, and exists in dev-safe only
         required_keys = {
             "claude_code": ("CLAUDE_CODE_OAUTH_TOKEN", self.claude_code_oauth_token),
             "openrouter": ("MYCOACH_OPENROUTER_API_KEY", self.openrouter_api_key),

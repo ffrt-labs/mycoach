@@ -11,7 +11,7 @@
       <span class="msub" style="font-weight:600;letter-spacing:.04em;">{{ row.day }}</span>
     </td>
     <td class="mrow bd-row" style="vertical-align:top;padding:{{ '0' if loop.first else '12px' }} 12px 12px 0;">
-      <div class="strong session-title" style="font:600 16px/1.4 'IBM Plex Sans',sans-serif;{% if row.struck %}text-decoration:line-through;color:#71717a;{% endif %}">{{ row.title }}</div>
+      <div class="strong session-title" style="font:600 16px/1.4 {{ fonts.sans }};{% if row.struck %}text-decoration:line-through;color:{{ colours.muted.light }};{% endif %}">{{ row.title }}</div>
       <div class="muted" style="font-size:13px;">{{ row.meta }}</div>
       {% if row.detail %}<div class="muted session-detail" style="font-size:13px;margin-top:2px;">{{ row.detail }}</div>{% endif %}
       {% if row.note %}<div class="p session-note" style="font-size:14px;margin-top:4px;">{{ row.note }}</div>{% endif %}

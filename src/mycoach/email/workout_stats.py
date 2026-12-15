@@ -366,7 +366,7 @@ class ZoneBand:
     pct: int
     """Its share of the time in zones; 0 leaves it out of the bar, not the legend."""
     css: str
-    """Its colour class, ``zone-<name>`` from ``tones.ZONE_STYLES``."""
+    """Its colour class, ``zone-<name>`` from ``design_tokens.ZONE_STYLES``."""
 
 
 @dataclass(frozen=True)
@@ -376,7 +376,7 @@ class ZoneBar:
     """ "Target: Z2", from the session's intent; None when the intent names no zone."""
 
 
-# Each band's colour class (tones.ZONE_STYLES).
+# Each band's colour class (design_tokens.ZONE_STYLES).
 _BAND_CSS = {"Z1": "zone-z1", "Z2": "zone-z2", "Z3": "zone-z3", "Z4–5": "zone-z45"}
 
 INTENT_ZONE_TARGET: dict[str, str] = {

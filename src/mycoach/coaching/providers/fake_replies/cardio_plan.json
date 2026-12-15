@@ -1,0 +1,23 @@
+{
+  "sessions": [
+    {
+      "day_of_week": 2,
+      "sport": "cycling",
+      "intent": "aerobic_base",
+      "title": "Easy Zone 2 ride",
+      "duration_minutes": 55,
+      "focus": "Steady aerobic work.",
+      "blocks": [
+        {"phase": "warmup", "set": "10 min easy", "cue": null, "target": "Zone 1", "rest_s": null},
+        {"phase": "main", "set": "40 min steady", "cue": "Even cadence", "target": "Zone 2", "rest_s": null},
+        {"phase": "cooldown", "set": "5 min easy", "cue": null, "target": "Zone 1", "rest_s": null}
+      ],
+      "foot": null
+    }
+  ],
+  "focus": "Dev-safe plan from the fake LLM provider: a canned reply.",
+  "guardrails": [
+    {"when": "Heart rate drifts above Zone 2", "then": "Ease off until it settles"}
+  ],
+  "goal_assessment": "Canned dev-safe goal assessment. No model saw the data."
+}

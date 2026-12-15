@@ -2,6 +2,25 @@
 
 MyCoach is an AI-powered personal fitness coaching app
 
+## Commands
+
+```bash
+uv run pytest tests/test_api/test_system.py   # one test file
+uv run python -m mycoach.tools.migrate        # apply both migration histories
+make check      # ruff, mypy, pytest and the logger tests; the Stop gate runs it (coming in #300)
+make dev-safe   # boot with fakes: fake LLM, emails to .outbox/, scheduler off (coming in #301)
+make seed       # a synthetic dev athlete with about 30 days of data (coming in #304)
+make e2e        # Playwright against dev-safe (coming in #309)
+```
+
+More commands are in `docs/development.md`.
+
+## Personal data
+
+The main checkout holds the athlete's real data and credentials: `.env`, `mycoach.db*`, `verify.db-*`, `garmin-api-data/`, `*.har` and `.garmin_tokens/`. Don't read, copy or symlink them. `.claude/settings.json` denies reading them.
+
+Never boot the app with the real `.env`. It has live Garmin and Hevy credentials and email turned on, so the scheduler would sync Garmin and send real emails. Boot with `make dev-safe` instead (coming in #301). Until then, don't boot the app; use the tests, which run on fakes. `.env.example` is safe to read.
+
 ## Methodology
 
 Any change to what the coach tracks, a threshold it reads, a Coaching principle or a coach rule in a prompt follows `docs/METHODOLOGY.md`: cite the source and its evidence tier, record it in `docs/research/`, name the trigger, compute the number in code as a named constant, and ship prompt changes as a new version with golden files.

@@ -26,8 +26,70 @@ jobs:
 
       - name: ruff check
         if: ${{ !cancelled() }}
-        run: uv run ruff check src/ tests/
+        run: uv run ruff check src/ tests/ conftest.py
 
       - name: mypy
         if: ${{ !cancelled() }}
         run: uv run mypy src/mycoach/
+
+  pytest:
+    name: pytest (with Postgres)
+    runs-on: ubuntu-latest
+    # Production's engine (docker-compose.yml). The *_postgres tests create their own
+    # throwaway databases and roles in it, so they need a superuser.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      MYCOACH_TEST_PG_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/postgres
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      # The suite needs no .env and no credentials: conftest.py pins fake settings.
+      - name: pytest
+        run: uv run pytest -q -rs --junitxml=pytest-report.xml
+
+      # A skipped test here means the Postgres tests silently stopped running.
+      - name: No test was skipped
+        run: |
+          uv run python - <<'EOF'
+          import sys
+          import xml.etree.ElementTree as ET
+
+          root = ET.parse("pytest-report.xml").getroot()
+          skipped = sum(int(s.get("skipped", 0)) for s in root.iter("testsuite"))
+          if skipped:
+              sys.exit(f"::error::{skipped} test(s) skipped; every test must run in CI")
+          print("No test was skipped.")
+          EOF
+
+  logger-js:
+    name: logger JS tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: node --test
+        run: node --test src/mycoach/static/logger/app.test.js

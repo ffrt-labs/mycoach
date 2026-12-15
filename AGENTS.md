@@ -8,8 +8,9 @@ MyCoach is an AI-powered personal fitness coaching app
 uv run pytest tests/test_api/test_system.py   # one test file
 uv run python -m mycoach.tools.migrate        # apply both migration histories
 make check      # ruff, mypy, pytest and the logger tests; the Stop gate runs it (coming in #300)
-make dev-safe   # boot with fakes on :8000: no .env, fake LLM, scheduler and Langfuse off (emails to .outbox/ in #302)
-make seed       # a synthetic dev athlete with about 30 days of data (coming in #304)
+make dev-safe   # boot with fakes on :8000: no .env, fake LLM, scheduler and Langfuse off, emails written to .outbox/
+make seed       # a synthetic dev athlete in dev-safe.db: about 30 days of data; rerun-safe
+make run-job JOB=weekly_plan  # run one scheduler job in dev-safe; prints JSON, exit 0 ok, 1 failed, 3 skipped
 make e2e        # Playwright against dev-safe (coming in #309)
 ```
 

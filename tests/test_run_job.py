@@ -1,5 +1,7 @@
 """The synchronous job runner (#305): run a scheduler job to completion and see its result."""
 
+import socket
+from datetime import date, timedelta
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
@@ -69,6 +71,53 @@ async def test_a_failed_job_exits_1_and_its_alert_lands_in_the_outbox(
         ("garmin_sync", "failed"),
     ]
     assert [name.split("-", 1)[1] for name in result.outbox] == ["garmin_auth_failed.html"]
+
+
+@pytest.fixture
+def no_network(monkeypatch: pytest.MonkeyPatch) -> list[object]:
+    """Fail any outbound connection: Garmin, OpenRouter, Langfuse, Resend and SMTP all
+    need one, and in dev-safe none may happen."""
+    attempts: list[object] = []
+
+    def refuse(_sock: socket.socket, address: object) -> None:
+        attempts.append(address)
+        raise OSError(f"network blocked in this test: {address!r}")
+
+    monkeypatch.setattr(socket.socket, "connect", refuse)
+    monkeypatch.setattr(socket.socket, "connect_ex", refuse)
+    monkeypatch.setattr(socket, "create_connection", lambda address, *a, **k: refuse(None, address))  # type: ignore[arg-type]
+    return attempts
+
+
+async def test_every_job_runs_offline_in_dev_safe_and_the_email_jobs_reach_the_outbox(
+    dev_safe: Path, no_network: list[object]
+) -> None:
+    """The sync, briefing and email jobs all succeed with outbound network blocked."""
+    await seed_dev.seed()
+    # The seed already recapped last week, so recap the week before it.
+    recap_day = date.today() - timedelta(days=7)
+
+    results = {
+        job: await run_job.run_job(job, recap_day if job == "weekly_recap" else None)
+        for job in (
+            "garmin_sync",
+            "daily_briefing",
+            "post_workout_analysis",
+            "weekly_plan",
+            "weekly_recap",
+        )
+    }
+
+    assert {job: r.status for job, r in results.items()} == dict.fromkeys(results, "success"), (
+        results
+    )
+    emailed = {job: [n.split("-", 1)[1] for n in r.outbox] for job, r in results.items()}
+    assert emailed["daily_briefing"] == ["daily_briefing.html"]
+    assert emailed["weekly_plan"] == ["weekly_plan.html"]
+    assert emailed["weekly_recap"] == ["weekly_recap.html"]
+    assert emailed["post_workout_analysis"]
+    assert set(emailed["post_workout_analysis"]) == {"post_workout.html"}
+    assert no_network == []
 
 
 def test_every_registered_job_id_can_be_run() -> None:

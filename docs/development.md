@@ -101,6 +101,11 @@ email.
 | 3 | The job skipped on purpose; `skip_reason` says why (for example, the recap already exists). |
 | 4 | Refused: `MYCOACH_ENV` is not `dev-safe`. Nothing ran and `.env` wasn't read. |
 
+After `make seed`, `weekly_recap` skips (exit 3) because the seed already
+recapped last week. To see a recap email, run it a week back:
+`make run-job JOB=weekly_recap DAY=<a day last week>` recaps the week before.
+Running a job twice usually skips the second time for the same reason.
+
 `make` reports any non-zero code as its own `Error N` and exits 2, so call
 `python -m mycoach.tools.run_job` directly when the exact code matters.
 

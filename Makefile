@@ -5,3 +5,18 @@ PORT ?= 8000
 .PHONY: dev-safe
 dev-safe:
 	MYCOACH_ENV=dev-safe uv run uvicorn mycoach.main:app --host 127.0.0.1 --port $(PORT)
+
+# What CI runs (.github/workflows/quality.yml). pytest includes the email content
+# contract and the email-client compatibility lint (#307).
+.PHONY: check
+check:
+	uv run ruff format --check .
+	uv run ruff check src/ tests/ conftest.py
+	uv run mypy src/mycoach/
+	uv run pytest
+	node --test src/mycoach/static/logger/app.test.js
+
+# Every email kind and state from its fixture, into .outbox/<kind>--<state>.html (#307).
+.PHONY: render-emails
+render-emails:
+	uv run python -m mycoach.tools.render_emails

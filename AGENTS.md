@@ -8,7 +8,7 @@ MyCoach is an AI-powered personal fitness coaching app
 uv run pytest tests/test_api/test_system.py   # one test file
 uv run python -m mycoach.tools.migrate        # apply both migration histories
 make check      # ruff, mypy, pytest and the logger tests; the Stop gate runs it (coming in #300)
-make dev-safe   # boot with fakes: fake LLM, emails to .outbox/, scheduler off (coming in #301)
+make dev-safe   # boot with fakes on :8000: no .env, fake LLM, scheduler and Langfuse off (emails to .outbox/ in #302)
 make seed       # a synthetic dev athlete with about 30 days of data (coming in #304)
 make e2e        # Playwright against dev-safe (coming in #309)
 ```
@@ -19,7 +19,7 @@ More commands are in `docs/development.md`.
 
 The main checkout holds the athlete's real data and credentials: `.env`, `mycoach.db*`, `verify.db-*`, `garmin-api-data/`, `*.har` and `.garmin_tokens/`. Don't read, copy or symlink them. `.claude/settings.json` denies reading them.
 
-Never boot the app with the real `.env`. It has live Garmin and Hevy credentials and email turned on, so the scheduler would sync Garmin and send real emails. Boot with `make dev-safe` instead (coming in #301). Until then, don't boot the app; use the tests, which run on fakes. `.env.example` is safe to read.
+Never boot the app with the real `.env`. It has live Garmin and Hevy credentials and email turned on, so the scheduler would sync Garmin and send real emails. Boot with `make dev-safe` instead: it never reads `.env` and refuses to start if a real credential is in the environment. `.env.example` is safe to read.
 
 ## Methodology
 

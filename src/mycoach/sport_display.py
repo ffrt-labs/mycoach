@@ -16,7 +16,7 @@ class SportDisplay:
     short: str
     """The weekly plan's week-strip label: "SWIM"."""
     chip: str
-    """The email chip style (``tones.CHIP_STYLES``) of the weekly plan's sport chip."""
+    """The email chip style (``design_tokens.CHIP_STYLES``) of the weekly plan's sport chip."""
     colour: str
     """The history page's Tailwind hue: "cyan"."""
 

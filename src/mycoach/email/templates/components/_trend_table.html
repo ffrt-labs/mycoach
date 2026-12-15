@@ -3,7 +3,7 @@
     last one. -#}
 {% macro trend_table(table) -%}
 {%- set head = "padding-bottom:8px;border-bottom:1px solid " ~ border_styles.rule.light ~ ";" -%}
-{%- set cell = "padding:12px 0;border-bottom:1px solid " ~ border_styles.row.light ~ ";text-align:right;font:400 14px 'IBM Plex Mono',monospace;" -%}
+{%- set cell = "padding:12px 0;border-bottom:1px solid " ~ border_styles.row.light ~ ";text-align:right;font:400 14px " ~ fonts.mono ~ ";" -%}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
   <tr>
     <td class="muted bd-rule" style="{{ head }}">Metric</td>

@@ -5,7 +5,7 @@
 <div>
   <span class="verdict-mono completion-h1">{{ hero.h1 }}</span>
   {%- if hero.rest %}
-  <span class="completion-rest" style="font:400 16px 'IBM Plex Mono',ui-monospace,Menlo,monospace;color:#52525b;margin-left:8px;white-space:nowrap;">{{ hero.rest }}</span>
+  <span class="completion-rest" style="font:400 16px {{ fonts.mono_figures }};color:{{ colours.secondary.light }};margin-left:8px;white-space:nowrap;">{{ hero.rest }}</span>
   {%- endif %}
 </div>
 {% if summary %}<div class="lead" style="margin-top:16px;">{{ summary }}</div>{% endif %}

@@ -19,13 +19,13 @@ SYNTHETIC_ACTIVITY_ID_BASE = 9_000_000_000
 
 SYNTHETIC_DEVICE_NAME = "Synthetic Forerunner"
 
-# Weekday (Monday = 0) -> the activity done that day: (typeKey, name, start "HH:MM", minutes).
-_WEEK: dict[int, tuple[str, str, str, int]] = {
-    0: ("lap_swimming", "Synthetic Pool Swim", "07:00", 45),
-    1: ("strength_training", "Synthetic Strength", "18:00", 60),
+# Weekday (Monday = 0) -> the cardio done that day: (typeKey, name, start "HH:MM", minutes).
+# It follows the dev seed's standing availability (``seed_dev.DEFAULT_AVAILABILITY``): swim
+# on Tuesday, run on Wednesday and Saturday. The gym days, Monday and Thursday, come from the
+# Logger, so the watch records no strength session there.
+WEEKLY_CARDIO: dict[int, tuple[str, str, str, int]] = {
+    1: ("lap_swimming", "Synthetic Pool Swim", "07:00", 45),
     2: ("running", "Synthetic Easy Run", "07:30", 40),
-    3: ("lap_swimming", "Synthetic Pool Swim", "07:00", 50),
-    4: ("strength_training", "Synthetic Strength", "18:00", 60),
     5: ("running", "Synthetic Long Run", "09:00", 75),
 }
 
@@ -63,7 +63,7 @@ def synthetic_garmin_day(day: date) -> SyntheticGarminDay:
     light = sleep_minutes - deep - rem
     sleep_score = max(40, min(95, round(76 + 8 * wave + rng.uniform(-6, 6))))
     body_battery_wake = max(30, min(100, round(70 + 12 * wave + rng.uniform(-8, 8))))
-    trained = day.weekday() in _WEEK
+    trained = day.weekday() in WEEKLY_CARDIO
 
     return SyntheticGarminDay(
         stats={
@@ -128,7 +128,7 @@ def synthetic_garmin_day(day: date) -> SyntheticGarminDay:
 
 
 def _activity(day: date) -> dict[str, Any] | None:
-    planned = _WEEK.get(day.weekday())
+    planned = WEEKLY_CARDIO.get(day.weekday())
     if planned is None:
         return None
     type_key, name, start, minutes = planned

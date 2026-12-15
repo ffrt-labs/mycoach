@@ -4,17 +4,19 @@
 
 User 1 gets a gym routine, a standing weekly availability and ``HISTORY_DAYS`` days of
 synthetic history ending today on the athlete's clock: a Garmin health snapshot each day,
-Garmin swims and runs, and Logger gym sessions with their performed sets. Then the fake
-LLM provider coaches it once: this week's and last week's plans, last week's recap and an
-analysis of the latest gym session, so the plan, history and insight pages have something
-to show. Today's briefing is left to the dashboard button.
+Garmin swims and runs on the availability's cardio days, and Logger gym sessions with their
+performed sets on its gym days. Then the fake LLM provider coaches it once: this week's and
+last week's plans, last week's recap and an analysis of the latest gym session, so the
+plan, history and insight pages have something to show. Today's briefing is left to the
+dashboard button.
 
 Observed health facts go through the paths real data takes, never into tables directly:
-the health snapshots and Garmin activities through ``health.sync_garmin`` (with a source
-that makes Garmin-shaped payloads up instead of fetching them), the gym sessions through
-the Logger's push (``WorkoutImportBatch`` into ``log_workouts``). Those paths are
-idempotent, so seeding twice adds nothing. The data is deterministic: the same days get
-the same numbers on every run.
+the health snapshots and Garmin activities through ``health.sync_garmin`` with the dev-safe
+Garmin source (``FakeGarminClient``, whose data comes from ``sources/garmin/synthetic.py``),
+so a later dev-safe sync over the same days finds everything already there; the gym
+sessions through the Logger's push (``WorkoutImportBatch`` into ``log_workouts``). Those
+paths are idempotent, so seeding twice adds nothing. The data is deterministic: the same
+days get the same numbers on every run.
 
 It refuses to run outside dev-safe and test, so it can never write into a real database.
 """
@@ -47,12 +49,8 @@ from mycoach.dev_safe import DEV_USER_ID, ensure_dev_user
 from mycoach.models.availability import DefaultAvailability
 from mycoach.models.routine import RoutineDay, RoutineExercise, WorkoutRoutine
 from mycoach.schemas.workout_import import WorkoutImportBatch
-from mycoach.sources.base import DataSource, ImportResult
-from mycoach.sources.garmin.mappers import (
-    import_activities,
-    import_health_snapshot,
-    map_health_snapshot,
-)
+from mycoach.sources.garmin import GarminSource
+from mycoach.sources.garmin.fake import FakeGarminClient
 
 logger = logging.getLogger(__name__)
 
@@ -130,23 +128,6 @@ DEFAULT_AVAILABILITY: tuple[tuple[int, str], ...] = (
 """(weekday, sport): Monday is 0. Friday and Sunday are rest days."""
 
 
-@dataclass(frozen=True)
-class _Cardio:
-    type_key: str
-    name: str
-    start: time
-    minutes: int
-    metres: int
-    avg_hr: int
-
-
-CARDIO_DAYS: dict[int, _Cardio] = {
-    1: _Cardio("lap_swimming", "Pool Swim", time(7, 0), 45, 2000, 128),
-    2: _Cardio("running", "Easy Run", time(7, 15), 40, 7500, 142),
-    5: _Cardio("running", "Long Run", time(9, 0), 65, 12000, 146),
-}
-"""The Garmin activities each weekday brings."""
-
 GYM_START = time(18, 30)
 GYM_MINUTES = 60
 
@@ -176,136 +157,6 @@ def _history(today: date) -> list[date]:
 def _rng(*parts: object) -> random.Random:
     """A generator for one thing on one day: the same day always gets the same numbers."""
     return random.Random("|".join(map(str, (SEED, *parts))))
-
-
-def garmin_health_day(day: date) -> dict[str, Any]:
-    """One day of Garmin-shaped health responses, keyed by ``map_health_snapshot``'s
-    parameter names."""
-    r = _rng("health", day.isoformat())
-    hrv = round(r.gauss(64, 7))
-    sleep_s = int(r.gauss(7.2, 0.6) * 3600)
-    deep, rem, awake = int(sleep_s * 0.18), int(sleep_s * 0.22), r.randint(10, 40) * 60
-    morning = r.randint(55, 90)
-    return {
-        "stats": {
-            "restingHeartRate": r.randint(49, 56),
-            "maxHeartRate": r.randint(150, 175),
-            "averageHeartRate": r.randint(62, 70),
-            "bodyBatteryAtWakeTime": morning,
-            "totalSteps": r.randint(6000, 13000),
-            "moderateIntensityMinutes": r.randint(10, 60),
-        },
-        "sleep": {
-            "dailySleepDTO": {
-                "sleepTimeSeconds": sleep_s,
-                "sleepScores": {"overall": {"value": r.randint(65, 90)}},
-                "deepSleepSeconds": deep,
-                "lightSleepSeconds": sleep_s - deep - rem,
-                "remSleepSeconds": rem,
-                "awakeSleepSeconds": awake,
-            }
-        },
-        "hrv": {
-            "hrvSummary": {
-                "lastNightAvg": hrv,
-                "weeklyAvg": 63,
-                "status": "BALANCED",
-                "baseline": {"balancedLow": 56, "balancedUpper": 72, "lowUpper": 52},
-            }
-        },
-        "stress": {"avgStressLevel": r.randint(22, 40)},
-        "body_battery": [{"charged": min(100, morning + 10), "drained": r.randint(45, 70)}],
-        "training_readiness": {"score": r.randint(50, 88)},
-        "training_status": {"trainingStatus": "PRODUCTIVE", "trainingLoad": r.randint(350, 600)},
-        "max_metrics": [{"generic": {"vo2MaxValue": 52.0}}],
-        "respiration": {"avgWakingRespirationValue": round(r.uniform(13, 15), 1)},
-        "spo2": {"averageSpO2": r.randint(95, 98)},
-    }
-
-
-def garmin_activities(days: list[date], zone: ZoneInfo) -> list[dict[str, Any]]:
-    """The Garmin activities (as Garmin's activity list returns them) on ``days``."""
-    out = []
-    for day in days:
-        cardio = CARDIO_DAYS.get(day.weekday())
-        if cardio is None:
-            continue
-        r = _rng("activity", day.isoformat())
-        seconds = cardio.minutes * 60 + r.randint(-180, 180)
-        local = datetime.combine(day, cardio.start)
-        gmt = local.replace(tzinfo=zone).astimezone(ZoneInfo("UTC"))
-        avg_hr = cardio.avg_hr + r.randint(-4, 4)
-        z2 = seconds * 0.6
-        out.append(
-            {
-                # Garmin's ids are numbers; this one is the day, so a re-run finds it.
-                "activityId": int(day.strftime("%Y%m%d")) * 10 + 1,
-                "activityName": cardio.name,
-                "activityType": {"typeKey": cardio.type_key},
-                "startTimeLocal": local.strftime("%Y-%m-%d %H:%M:%S"),
-                "startTimeGMT": gmt.strftime("%Y-%m-%d %H:%M:%S"),
-                "duration": float(seconds),
-                "movingDuration": float(seconds - 60),
-                "distance": float(cardio.metres + r.randint(-200, 200)),
-                "averageSpeed": cardio.metres / seconds,
-                "averageHR": avg_hr,
-                "maxHR": avg_hr + r.randint(15, 25),
-                "calories": int(seconds / 60 * 10),
-                "aerobicTrainingEffect": round(r.uniform(2.5, 3.6), 1),
-                "anaerobicTrainingEffect": round(r.uniform(0.3, 1.2), 1),
-                "activityTrainingLoad": float(r.randint(60, 140)),
-                "heartRateZones": [
-                    {"zoneNumber": 1, "secsInZone": seconds * 0.15},
-                    {"zoneNumber": 2, "secsInZone": z2},
-                    {"zoneNumber": 3, "secsInZone": seconds * 0.2},
-                    {"zoneNumber": 4, "secsInZone": seconds * 0.05},
-                    {"zoneNumber": 5, "secsInZone": 0.0},
-                ],
-            }
-        )
-    return out
-
-
-class SeedGarminSource(DataSource):
-    """A Garmin source whose account is the seed's athlete: it makes the payloads up.
-
-    It imports them exactly as ``GarminSource.fetch_and_import`` does, through Garmin's
-    mappers, so the snapshots and activities are what a sync of those payloads stores.
-    """
-
-    def __init__(self, zone: ZoneInfo) -> None:
-        self._zone = zone
-
-    @property
-    def source_type(self) -> str:
-        return "garmin"
-
-    async def authenticate(self) -> bool:
-        return True
-
-    async def fetch_and_import(
-        self, session: AsyncSession, user_id: int, since: datetime | None = None
-    ) -> ImportResult:
-        today = current_clock().today()
-        start = since.date() if since else today - timedelta(days=HISTORY_DAYS - 1)
-        days = [start + timedelta(days=n) for n in range((today - start).days + 1)]
-        result = ImportResult(source_type="garmin")
-        for day in days:
-            snapshot = map_health_snapshot(user_id, day, **garmin_health_day(day))
-            if await import_health_snapshot(session, snapshot):
-                result.health_snapshots_created += 1
-            else:
-                result.health_snapshots_updated += 1
-        # Only finished activities: nothing has happened yet today.
-        imported = await import_activities(
-            session, user_id, garmin_activities([d for d in days if d < today], self._zone)
-        )
-        result.activities_created = imported.activities_created
-        result.activities_skipped = imported.activities_skipped
-        result.events = imported.events
-        result.errors = imported.errors
-        await session.commit()
-        return result
 
 
 def _gym_days(days: list[date]) -> Iterator[tuple[date, _GymDay]]:
@@ -451,8 +302,12 @@ async def seed() -> SeedSummary:
         logged = await log_workouts(
             session, DEV_USER_ID, batch.to_dataclasses(), source=batch.source
         )
+        # The fake client even under MYCOACH_ENV=test, where GarminSource() would pick the
+        # real one: the seed never reaches Garmin.
         synced = await health.sync_garmin(
-            athlete_id, SeedGarminSource(zone), since=datetime.combine(days[0], time())
+            athlete_id,
+            GarminSource(FakeGarminClient()),
+            since=datetime.combine(days[0], time()),
         )
         runs = await _coach(session, athlete_id, today)
 

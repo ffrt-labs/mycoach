@@ -104,8 +104,13 @@ class TestSyntheticGenerator:
     def test_days_differ(self) -> None:
         assert synthetic_garmin_day(date(2026, 3, 9)) != synthetic_garmin_day(date(2026, 3, 10))
 
-    def test_a_week_holds_swims_runs_and_gym_sessions(self) -> None:
-        week = synthetic_garmin_activities(date(2026, 3, 9), date(2026, 3, 15))
-        type_keys = {a["activityType"]["typeKey"] for a in week}
-        assert type_keys == {"lap_swimming", "running", "strength_training"}
+    def test_a_week_holds_the_seeded_athletes_cardio(self) -> None:
+        """Tuesday swim, Wednesday and Saturday runs: the seed's standing availability. The
+        gym days (Monday, Thursday) come from the Logger, so Garmin records no strength."""
+        week = synthetic_garmin_activities(date(2026, 3, 9), date(2026, 3, 15))  # Mon-Sun
+        by_weekday = {
+            date.fromisoformat(a["startTimeLocal"][:10]).weekday(): a["activityType"]["typeKey"]
+            for a in week
+        }
+        assert by_weekday == {1: "lap_swimming", 2: "running", 5: "running"}
         assert len({a["activityId"] for a in week}) == len(week)

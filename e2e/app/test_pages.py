@@ -57,7 +57,7 @@ def test_history_lists_the_seeded_sessions_and_last_weeks_recap(page: Page) -> N
         lift_sets = page.locator("div.text-sm", has=page.get_by_text(lift, exact=True))
         seeded = lift_sets.filter(has_text=re.compile(r"—\s+\d+\.\dkg x \d+,"))
         expect(seeded.first).to_be_visible()
-    for garmin in ("Pool Swim", "Easy Run", "Long Run"):
+    for garmin in ("Synthetic Pool Swim", "Synthetic Easy Run", "Synthetic Long Run"):
         expect(page.get_by_text(garmin, exact=True).first).to_be_visible()
     expect(page.get_by_text("Dev-safe weekly recap from the fake LLM provider")).to_be_visible()
 

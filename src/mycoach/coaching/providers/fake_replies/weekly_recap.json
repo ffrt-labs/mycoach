@@ -1,0 +1,16 @@
+{
+  "headline": {
+    "tone": "neutral",
+    "summary": "Dev-safe weekly recap from the fake LLM provider: a canned reply, not a real coach."
+  },
+  "actions": [
+    {"do": "Keep next week's volume the same", "why": "Consistency first."}
+  ],
+  "guardrail": {"when": "Resting HR rises for three days", "then": "Drop one hard session"},
+  "session_notes": [],
+  "recovery_note": "Recovery held steady through the week.",
+  "lift_notes": [],
+  "load_note": "Training load was moderate.",
+  "block_suggestion": null,
+  "analysis_md": "Canned dev-safe analysis. The fake LLM provider wrote this reply; no model saw the data."
+}

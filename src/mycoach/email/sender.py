@@ -62,6 +62,7 @@ from mycoach.email.links import (
     life_context_url,
     log_episode_url,
 )
+from mycoach.email.outbox import write_to_outbox
 from mycoach.email.plan_views import (
     default_schedule_notices,
     life_context_notices,
@@ -175,16 +176,33 @@ def _send_via_smtp(settings: Settings, to: str, subject: str, html: str) -> None
         ) from e
 
 
-def send_email(to: str, subject: str, html: str, settings: Settings | None = None) -> bool:
+def send_email(
+    to: str,
+    subject: str,
+    html: str,
+    settings: Settings | None = None,
+    *,
+    kind: str = "email",
+) -> bool:
     """Send an email using the configured backend.
 
     Returns True once a backend has accepted the message, and False when there
     was no backend to attempt it — email switched off, or none configured. A
     backend that attempts the send and refuses raises ``EmailSendError`` so its
     reason is not lost.
+
+    In dev-safe the backend is always the outbox (#302), whatever the email
+    settings say: the message is written to ``.outbox/<timestamp>-<kind>.html``
+    and Resend and SMTP are never reached. ``kind`` names the email (its template
+    stem).
     """
     if settings is None:
         settings = get_settings()
+
+    if settings.dev_safe:
+        path = write_to_outbox(kind, subject, html, settings.email_outbox_dir, to=to)
+        logger.info("Dev-safe: wrote %s email to %s", kind, path)
+        return True
 
     if not settings.email_enabled:
         logger.debug("Email disabled, skipping send to %s", to)
@@ -384,7 +402,9 @@ def send_daily_briefing(
             ),
         },
     )
-    return send_email(settings.email_to, "MyCoach — Daily Briefing", html, settings)
+    return send_email(
+        settings.email_to, "MyCoach — Daily Briefing", html, settings, kind="daily_briefing"
+    )
 
 
 def send_weekly_plan(
@@ -439,7 +459,9 @@ def send_weekly_plan(
             "default_schedule_url": default_schedule_url(settings),
         },
     )
-    return send_email(settings.email_to, "MyCoach — Weekly Plan", html, settings)
+    return send_email(
+        settings.email_to, "MyCoach — Weekly Plan", html, settings, kind="weekly_plan"
+    )
 
 
 def send_no_availability(week_start: str, settings: Settings | None = None) -> bool:  # type: ignore[type-arg]
@@ -453,7 +475,9 @@ def send_no_availability(week_start: str, settings: Settings | None = None) -> b
             "default_schedule_url": default_schedule_url(settings),
         },
     )
-    return send_email(settings.email_to, "MyCoach — No Plan Generated", html, settings)
+    return send_email(
+        settings.email_to, "MyCoach — No Plan Generated", html, settings, kind="no_availability"
+    )
 
 
 def send_garmin_auth_failed(reason: str, settings: Settings | None = None) -> bool:
@@ -464,7 +488,13 @@ def send_garmin_auth_failed(reason: str, settings: Settings | None = None) -> bo
         "garmin_auth_failed.html",
         {"reason": reason, "dashboard_url": dashboard_url(settings)},
     )
-    return send_email(settings.email_to, "MyCoach — Garmin login failed", html, settings)
+    return send_email(
+        settings.email_to,
+        "MyCoach — Garmin login failed",
+        html,
+        settings,
+        kind="garmin_auth_failed",
+    )
 
 
 def _format_last_upload(uploaded_at: datetime, settings: Settings) -> str:
@@ -570,7 +600,13 @@ def send_briefing_unavailable(
             "vo2max": vo2max,
         },
     )
-    return send_email(settings.email_to, "MyCoach — No Briefing Today", html, settings)
+    return send_email(
+        settings.email_to,
+        "MyCoach — No Briefing Today",
+        html,
+        settings,
+        kind="briefing_unavailable",
+    )
 
 
 def _post_workout_eyebrow(activity: Mapping[str, Any] | None, activity_title: str) -> str:
@@ -641,7 +677,11 @@ def send_post_workout(
         },
     )
     return send_email(
-        settings.email_to, f"MyCoach — Post-Workout: {activity_title}", html, settings
+        settings.email_to,
+        f"MyCoach — Post-Workout: {activity_title}",
+        html,
+        settings,
+        kind="post_workout",
     )
 
 
@@ -726,4 +766,6 @@ def send_weekly_recap(
             ),
         },
     )
-    return send_email(settings.email_to, "MyCoach — Weekly Recap", html, settings)
+    return send_email(
+        settings.email_to, "MyCoach — Weekly Recap", html, settings, kind="weekly_recap"
+    )

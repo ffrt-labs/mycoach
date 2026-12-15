@@ -42,3 +42,6 @@ ralph-once.sh
 
 # HAR captures (may contain auth tokens/cookies)
 *.har
+
+# Dev-safe email outbox (#302)
+.outbox/

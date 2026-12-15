@@ -181,6 +181,8 @@ class Settings(BaseSettings):
     email_smtp_user: str = ""
     email_smtp_password: str = ""
     email_resend_api_key: str = ""
+    # Dev-safe writes every email here instead of sending it (#302). Gitignored.
+    email_outbox_dir: str = ".outbox"
 
     # Scheduler
     # Retired (#288): the scheduler runs on the athlete's clock, ``timezone`` at home
@@ -305,8 +307,8 @@ class Settings(BaseSettings):
         an enabled-but-unsendable configuration is silently mute in production.
         Fail fast instead: demand a resolvable backend and a recipient.
         """
-        if not self.email_enabled:
-            return self
+        if not self.email_enabled or self.dev_safe:
+            return self  # dev-safe's backend is the outbox (#302): no Resend, SMTP or recipient
         if not (self.email_resend_api_key or self.email_smtp_host):
             raise ValueError(
                 "MYCOACH_EMAIL_ENABLED is true but no email backend is configured: "
@@ -328,6 +330,11 @@ def announce_email_config(settings: Settings) -> None:
     prominently rather than silently assumed — this is the class of mistake that
     left the app mute for its entire history.
     """
+    if settings.dev_safe:
+        logger.warning(
+            "Dev-safe: emails are written to %s/, never sent.", settings.email_outbox_dir
+        )
+        return
     if not settings.email_enabled:
         logger.warning(
             "EMAIL IS DISABLED (MYCOACH_EMAIL_ENABLED is false) — no coaching emails will be sent."

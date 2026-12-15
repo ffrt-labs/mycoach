@@ -26,6 +26,8 @@ def dev_safe(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
         "MYCOACH_LLM_PROVIDER=openrouter\nMYCOACH_OPENROUTER_API_KEY=sk-or-real\n"
     )
     monkeypatch.chdir(tmp_path)
+    # The suite never reads .env (conftest.py); put it back so dev-safe is what skips it.
+    monkeypatch.setitem(Settings.model_config, "env_file", ".env")
     monkeypatch.setenv("MYCOACH_ENV", "dev-safe")
     return tmp_path
 

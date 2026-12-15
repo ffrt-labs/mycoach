@@ -4,7 +4,7 @@
 {%- set BAR_PX = 56 -%}
 {%- if steps and steps.has_data %}
 <!-- Steps -->
-{% call ui.section(layout|default(none), "Steps") %}
+{% call ui.section(layout|default(none), "Steps", name="steps") %}
     <div class="p">Yesterday: {% if steps.yesterday is not none %}<span class="strong">{{ "{:,}".format(steps.yesterday) }}</span> steps{% else %}no data{% endif %}</div>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:12px;">
       <tr>

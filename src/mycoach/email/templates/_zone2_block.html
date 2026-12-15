@@ -5,7 +5,7 @@
 {%- import "components/_layout.html" as ui -%}
 {%- if zone2 and zone2.has_data %}
 <!-- Zone 2 -->
-{% call ui.section(layout|default(none), "Zone 2 this week") %}
+{% call ui.section(layout|default(none), "Zone 2 this week", name="zone2") %}
     <div class="p"><span class="strong">{{ zone2.this_week_minutes }} / {{ zone2.target }} min</span> in Zone 2 · {% if zone2.target_met %}Target met{% else %}{{ zone2.minutes_to_go }} min to go{% endif %}</div>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:12px;border-collapse:separate;table-layout:fixed;">
       <tr>

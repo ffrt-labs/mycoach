@@ -26,7 +26,7 @@
 
 {#- Guardrails this week (Coach notes, #243): IF when → then. -#}
 {% if guardrails %}
-{% call ui.section(layout, "Rules this week") %}
+{% call ui.section(layout, "Rules this week", name="rules") %}
     <table data-table="rules" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
       {% for g in guardrails %}
       <tr>
@@ -43,7 +43,7 @@
 {#- Day cards: header, focus, exercise (gym) or block (cardio) table, foot. On phones the
     header's chips drop under the title (``hd-aside``, #276). -#}
 {% for session in sessions %}
-{% call ui.section(layout) %}
+{% call ui.section(layout, name="day") %}
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
       <tr>
         <td class="hd-main" style="vertical-align:top;">

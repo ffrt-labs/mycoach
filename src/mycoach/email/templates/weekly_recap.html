@@ -24,53 +24,53 @@
 
 {#- The quick replies and Next week both belong to the hero (04 and 05 artboards). -#}
 {% if quick_replies %}
-{% call ui.section(layout, in_hero=true) %}
+{% call ui.section(layout, in_hero=true, name="quick_replies") %}
     {{ qr.quick_replies(quick_replies) }}
 {% endcall %}
 {% endif %}
 
 {% if notes %}
-{% call ui.section(layout, in_hero=true) %}
+{% call ui.section(layout, in_hero=true, name="next_week") %}
     {{ cn.actions_card(ui, notes.actions, "Next week") }}
     {% if notes.guardrail %}{{ cn.guardrail(ui, notes.guardrail) }}{% endif %}
 {% endcall %}
 {% endif %}
 
 {% if sessions or extras %}
-{% call ui.section(layout, "Sessions") %}
+{% call ui.section(layout, "Sessions", name="sessions") %}
     {% if sessions %}{{ session_status.session_status(sessions) }}{% endif %}
     {% if extras %}<div{% if sessions %} style="margin-top:16px;"{% endif %}>{{ extras_list.extras(extras) }}</div>{% endif %}
 {% endcall %}
 {% endif %}
 
 {% if episodes is defined and episodes is not none %}
-{% call ui.section(layout, "Life context") %}
+{% call ui.section(layout, "Life context", name="life_context") %}
     {{ life_context.life_context_list(episodes, log_episode_url) }}
 {% endcall %}
 {% endif %}
 
 {% if recovery_tiles or notes %}
-{% call ui.section(layout, "Recovery") %}
+{% call ui.section(layout, "Recovery", name="recovery") %}
     {% if recovery_tiles %}{{ rb.recovery_tiles(recovery_tiles) }}{% endif %}
     {% if notes %}<div class="p"{% if recovery_tiles %} style="margin-top:16px;"{% endif %}>{{ notes.recovery_note }}</div>{% endif %}
 {% endcall %}
 {% endif %}
 
 {% if lifts %}
-{% call ui.section(layout, "Strength") %}
+{% call ui.section(layout, "Strength", name="strength") %}
     {{ rb.lift_table(ui, lifts) }}
 {% endcall %}
 {% endif %}
 
 {% if loads or notes %}
-{% call ui.section(layout, "Load focus") %}
+{% call ui.section(layout, "Load focus", name="load_focus") %}
     {% if loads %}{{ rb.load_rows(loads) }}{% endif %}
     {% if notes %}<div class="p"{% if loads %} style="margin-top:16px;"{% endif %}>{{ notes.load_note }}</div>{% endif %}
 {% endcall %}
 {% endif %}
 
 {% if setup_notices or (notes and notes.block_suggestion) %}
-{% call ui.section(layout, "Setup") %}
+{% call ui.section(layout, "Setup", name="setup") %}
     {% for n in setup_notices %}
     {{ note.notice(n.label, n.text, n.tone, n.link_url, n.link_text, margin_top=0 if loop.first else 12) }}
     {% endfor %}

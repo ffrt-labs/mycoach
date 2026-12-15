@@ -4,7 +4,7 @@
     its own line under the heading (#276). -#}
 {% macro open_this_week(ui, layout, view) -%}
 {% if view %}
-{% call ui.section(layout) %}
+{% call ui.section(layout, name="open_this_week") %}
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:16px;">
       <tr>
         <td class="sec hd-main" style="vertical-align:bottom;">Open this week</td>
@@ -38,7 +38,7 @@
     session, the weekday in bold. -#}
 {% macro still_open_this_week(ui, layout, view) -%}
 {% if view %}
-{% call ui.section(layout) %}
+{% call ui.section(layout, name="open_this_week") %}
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:16px;">
       <tr>
         <td class="sec hd-main" style="vertical-align:bottom;">Still open this week</td>

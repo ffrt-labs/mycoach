@@ -42,3 +42,17 @@ seed:
 .PHONY: run-job
 run-job:
 	MYCOACH_ENV=dev-safe uv run python -m mycoach.tools.run_job $(JOB) $(if $(DAY),--day $(DAY))
+
+# Every email kind and state from its fixture, into .outbox/<kind>--<state>.html (#307).
+.PHONY: render-emails
+render-emails:
+	uv run python -m mycoach.tools.render_emails
+
+# The email-client compatibility lint (#307): fails on CSS in any rendered email that a
+# mainstream client doesn't support, offline, from the vendored caniemail data.
+.PHONY: lint-emails
+lint-emails:
+	uv run pytest -q tests/test_email/test_compat_lint.py
+
+# make check runs the email lint first (#307); its other steps come from #300.
+check: lint-emails

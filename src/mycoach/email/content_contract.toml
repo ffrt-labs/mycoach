@@ -1,0 +1,218 @@
+# The content contract of every email (#307): which sections it carries, in what order,
+# and what each must show. `mycoach.email.contract.check` holds a rendered email to it;
+# tests/test_email/test_content_contract.py runs it on every fixture
+# (`mycoach.email.fixtures`).
+#
+# Derived from the structured-output contract (artboard 07 in
+# docs/superpowers/specs/assets/2026-11-19-email-redesign/, now
+# `mycoach.coaching.email_schemas`): each Coach notes slot fills one component, so each
+# slot is listed under the section that must show it. The numbers around the slots are
+# code-rendered and checked by the view tests; the contract names a code-rendered value
+# only where it is the section's subject (the open sessions, the plan's day cards).
+#
+# Per email kind:
+#   sections  every section the email can carry, top to bottom. A section is a hero,
+#             section or CTA row of the email table, named by `data-section` (the
+#             `name` of the ui.hero / ui.section / ui.cta macros in
+#             templates/components/_layout.html; `footer` is base.html's). A repeated
+#             section (the plan's `day` cards) must repeat in one run.
+#   required  sections every render must carry, whatever its state.
+#   show      section -> paths into the render's inputs (the `render_<kind>` arguments).
+#             Each value found must appear in that section's text. `*` walks a list. A
+#             path with no value (an optional slot left empty) asks for nothing.
+#   text      section -> fixed text the section must contain.
+#   [<kind>.states.<state>] required: the sections that state must carry as well.
+
+[daily_briefing]
+sections = [
+    "hero",
+    "options",
+    "open_this_week",
+    "guardrail",
+    "last_night",
+    "tonight",
+    "steps",
+    "zone2",
+    "body",
+    "vo2max",
+    "cta",
+    "footer",
+]
+required = ["hero", "last_night", "cta", "footer"]
+
+[daily_briefing.show]
+hero = ["content.headline.summary"]
+options = ["content.options.*.steps.*", "content.options.*.why"]
+open_this_week = ["open_this_week.sessions.*.title"]
+guardrail = ["content.guardrail.when", "content.guardrail.then"]
+last_night = ["content.sleep_note"]
+tonight = ["content.tonight.*.text"]
+
+[daily_briefing.text]
+hero = ["Today's readiness"]
+cta = ["Open dashboard"]
+
+[daily_briefing.states.default]
+required = [
+    "options",
+    "open_this_week",
+    "guardrail",
+    "tonight",
+    "steps",
+    "zone2",
+    "body",
+    "vo2max",
+]
+
+[post_workout]
+sections = [
+    "hero",
+    "actions",
+    "stats",
+    "zones",
+    "trend",
+    "next_session",
+    "recovery",
+    "open_this_week",
+    "cta",
+    "footer",
+]
+required = ["hero", "cta", "footer"]
+
+[post_workout.show]
+hero = ["content.headline.verdict", "content.headline.summary"]
+actions = ["content.actions.*.do", "content.actions.*.why"]
+zones = ["content.zone_note.text"]
+trend = ["content.trend_note"]
+next_session = [
+    "content.next_session.*.set",
+    "content.guardrails.*.when",
+    "content.guardrails.*.then",
+    "content.week_addition",
+]
+recovery = ["content.recovery"]
+open_this_week = ["open_this_week.sessions.*.title"]
+
+[post_workout.text]
+zones = ["Heart rate zones"]
+
+[post_workout.states.default]
+required = [
+    "actions",
+    "stats",
+    "zones",
+    "trend",
+    "next_session",
+    "recovery",
+    "open_this_week",
+]
+
+[weekly_plan]
+sections = ["hero", "rules", "day", "cta", "footer"]
+required = ["hero", "cta", "footer"]
+
+[weekly_plan.show]
+hero = ["notes.focus"]
+rules = ["notes.guardrails.*.when", "notes.guardrails.*.then"]
+day = ["sessions.*.title", "sessions.*.notes"]
+
+[weekly_plan.text]
+hero = ["Week of"]
+
+[weekly_plan.states.default]
+required = ["rules", "day"]
+
+[weekly_recap]
+sections = [
+    "hero",
+    "quick_replies",
+    "next_week",
+    "sessions",
+    "life_context",
+    "recovery",
+    "strength",
+    "load_focus",
+    "setup",
+    "cta",
+    "footer",
+]
+required = ["hero", "cta", "footer"]
+
+[weekly_recap.show]
+hero = ["content.headline.summary"]
+next_week = [
+    "content.actions.*.do",
+    "content.actions.*.why",
+    "content.guardrail.when",
+    "content.guardrail.then",
+]
+sessions = ["adherence.sessions.*.title", "adherence.extras.*.title"]
+recovery = ["content.recovery_note"]
+strength = ["content.lift_notes.*.trend"]
+load_focus = ["content.load_note"]
+setup = ["content.block_suggestion"]
+
+[weekly_recap.text]
+hero = ["completion"]
+cta = ["Full recap"]
+
+[weekly_recap.states.default]
+required = [
+    "next_week",
+    "sessions",
+    "life_context",
+    "recovery",
+    "strength",
+    "load_focus",
+    "setup",
+]
+
+[weekly_recap.states.nothing_logged]
+required = ["quick_replies", "next_week", "sessions", "life_context"]
+
+[briefing_unavailable]
+sections = [
+    "hero",
+    "last_upload",
+    "steps",
+    "hrv",
+    "resting_hr",
+    "next_step",
+    "detail",
+    "body",
+    "vo2max",
+    "cta",
+    "footer",
+]
+required = ["hero", "next_step", "cta", "footer"]
+
+[briefing_unavailable.show]
+hero = ["day"]
+detail = ["detail"]
+
+[briefing_unavailable.text]
+hero = ["No briefing yet"]
+
+[briefing_unavailable.states.default]
+required = ["steps", "hrv", "resting_hr", "detail", "body", "vo2max"]
+
+[no_availability]
+sections = ["hero", "cta", "footer"]
+required = ["hero", "cta", "footer"]
+
+[no_availability.show]
+hero = ["week_start"]
+
+[no_availability.text]
+hero = ["No plan generated"]
+cta = ["Set your standing schedule"]
+
+[garmin_auth_failed]
+sections = ["hero", "cta", "footer"]
+required = ["hero", "cta", "footer"]
+
+[garmin_auth_failed.show]
+hero = ["reason"]
+
+[garmin_auth_failed.text]
+hero = ["MyCoach can't log in to Garmin"]

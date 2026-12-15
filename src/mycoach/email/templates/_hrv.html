@@ -1,7 +1,7 @@
 {# HRV line (#197): numbers rendered by code from the DB snapshot, never by the LLM. #}
 {% import "components/_layout.html" as ui %}
 {% if hrv_line %}
-{% call ui.section(layout|default(none), "HRV") %}
+{% call ui.section(layout|default(none), "HRV", name="hrv") %}
     <div class="p">{{ hrv_line }}</div>
 {% endcall %}
 {% endif %}

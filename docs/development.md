@@ -118,6 +118,36 @@ Running a job twice usually skips the second time for the same reason.
 `make` reports any non-zero code as its own `Error N` and exits 2, so call
 `python -m mycoach.tools.run_job` directly when the exact code matters.
 
+## Emails
+
+The redesign mockups in `docs/superpowers/specs/assets/2026-11-19-email-redesign/`
+are a record of the original design, not the spec (#295). An email is checked by
+machine instead:
+
+- **Fixtures** (`mycoach.email.fixtures`): one fixed input per email kind and state,
+  rendered by the real `render_<kind>` in `email/sender.py`. `fixture(kind, state)`
+  finds one, `FIXTURES` lists them. `make render-emails`
+  (`python -m mycoach.tools.render_emails [--out DIR]`) writes them all to
+  `.outbox/<kind>--<state>.html`, byte-identical between runs.
+- **Content contract** (`src/mycoach/email/content_contract.toml`, checked by
+  `mycoach.email.contract.check`): per kind, its sections in order, the ones each
+  state must carry, and the Coach notes each section must show. Sections are named by
+  the `name` argument of the `ui.hero`, `ui.section` and `ui.cta` macros
+  (`data-section` in the HTML). A new section needs a name and a place in the
+  contract.
+- **Compatibility lint** (`mycoach.email.compat.lint`): fails CSS that a mainstream
+  client doesn't support, from caniemail data vendored in
+  `src/mycoach/email/caniemail_css.toml`. Offline: refresh it on purpose with
+  `scripts/vendor_caniemail.py` and review the diff. CSS the data can't place fails
+  until it is added to `compat.py`, and a gap used on purpose is listed there with what
+  the client shows instead.
+- **Design tokens** (`mycoach.email.design_tokens`, #306): no raw colour or font in a
+  template.
+
+All of them run in `pytest` (`tests/test_email/test_content_contract.py`,
+`test_compat_lint.py`, `test_render_emails.py`), so `make check` and CI run them.
+`make lint-emails` runs the compatibility lint on its own, and `make check` runs it first.
+
 ## Scripts
 
 ### Fetch raw Garmin data

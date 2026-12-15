@@ -31,7 +31,7 @@ async def ensure_dev_user(session: AsyncSession) -> None:
             id=DEV_USER_ID,
             health_athlete_id=athlete_id,
             name="Dev Athlete",
-            email="athlete@dev-safe.invalid",
+            email="dev-athlete@example.com",
         )
     )
     await session.commit()

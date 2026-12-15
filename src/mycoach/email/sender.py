@@ -124,10 +124,13 @@ class EmailSendError(RuntimeError):
     """
 
 
-def _render_template(template_name: str, context: dict) -> str:  # type: ignore[type-arg]
-    """Render a Jinja2 email template with the given context."""
-    template = _jinja_env.get_template(template_name)
-    return template.render(**context)
+def render_template(template_name: str, context: Mapping[str, Any]) -> str:
+    """Render a Jinja2 email template with the given context: an email, or a page
+    built from the email components (the gallery, #308)."""
+    return _jinja_env.get_template(template_name).render(**context)
+
+
+_render_template = render_template
 
 
 @dataclass(frozen=True)

@@ -11,6 +11,7 @@ from mycoach.coaching.email_schemas import (
     PostWorkoutEmail,
     WeeklyRecapEmail,
 )
+from mycoach.email import gallery
 from mycoach.email.fixtures import FIXTURES, EmailFixture, fixture
 from mycoach.tools import render_emails
 
@@ -44,7 +45,16 @@ def test_a_fixture_is_found_by_kind_and_state() -> None:
 def test_it_writes_one_file_per_kind_and_state(tmp_path: Path) -> None:
     assert render_emails.main(["--out", str(tmp_path)]) == 0
 
-    assert set(_files(tmp_path)) == {f"{k}--{s}.html" for k, s in KINDS_AND_STATES}
+    assert set(_files(tmp_path)) == {f"{k}--{s}.html" for k, s in KINDS_AND_STATES} | {
+        "gallery.html"
+    }
+
+
+def test_it_writes_the_component_gallery_next_to_the_emails(tmp_path: Path) -> None:
+    """The gallery (#308) is a page, not an email: no subject comment."""
+    render_emails.main(["--out", str(tmp_path)])
+
+    assert (tmp_path / "gallery.html").read_text(encoding="utf-8") == gallery.render_gallery()
 
 
 def test_the_files_are_byte_identical_between_runs(tmp_path: Path) -> None:

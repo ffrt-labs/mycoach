@@ -1,0 +1,232 @@
+{#- The component gallery (#308, email/gallery.py): every component in components/ and
+    every partial, rendered by its real macro from the fixtures' views. It is the
+    visual reference, replacing the static status-components mockup; the visual suite
+    screenshots it light and dark. A new component needs an entry here
+    (tests/test_email/test_gallery.py fails otherwise).
+
+    Each entry is a label row naming the component (``data-component``), then the
+    component: as rows of its own when it writes sections (``rows=true``), else inside
+    one padded row. An entry whose component rendered nothing is marked ``data-empty``.
+    Sections get no layout state (``none``): each one is a regular section. -#}
+{% extends "base.html" %}
+{% import "components/_layout.html" as ui %}
+{% import "components/_coach_notes.html" as cn %}
+{% import "components/_notice.html" as note %}
+{% import "components/_open_this_week.html" as otw %}
+{% import "components/_options.html" as opt %}
+{% import "components/_last_night.html" as ln %}
+{% import "components/_life_context_banner.html" as lcb %}
+{% import "components/_life_context_list.html" as lcl %}
+{% import "components/_stat_grid.html" as sg %}
+{% import "components/_box_rows.html" as br %}
+{% import "components/_zone_bar.html" as zb %}
+{% import "components/_trend_table.html" as tt %}
+{% import "components/_week_strip.html" as ws %}
+{% import "components/_exercise_table.html" as ex %}
+{% import "components/_completion.html" as comp %}
+{% import "components/_session_status.html" as ss %}
+{% import "components/_extras.html" as xs %}
+{% import "components/_quick_replies.html" as qr %}
+{% import "components/_recap_blocks.html" as rb %}
+{% import "components/_resting_hr_line.html" as rhr %}
+{% block title %}Email component gallery{% endblock %}
+{% block subtitle %}Component gallery{% endblock %}
+{% block content %}
+{%- set b, pw, plan, recap = briefing, post_workout, plan, recap -%}
+
+{% macro entry(name, source, rows=false) -%}
+{%- set body = caller() -%}
+<tr>
+  <td class="px bd-rule" data-component="{{ name }}"{% if not body|trim %} data-empty{% endif %} style="padding-top:{{ space.section }}px;padding-bottom:8px;{{ ui.side_padding }}{{ ui.divider }}">
+    <div class="msub">{{ name }} <span class="muted">· {{ source }}</span></div>
+  </td>
+</tr>
+{% if rows %}{{ body }}{% else %}
+<tr>
+  <td class="px" style="padding-top:16px;padding-bottom:{{ space.section }}px;{{ ui.side_padding }}">{{ body }}</td>
+</tr>
+{%- endif %}
+{%- endmacro %}
+
+{#- Layout ------------------------------------------------------------------------- -#}
+{% call entry("layout.hero", "components/_layout.html", rows=true) %}
+  {% call ui.hero("Week of " ~ plan.week_label) %}
+    <div class="verdict">{{ b.headline.verdict }} <span style="vertical-align:middle;">{{ ui.chip(b.headline.chip) }}</span></div>
+    <div class="lead" style="margin-top:12px;">{{ b.headline.summary }}</div>
+  {% endcall %}
+{% endcall %}
+
+{% call entry("layout.section", "components/_layout.html", rows=true) %}
+  {% call ui.section(none, "Guardrail · tomorrow", label_gap=4) %}
+    <div class="p">{{ b.notes.sleep_note }}</div>
+  {% endcall %}
+{% endcall %}
+
+{% call entry("layout.cta", "components/_layout.html", rows=true) %}
+  {{ ui.cta(b.dashboard_url, "Open dashboard →") }}
+{% endcall %}
+
+{% call entry("layout.chip", "components/_layout.html") %}
+  <div style="line-height:2.4;">{% for c in chips %}{{ ui.chip(c) }} {% endfor %}</div>
+{% endcall %}
+
+{% call entry("layout.mark", "components/_layout.html") %}
+  {{ ui.mark("IF") }} {{ ui.mark("+1") }}
+{% endcall %}
+
+{% call entry("layout.coach", "components/_layout.html") %}
+  {% call ui.coach("Next session") %}{{ plan.sessions[0].focus }}{% endcall %}
+{% endcall %}
+
+{% call entry("layout.bullets", "components/_layout.html") %}
+  {{ ui.bullets(b.options_view.options[0].steps) }}
+  <div style="margin-top:16px;">{{ ui.bullets(b.options_view.options[0].steps, marker="arrow") }}</div>
+{% endcall %}
+
+{% call entry("box_rows.box_rows", "components/_box_rows.html") %}
+  {%- call(tip) br.box_rows([b.tonight_tips], "tonight", "tip c-neutral", "padding:16px;border-radius:10px;", gap_class="grid-gap tip-gap") %}
+    <div class="strong">{{ tip.text }}</div>
+  {%- endcall %}
+{% endcall %}
+
+{#- Notices and Life context ------------------------------------------------------ -#}
+{% call entry("notice.notice", "components/_notice.html") %}
+  {% for n in plan.notices %}
+  {{ note.notice(n.label, n.text, n.tone, n.link_url, n.link_text, margin_top=0 if loop.first else 12) }}
+  {% endfor %}
+  {{ note.notice("Coach", b.notes_unavailable ~ ".") }}
+{% endcall %}
+
+{% call entry("life_context_banner.life_context_banner", "components/_life_context_banner.html") %}
+  {{ lcb.life_context_banner(ill_briefing.banner, ill_briefing.life_context_url) }}
+{% endcall %}
+
+{% call entry("life_context_list.life_context_list", "components/_life_context_list.html") %}
+  {{ lcl.life_context_list(recap.episodes, recap.log_episode_url) }}
+{% endcall %}
+
+{#- Daily briefing ----------------------------------------------------------------- -#}
+{% call entry("options.options", "components/_options.html", rows=true) %}
+  {{ opt.options(ui, none, b.options_view, b.recommended_chip) }}
+{% endcall %}
+
+{% call entry("open_this_week.open_this_week", "components/_open_this_week.html", rows=true) %}
+  {{ otw.open_this_week(ui, none, b.open_week) }}
+{% endcall %}
+
+{% call entry("open_this_week.still_open_this_week", "components/_open_this_week.html", rows=true) %}
+  {{ otw.still_open_this_week(ui, none, pw.open_week) }}
+{% endcall %}
+
+{% call entry("coach_notes.guardrail", "components/_coach_notes.html") %}
+  {{ cn.guardrail(ui, b.notes.guardrail) }}
+{% endcall %}
+
+{% call entry("last_night.last_night", "components/_last_night.html", rows=true) %}
+  {{ ln.last_night(ui, none, b.last_night_view, b.hrv_line, b.notes.sleep_note, b.rhr_line) }}
+{% endcall %}
+
+{% call entry("resting_hr_line.resting_hr_line", "components/_resting_hr_line.html") %}
+  {{ rhr.resting_hr_line(b.rhr_line, margin_top=0) }}
+{% endcall %}
+
+{% call entry("last_night.tonight", "components/_last_night.html", rows=true) %}
+  {{ ln.tonight(ui, none, b.tonight_tips) }}
+{% endcall %}
+
+{% call entry("steps_block", "_steps_block.html", rows=true) %}
+  {% with steps = b.steps, layout = none %}{% include "_steps_block.html" %}{% endwith %}
+{% endcall %}
+
+{% call entry("zone2_block", "_zone2_block.html", rows=true) %}
+  {% with zone2 = b.zone2, layout = none %}{% include "_zone2_block.html" %}{% endwith %}
+{% endcall %}
+
+{% call entry("body_block", "_body_block.html", rows=true) %}
+  {% with body = b.body, layout = none %}{% include "_body_block.html" %}{% endwith %}
+{% endcall %}
+
+{% call entry("vo2max_block", "_vo2max_block.html", rows=true) %}
+  {% with vo2max = b.vo2max, layout = none %}{% include "_vo2max_block.html" %}{% endwith %}
+{% endcall %}
+
+{#- Briefing unavailable ----------------------------------------------------------- -#}
+{% call entry("hrv", "_hrv.html", rows=true) %}
+  {% with hrv_line = unavailable.hrv_line, layout = none %}{% include "_hrv.html" %}{% endwith %}
+{% endcall %}
+
+{% call entry("resting_hr", "_resting_hr.html", rows=true) %}
+  {% with rhr_line = unavailable.rhr_line, layout = none %}{% include "_resting_hr.html" %}{% endwith %}
+{% endcall %}
+
+{#- Post-workout ------------------------------------------------------------------- -#}
+{% call entry("coach_notes.actions_card", "components/_coach_notes.html") %}
+  {{ cn.actions_card(ui, pw.notes.actions, "Next time") }}
+{% endcall %}
+
+{% call entry("stat_grid.stat_grid", "components/_stat_grid.html") %}
+  {{ sg.stat_grid(pw.grid) }}
+{% endcall %}
+
+{% call entry("zone_bar.zone_header", "components/_zone_bar.html") %}
+  {{ zb.zone_header("Heart rate zones", pw.zones) }}
+{% endcall %}
+
+{% call entry("zone_bar.zone_bar", "components/_zone_bar.html") %}
+  {{ zb.zone_bar(pw.zones) }}
+{% endcall %}
+
+{% call entry("coach_notes.tip", "components/_coach_notes.html") %}
+  {{ cn.tip(ui, pw.zone_chip, pw.notes.zone_note.text) }}
+{% endcall %}
+
+{% call entry("trend_table.trend_table", "components/_trend_table.html") %}
+  {{ tt.trend_table(pw.trend) }}
+{% endcall %}
+
+{% call entry("coach_notes.block_table", "components/_coach_notes.html") %}
+  {{ cn.block_table(pw.blocks) }}
+{% endcall %}
+
+{% call entry("coach_notes.week_addition", "components/_coach_notes.html") %}
+  {{ cn.week_addition(ui, pw.notes.week_addition) }}
+{% endcall %}
+
+{#- Weekly plan -------------------------------------------------------------------- -#}
+{% call entry("week_strip.week_strip", "components/_week_strip.html") %}
+  {{ ws.week_strip(plan.week_strip) }}
+{% endcall %}
+
+{% call entry("exercise_table.exercise_table", "components/_exercise_table.html") %}
+  {{ ex.exercise_table((plan.sessions|selectattr("exercises")|first).exercises) }}
+{% endcall %}
+
+{#- Weekly recap ------------------------------------------------------------------- -#}
+{% call entry("completion.completion", "components/_completion.html") %}
+  {{ comp.completion(recap.hero, recap.notes.headline.summary) }}
+{% endcall %}
+
+{% call entry("quick_replies.quick_replies", "components/_quick_replies.html") %}
+  {{ qr.quick_replies(nothing_logged.quick_replies) }}
+{% endcall %}
+
+{% call entry("session_status.session_status", "components/_session_status.html") %}
+  {{ ss.session_status(recap.sessions) }}
+{% endcall %}
+
+{% call entry("extras.extras", "components/_extras.html") %}
+  {{ xs.extras(recap.extras) }}
+{% endcall %}
+
+{% call entry("recap_blocks.recovery_tiles", "components/_recap_blocks.html") %}
+  {{ rb.recovery_tiles(recap.recovery_tiles) }}
+{% endcall %}
+
+{% call entry("recap_blocks.lift_table", "components/_recap_blocks.html") %}
+  {{ rb.lift_table(ui, recap.lifts) }}
+{% endcall %}
+
+{% call entry("recap_blocks.load_rows", "components/_recap_blocks.html") %}
+  {{ rb.load_rows(recap.loads) }}
+{% endcall %}
+{% endblock %}

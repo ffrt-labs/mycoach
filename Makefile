@@ -43,7 +43,8 @@ seed:
 run-job:
 	MYCOACH_ENV=dev-safe uv run python -m mycoach.tools.run_job $(JOB) $(if $(DAY),--day $(DAY))
 
-# Every email kind and state from its fixture, into .outbox/<kind>--<state>.html (#307).
+# Every email kind and state from its fixture, into .outbox/<kind>--<state>.html (#307),
+# and the component gallery into .outbox/gallery.html (#308).
 .PHONY: render-emails
 render-emails:
 	uv run python -m mycoach.tools.render_emails

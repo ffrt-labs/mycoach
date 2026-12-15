@@ -13,7 +13,7 @@ make render-emails  # every email kind and state from fixtures into .outbox/<kin
 make lint-emails    # the email-client CSS compatibility lint; make check runs it
 make seed       # a synthetic dev athlete in dev-safe.db: about 30 days of data; rerun-safe
 make run-job JOB=weekly_plan  # run one scheduler job in dev-safe; prints JSON, exit 0 ok, 1 failed, 3 skipped
-make e2e        # browser suites: email screenshots vs e2e/visual/baselines/ (diffs in e2e/visual/artifacts/)
+make e2e        # browser suites: email screenshots vs e2e/visual/baselines/ (diffs in e2e/visual/artifacts/), and the pages and logger PWA against a seeded dev-safe app
 make e2e-update-baselines  # re-record them with a template, component or token change; CI refuses baseline-only changes
 ```
 

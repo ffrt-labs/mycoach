@@ -179,6 +179,27 @@ Playwright's Chromium once: `uv run playwright install --only-shell chromium`.
 - **Bumping Playwright** changes the browser: re-record the baselines in the same PR
   (`browser.txt` changes with them, which satisfies the rule).
 
+## Browser tests of the pages and the logger
+
+`make e2e` also drives the app itself in Chromium (`e2e/app/`). Once per run,
+`e2e/app/serve.py` seeds a throwaway SQLite database with the dev athlete
+(`seed_dev.seed()`) and serves the app in dev-safe on a free port of 127.0.0.1, with an
+environment built from scratch (no `MYCOACH_*` or credential from the shell, and a blank
+`MYCOACH_LOGGER_ORIGIN`, so the logger is served on the same origin).
+
+- **Pages** (`test_pages.py`): the dashboard (including generating today's briefing),
+  history, an insight, the plan, the routine and availability, each checked for what
+  the seed put there.
+- **Logger** (`test_logger.py`): the service worker installs and serves the shell
+  offline; a session logged offline is queued, and syncs when the browser is back
+  online, which the test checks through the app's API.
+- **No network**: the browser reaches the app and nothing else. Every other request is
+  aborted (the pages' CDN scripts and fonts among them, so the pages render unstyled)
+  and Chromium resolves no host name.
+- Chromium thinks a machine with only a loopback interface is offline and never goes
+  back online, so the logger tests fail there with a message saying so (a sandbox
+  without networking, say). CI runners and workstations are fine.
+
 ## Scripts
 
 ### Fetch raw Garmin data

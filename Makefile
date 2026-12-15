@@ -61,7 +61,10 @@ check: lint-emails
 # The browser suites (#308): every email fixture and the component gallery screenshotted
 # in Chromium at desktop and phone width, light and dark, against e2e/visual/baselines/.
 # Offline: fonts are vendored and every other request is blocked. A failed screenshot
-# leaves before/after/diff PNGs in e2e/visual/artifacts/. Not part of check: it needs
+# leaves before/after/diff PNGs in e2e/visual/artifacts/. And (#309) the main pages and
+# the logger PWA (offline shell, offline queue, sync on reconnect) against the app booted
+# in dev-safe on a free port with a freshly seeded throwaway database; the browser reaches
+# that app and nothing else. Not part of check: it needs
 # Playwright's Chromium (`uv run playwright install --only-shell chromium` once).
 .PHONY: e2e e2e-update-baselines
 e2e:

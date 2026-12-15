@@ -23,9 +23,9 @@
     <td class="ws-day{% if day.quality %} ws-quality{% endif %}{% if day.travel %} ws-travel{% endif %} {{ 'chip c-' ~ first.style if first else 'ws-rest bd-rule' }}{% if day.quality %} ws-q{% endif %}" style="display:table-cell;white-space:normal;text-align:center;vertical-align:top;padding:10px 2px;border-radius:8px;border:1px solid {{ border_styles.rule.light }};">
       <div class="msub" style="font-size:10px;letter-spacing:.08em;">{{ day.abbr }}</div>
       {%- for s in day.sessions %}
-      <div style="font:700 11px 'IBM Plex Mono',monospace;margin-top:{{ '6' if loop.first else '8' }}px;">{{ s.sport }}</div>
-      {%- if s.minutes %}<div style="font:500 11px 'IBM Plex Mono',monospace;margin-top:2px;">{{ s.minutes }}′</div>{% endif %}
-      {%- if s.intent %}<div style="font:400 10px 'IBM Plex Sans',sans-serif;margin-top:2px;">{{ s.intent }}</div>{% endif %}
+      <div style="font:700 11px {{ fonts.mono }};margin-top:{{ '6' if loop.first else '8' }}px;">{{ s.sport }}</div>
+      {%- if s.minutes %}<div style="font:500 11px {{ fonts.mono }};margin-top:2px;">{{ s.minutes }}′</div>{% endif %}
+      {%- if s.intent %}<div style="font:400 10px {{ fonts.sans }};margin-top:2px;">{{ s.intent }}</div>{% endif %}
       {%- else %}
       <div class="msub" style="margin-top:6px;">—</div>
       {%- endfor %}
@@ -37,7 +37,7 @@
 <table role="presentation" class="ws-list" width="100%" cellpadding="0" cellspacing="0" border="0" style="display:none;mso-hide:all;margin-top:20px;">
   {%- for day in days %}
   <tr>
-    <td class="ws-list-day {{ 'tx-warm' if day.quality else 'msub' }}" style="width:44px;vertical-align:top;padding:{{ '0' if loop.first else '8px' }} 0 0;font:600 12px/20px 'IBM Plex Mono',monospace;letter-spacing:.04em;{% if day.quality %}color:{{ text_styles.warm.light }};{% endif %}">{{ day.abbr }}</td>
+    <td class="ws-list-day {{ 'tx-warm' if day.quality else 'msub' }}" style="width:44px;vertical-align:top;padding:{{ '0' if loop.first else '8px' }} 0 0;font:600 12px/20px {{ fonts.mono }};letter-spacing:.04em;{% if day.quality %}color:{{ text_styles.warm.light }};{% endif %}">{{ day.abbr }}</td>
     <td class="{{ 'p' if day.sessions else 'muted' }}" style="vertical-align:top;padding:{{ '0' if loop.first else '8px' }} 0 0;font-size:14px;line-height:20px;">{{ day.line }}{% if day.travel %} {{ ui.chip(day.travel, travel_chip_style ~ "margin-left:4px;") }}{% endif %}</td>
   </tr>
   {%- endfor %}

@@ -9,12 +9,12 @@
 <title>{% block title %}MyCoach{% endblock %}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="{{ font_stylesheet }}" rel="stylesheet">
 {#- Layout system (#231, spec 2026-11-19-email-redesign): 600 px table, 40 px side
     padding (20 px at ≤ 480 px), 32 / 32 px sections with a divider. Layout-critical
     styles are inline in components/_layout.html; this sheet carries type, colour and
-    dark mode. Tone and chip colours are generated from the shared maps in
-    email/tones.py (CHIP_STYLES), never re-typed here. -#}
+    dark mode. Every colour, font, spacing step and radius is a design token from
+    email/design_tokens.py (#306), never typed here. -#}
 <style>
   :root { color-scheme: light dark; supported-color-schemes: light dark; }
   {#- No page background, in either mode (#276): every client shows its own. Boxes with
@@ -22,41 +22,41 @@
   body { margin:0; padding:0; -webkit-font-smoothing:antialiased; -webkit-text-size-adjust:100%; }
   table { border-collapse:collapse; }
   img { border:0; line-height:100%; }
-  a { text-decoration:none; color:#c2410c; }
+  a { text-decoration:none; color:{{ colours.brand_text.light }}; }
 
   .wrap { width:100%; padding:26px 0; }
   .email { max-width:600px; width:100%; margin:0 auto; }
 
-  .dot { display:inline-block; width:10px; height:10px; border-radius:3px; background:#ea6d1f; vertical-align:middle; margin-right:8px; }
-  .brand { font:700 15px 'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; color:#18191b; vertical-align:middle; }
-  .hd-meta { font:400 12px 'IBM Plex Mono',ui-monospace,Menlo,monospace; color:#71717a; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:{{ radii.dot }}px; background:{{ colours.brand.light }}; vertical-align:middle; margin-right:8px; }
+  .brand { font:700 15px {{ fonts.sans_brand }}; color:{{ colours.ink.light }}; vertical-align:middle; }
+  .hd-meta { font:400 12px {{ fonts.mono_figures }}; color:{{ colours.muted.light }}; }
 
-  .sec { font:600 12px 'IBM Plex Sans',sans-serif; letter-spacing:.12em; text-transform:uppercase; color:#71717a; }
-  .verdict { font:700 40px/1.1 'IBM Plex Sans',-apple-system,sans-serif; letter-spacing:-.02em; color:#18191b; }
-  .verdict-mono { font:600 44px/1.1 'IBM Plex Mono',ui-monospace,Menlo,monospace; letter-spacing:-.02em; color:#18191b; }
-  .lead { font:400 16px/1.5 'IBM Plex Sans',sans-serif; color:#3f3f46; }
-  .p { font:400 15px/1.6 'IBM Plex Sans',sans-serif; color:#3f3f46; }
-  .muted { font:400 12px/1.5 'IBM Plex Sans',sans-serif; color:#71717a; }
-  .strong { color:#18191b; font-weight:600; }
+  .sec { font:600 12px {{ fonts.sans }}; letter-spacing:.12em; text-transform:uppercase; color:{{ colours.muted.light }}; }
+  .verdict { font:700 40px/1.1 {{ fonts.sans_display }}; letter-spacing:-.02em; color:{{ colours.ink.light }}; }
+  .verdict-mono { font:600 44px/1.1 {{ fonts.mono_figures }}; letter-spacing:-.02em; color:{{ colours.ink.light }}; }
+  .lead { font:400 16px/1.5 {{ fonts.sans }}; color:{{ colours.body.light }}; }
+  .p { font:400 15px/1.6 {{ fonts.sans }}; color:{{ colours.body.light }}; }
+  .muted { font:400 12px/1.5 {{ fonts.sans }}; color:{{ colours.muted.light }}; }
+  .strong { color:{{ colours.ink.light }}; font-weight:600; }
 
   {#- Border shapes; their colour comes from a ``bd-*`` class (BORDER_STYLES). -#}
   .block-b { border-top-width:1px; border-top-style:solid; }
   .mrow { border-bottom-width:1px; border-bottom-style:solid; }
-  .mlabel { font:500 14px 'IBM Plex Sans',sans-serif; color:#3f3f46; }
-  .msub { font:400 12px 'IBM Plex Mono',monospace; color:#71717a; }
-  .mval { font:600 22px 'IBM Plex Mono',ui-monospace,Menlo,monospace; color:#18191b; text-align:right; white-space:nowrap; }
-  .munit { font-size:12px; color:#71717a; }
+  .mlabel { font:500 14px {{ fonts.sans }}; color:{{ colours.body.light }}; }
+  .msub { font:400 12px {{ fonts.mono }}; color:{{ colours.muted.light }}; }
+  .mval { font:600 22px {{ fonts.mono_figures }}; color:{{ colours.ink.light }}; text-align:right; white-space:nowrap; }
+  .munit { font-size:12px; color:{{ colours.muted.light }}; }
 
-  .coach { background:#fff7ed; border:1px solid #fed7aa; border-radius:12px; }
-  .coach-k { font:600 12px 'IBM Plex Sans',sans-serif; letter-spacing:.12em; text-transform:uppercase; color:#c2410c; }
-  .coach-t { font:400 15px/1.6 'IBM Plex Sans',sans-serif; color:#7c2d12; }
+  .coach { background:{{ colours.coach_bg.light }}; border:1px solid {{ colours.coach_border.light }}; border-radius:{{ radii.card }}px; }
+  .coach-k { font:600 12px {{ fonts.sans }}; letter-spacing:.12em; text-transform:uppercase; color:{{ colours.brand_text.light }}; }
+  .coach-t { font:400 15px/1.6 {{ fonts.sans }}; color:{{ colours.coach_text.light }}; }
 
-  .li { font:400 15px/1.6 'IBM Plex Sans',sans-serif; color:#3f3f46; }
-  .mk-plus { font:600 14px 'IBM Plex Mono',monospace; color:#c2410c; }
-  .mk-arrow { font:600 14px 'IBM Plex Mono',monospace; color:#c2410c; }
+  .li { font:400 15px/1.6 {{ fonts.sans }}; color:{{ colours.body.light }}; }
+  .mk-plus { font:600 14px {{ fonts.mono }}; color:{{ colours.brand_text.light }}; }
+  .mk-arrow { font:600 14px {{ fonts.mono }}; color:{{ colours.brand_text.light }}; }
 
-  {#- Shared tone and chip colours, from email/tones.py CHIP_STYLES. -#}
-  .chip { display:inline-block; font:600 12px 'IBM Plex Sans',sans-serif; padding:4px 10px; border-radius:999px; white-space:nowrap; border:1px solid transparent; }
+  {#- Shared tone and chip colours, from CHIP_STYLES. -#}
+  .chip { display:inline-block; font:600 12px {{ fonts.sans }}; padding:4px 10px; border-radius:{{ radii.pill }}px; white-space:nowrap; border:1px solid transparent; }
   {%- for name, s in chip_styles.items() %}
   .c-{{ name }} { background:{{ s.light.bg }}; color:{{ s.light.fg }}; border-color:{{ s.light.border }}; }
   {%- endfor %}
@@ -83,31 +83,31 @@
   .bar-{{ name }} { background:{{ s.light }}; }
   {%- endfor %}
 
-  .ws-q { border:2px solid #ea6d1f !important; }
+  .ws-q { border:2px solid {{ colours.brand.light }} !important; }
 
-  .st-tick { font:600 12px 'IBM Plex Sans',sans-serif; color:#047857; }
+  .st-tick { font:600 12px {{ fonts.sans }}; color:{{ chip_styles.good.light.fg }}; }
   .st-track { background:{{ bar_styles.track.light }}; }
-  .st-bar { background:#a1a1aa; border-radius:3px 3px 0 0; }
-  .st-bar-y { background:#ea6d1f; }
-  .st-day { font:500 12px 'IBM Plex Mono',monospace; color:#71717a; }
-  .st-day-y { font-weight:700; color:#18191b; }
-  .vo-val { font:600 13px 'IBM Plex Mono',monospace; color:#52525b; white-space:nowrap; }
-  .vo-val-y { font-weight:700; color:#18191b; }
+  .st-bar { background:{{ colours.steps_bar.light }}; border-radius:{{ radii.dot }}px {{ radii.dot }}px 0 0; }
+  .st-bar-y { background:{{ colours.brand.light }}; }
+  .st-day { font:500 12px {{ fonts.mono }}; color:{{ colours.muted.light }}; }
+  .st-day-y { font-weight:700; color:{{ colours.ink.light }}; }
+  .vo-val { font:600 13px {{ fonts.mono }}; color:{{ colours.secondary.light }}; white-space:nowrap; }
+  .vo-val-y { font-weight:700; color:{{ colours.ink.light }}; }
 
-  .cta { display:block; text-align:center; font:700 15px 'IBM Plex Sans',sans-serif; color:#ffffff !important; background:#ea6d1f; padding:15px 0; border-radius:10px; }
+  .cta { display:block; text-align:center; font:700 15px {{ fonts.sans }}; color:{{ colours.on_brand.light }} !important; background:{{ colours.brand.light }}; padding:15px 0; border-radius:{{ radii.box }}px; }
 
-  .ft-t { font:400 12px/1.6 'IBM Plex Sans',sans-serif; color:#71717a; }
-  .ft-t a { color:#71717a; }
+  .ft-t { font:400 12px/1.6 {{ fonts.sans }}; color:{{ colours.muted.light }}; }
+  .ft-t a { color:{{ colours.muted.light }}; }
 
   {#- Daily briefing (#241): option cards and sleep stages. -#}
-  .option { background:#ffffff; border:1px solid #fed7aa; border-radius:10px; }
-  .option-why { font:400 14px/1.5 'IBM Plex Sans',sans-serif; color:#c2410c; }
-  .sl-deep { background:#1d4ed8; }
-  .sl-rem { background:#60a5fa; }
-  .sl-light { background:#bfdbfe; }
+  .option { background:{{ colours.card.light }}; border:1px solid {{ colours.coach_border.light }}; border-radius:{{ radii.box }}px; }
+  .option-why { font:400 14px/1.5 {{ fonts.sans }}; color:{{ colours.brand_text.light }}; }
+  .sl-deep { background:{{ colours.sleep_deep.light }}; }
+  .sl-rem { background:{{ colours.sleep_rem.light }}; }
+  .sl-light { background:{{ colours.sleep_light.light }}; }
 
   @media only screen and (max-width:480px) {
-    .px { padding-left:20px !important; padding-right:20px !important; }
+    .px { padding-left:{{ space.side_phone }}px !important; padding-right:{{ space.side_phone }}px !important; }
     {#- Equal tile columns (#248) leave ~85px for a value at 390px: "2:24/100m" fits. -#}
     .tile { padding:12px !important; }
     .tile-v { font-size:20px !important; }
@@ -129,14 +129,14 @@
   }
 
   @media (prefers-color-scheme: dark) {
-    a { color:#fb923c !important; }
-    .brand, .verdict, .verdict-mono, .strong, .mval { color:#fafafa !important; }
-    .hd-meta, .sec, .msub, .munit, .muted { color:#8b8b93 !important; }
-    .lead, .mlabel { color:#c9c9cd !important; }
-    .p, .li { color:#c9c9cd !important; }
-    .coach { background:rgba(251,146,60,.09) !important; border-color:rgba(251,146,60,.22) !important; }
-    .coach-k, .mk-plus, .mk-arrow { color:#fb923c !important; }
-    .coach-t { color:#e4c9ac !important; }
+    a { color:{{ colours.brand_text.dark }} !important; }
+    .brand, .verdict, .verdict-mono, .strong, .mval { color:{{ colours.ink.dark }} !important; }
+    .hd-meta, .sec, .msub, .munit, .muted { color:{{ colours.muted.dark }} !important; }
+    .lead, .mlabel { color:{{ colours.body.dark }} !important; }
+    .p, .li { color:{{ colours.body.dark }} !important; }
+    .coach { background:{{ colours.coach_bg.dark }} !important; border-color:{{ colours.coach_border.dark }} !important; }
+    .coach-k, .mk-plus, .mk-arrow { color:{{ colours.brand_text.dark }} !important; }
+    .coach-t { color:{{ colours.coach_text.dark }} !important; }
     {%- for name, s in chip_styles.items() %}
     .c-{{ name }} { background:{{ s.dark.bg }} !important; color:{{ s.dark.fg }} !important; border-color:{{ s.dark.border }} !important; }
     {%- endfor %}
@@ -155,24 +155,24 @@
     {%- for name, s in bar_styles.items() %}
     .bar-{{ name }} { background:{{ s.dark }} !important; }
     {%- endfor %}
-    .ws-q { border-color:#fb923c !important; }
-    .st-tick { color:#6ee7b7 !important; }
+    .ws-q { border-color:{{ colours.brand.dark }} !important; }
+    .st-tick { color:{{ chip_styles.good.dark.fg }} !important; }
     .st-track { background:{{ bar_styles.track.dark }} !important; }
-    .st-bar { background:#57575c !important; }
-    .st-bar-y { background:#fb923c !important; }
-    .st-day { color:#8b8b93 !important; }
-    .st-day-y { color:#fafafa !important; }
-    .vo-val { color:#a1a1aa !important; }
-    .vo-val-y { color:#fafafa !important; }
-    .rb-on { background:#34d399 !important; }
-    .rb-off { background:rgba(52,211,153,.18) !important; }
-    .cta { background:#fb923c !important; color:#0a0b0d !important; }
-    .ft-t, .ft-t a { color:#8b8b93 !important; }
-    .option { background:transparent !important; border-color:rgba(251,146,60,.22) !important; }
-    .option-why { color:#fb923c !important; }
-    .sl-deep { background:#3b82f6 !important; }
-    .sl-rem { background:#60a5fa !important; }
-    .sl-light { background:#1e3a8a !important; }
+    .st-bar { background:{{ colours.steps_bar.dark }} !important; }
+    .st-bar-y { background:{{ colours.brand.dark }} !important; }
+    .st-day { color:{{ colours.muted.dark }} !important; }
+    .st-day-y { color:{{ colours.ink.dark }} !important; }
+    .vo-val { color:{{ colours.secondary.dark }} !important; }
+    .vo-val-y { color:{{ colours.ink.dark }} !important; }
+    .rb-on { background:{{ colours.ramp_on.dark }} !important; }
+    .rb-off { background:{{ colours.ramp_off.dark }} !important; }
+    .cta { background:{{ colours.brand.dark }} !important; color:{{ colours.on_brand.dark }} !important; }
+    .ft-t, .ft-t a { color:{{ colours.muted.dark }} !important; }
+    .option { background:{{ colours.card.dark }} !important; border-color:{{ colours.coach_border.dark }} !important; }
+    .option-why { color:{{ colours.brand_text.dark }} !important; }
+    .sl-deep { background:{{ colours.sleep_deep.dark }} !important; }
+    .sl-rem { background:{{ colours.sleep_rem.dark }} !important; }
+    .sl-light { background:{{ colours.sleep_light.dark }} !important; }
   }
 </style>
 </head>

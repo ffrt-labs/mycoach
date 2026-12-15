@@ -9,7 +9,7 @@ import re
 import pytest
 
 from mycoach.coaching.life_context import DayEffect
-from mycoach.email import tones
+from mycoach.email import design_tokens, tones
 from mycoach.email.sender import _jinja_env
 from mycoach.models.plan import SessionIntent
 
@@ -18,7 +18,8 @@ from mycoach.models.plan import SessionIntent
 
 def test_the_four_tones_carry_the_spec_colours() -> None:
     assert {
-        t: (tones.CHIP_STYLES[t].light.bg, tones.CHIP_STYLES[t].light.fg) for t in tones.TONES
+        t: (design_tokens.CHIP_STYLES[t].light.bg, design_tokens.CHIP_STYLES[t].light.fg)
+        for t in tones.TONES
     } == {
         "good": ("#ecfdf5", "#047857"),
         "neutral": ("#f4f4f5", "#52525b"),
@@ -112,7 +113,10 @@ def test_the_quality_intents_are_threshold_and_intervals() -> None:
 
 def test_intent_outlines_use_the_spec_colours() -> None:
     assert {
-        name: (tones.CHIP_STYLES[name].light.border, tones.CHIP_STYLES[name].light.fg)
+        name: (
+            design_tokens.CHIP_STYLES[name].light.border,
+            design_tokens.CHIP_STYLES[name].light.fg,
+        )
         for name in ("intent-strength", "intent-aerobic_base", "intent-recovery", "intent-skill")
     } == {
         "intent-strength": ("#fed7aa", "#9a3412"),
@@ -120,7 +124,7 @@ def test_intent_outlines_use_the_spec_colours() -> None:
         "intent-recovery": ("#a7f3d0", "#047857"),
         "intent-skill": ("#ddd6fe", "#6d28d9"),
     }
-    accent = tones.CHIP_STYLES["accent"].light
+    accent = design_tokens.CHIP_STYLES["accent"].light
     assert (accent.bg, accent.fg) == ("#ea6d1f", "#ffffff")
 
 
@@ -138,7 +142,7 @@ def test_each_life_context_state_has_its_banner_tone() -> None:
 
 
 def test_travel_is_the_spec_blue() -> None:
-    info = tones.CHIP_STYLES["info"].light
+    info = design_tokens.CHIP_STYLES["info"].light
     assert (info.bg, info.fg) == ("#eff6ff", "#1d4ed8")
 
 
@@ -167,9 +171,9 @@ def _contrast(a: str, b: str) -> float:
     return (hi + 0.05) / (lo + 0.05)
 
 
-@pytest.mark.parametrize("name", sorted(tones.CHIP_STYLES))
+@pytest.mark.parametrize("name", sorted(design_tokens.CHIP_STYLES))
 def test_every_chip_is_legible_in_dark_mode(name: str) -> None:
-    dark = tones.CHIP_STYLES[name].dark
+    dark = design_tokens.CHIP_STYLES[name].dark
     assert re.fullmatch(r"#[0-9a-f]{6}", dark.fg)
     # An outlined chip has no dark fill (#276): it sits on the client's own dark page,
     # from black to the Gmail app's dark grey.
@@ -184,5 +188,5 @@ DARK_PAGES = ("#000000", "#0b0c0e", "#1f1f1f", "#2c2c2c")
 
 @pytest.mark.parametrize("name", sorted(tones.TONES))
 def test_every_tone_is_legible_in_light_mode(name: str) -> None:
-    light = tones.CHIP_STYLES[name].light
+    light = design_tokens.CHIP_STYLES[name].light
     assert _contrast(light.fg, light.bg) >= 4.5

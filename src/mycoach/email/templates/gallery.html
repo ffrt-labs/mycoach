@@ -85,7 +85,7 @@
 
 {% call entry("box_rows.box_rows", "components/_box_rows.html") %}
   {%- call(tip) br.box_rows([b.tonight_tips], "tonight", "tip c-neutral", "padding:16px;border-radius:10px;", gap_class="grid-gap tip-gap") %}
-    <div class="strong">{{ tip.text }}</div>
+    <div class="strong" style="font:600 14px/1.5 {{ fonts.sans }};">{{ tip.text }}</div>
   {%- endcall %}
 {% endcall %}
 

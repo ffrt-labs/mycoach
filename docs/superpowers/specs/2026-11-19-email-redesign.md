@@ -21,7 +21,7 @@ Exported from the canvas into `assets/2026-11-19-email-redesign/`. Each artboard
 | Weekly plan | [png](assets/2026-11-19-email-redesign/03-weekly-plan.png) | [html](assets/2026-11-19-email-redesign/03-weekly-plan.html) |
 | Weekly recap: completion first | [png](assets/2026-11-19-email-redesign/04-weekly-recap.png) | [html](assets/2026-11-19-email-redesign/04-weekly-recap.html) |
 | Weekly recap: nothing logged (cause quick replies) | [png](assets/2026-11-19-email-redesign/05-weekly-recap-nothing-logged.png) | [html](assets/2026-11-19-email-redesign/05-weekly-recap-nothing-logged.html) |
-| Life context & status components | [png](assets/2026-11-19-email-redesign/06-status-components.png) | [html](assets/2026-11-19-email-redesign/06-status-components.html) |
+| Life context & status components (superseded by the component gallery, `src/mycoach/email/templates/gallery.html`, #308) | [png](assets/2026-11-19-email-redesign/06-status-components.png) | [html](assets/2026-11-19-email-redesign/06-status-components.html) |
 | Structured-output contract | [png](assets/2026-11-19-email-redesign/07-structured-output-contract.png) | [html](assets/2026-11-19-email-redesign/07-structured-output-contract.html) |
 
 The mockups use flex and grid to show the design. The email templates implement them with tables (see "Layout system"). Exported 2026-11-19; the canvas is the source of truth if the two drift.

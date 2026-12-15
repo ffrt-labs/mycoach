@@ -37,9 +37,15 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked
 
-      # tests/test_email/test_phone_render.py renders the emails in Chromium.
+      # tests/test_email/test_phone_render.py renders the emails in Chromium. --with-deps
+      # runs apt-get update, which fails the job when the runner's packages.microsoft.com
+      # source answers 403, as it has done. Nothing here needs that source, so it
+      # is removed first; the install is retried once for a flaky mirror.
       - name: Install Chromium for Playwright
-        run: uv run playwright install --with-deps --only-shell chromium
+        run: |
+          sudo grep -rl packages.microsoft.com /etc/apt/sources.list.d/ | xargs -r sudo rm -f
+          uv run playwright install --with-deps --only-shell chromium \
+            || { sleep 15; uv run playwright install --with-deps --only-shell chromium; }
 
       # The same target the Stop gate runs locally (#300), so the two can't drift. -k keeps
       # going after a failed step, so one run reports every failing check. The suite needs
@@ -61,3 +67,55 @@ jobs:
               sys.exit(f"::error::{skipped} test(s) skipped; every test must run in CI")
           print("No test was skipped.")
           EOF
+
+  e2e:
+    name: make e2e
+    # The baselines are taken on Linux with Playwright's own Chromium build (pinned by
+    # uv.lock, checked against e2e/visual/browser.txt) and vendored fonts, so a runner
+    # image update can't move them.
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      # See the check job: drop the packages.microsoft.com source, retry once.
+      - name: Install Chromium for Playwright
+        run: |
+          sudo grep -rl packages.microsoft.com /etc/apt/sources.list.d/ | xargs -r sudo rm -f
+          uv run playwright install --with-deps --only-shell chromium \
+            || { sleep 15; uv run playwright install --with-deps --only-shell chromium; }
+
+      # Every email fixture and the component gallery, desktop and phone, light and dark,
+      # against e2e/visual/baselines/ (#308). Offline: every outside request is blocked.
+      - name: make e2e
+        run: make e2e PYTEST_ARGS="-rs"
+
+      # A changed screenshot leaves <shot>-before/-after/-diff.png here.
+      - name: Upload screenshot diffs
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshot-diffs
+          path: e2e/visual/artifacts/
+          if-no-files-found: ignore
+
+  baseline-rule:
+    name: Screenshot baselines change only with what they show
+    runs-on: ubuntu-latest
+    steps:
+      # The whole history, so the branch's merge base with its base ref is there.
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Fails a PR that changes e2e/visual/baselines/ without a template, component,
+      # token, fixture or visual-suite change (#308). Standard library only.
+      - name: Check the baseline rule
+        run: python3 src/mycoach/tools/check_baselines.py "origin/${{ github.base_ref }}"

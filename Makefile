@@ -12,7 +12,7 @@ check: lint typecheck test test-js
 
 lint:
 	uv run ruff format --check .
-	uv run ruff check src/ tests/ conftest.py
+	uv run ruff check src/ tests/ e2e/ conftest.py
 
 typecheck:
 	uv run mypy src/mycoach/
@@ -57,3 +57,17 @@ lint-emails:
 
 # make check runs the email lint first (#307); its other steps come from #300.
 check: lint-emails
+
+# The browser suites (#308): every email fixture and the component gallery screenshotted
+# in Chromium at desktop and phone width, light and dark, against e2e/visual/baselines/.
+# Offline: fonts are vendored and every other request is blocked. A failed screenshot
+# leaves before/after/diff PNGs in e2e/visual/artifacts/. Not part of check: it needs
+# Playwright's Chromium (`uv run playwright install --only-shell chromium` once).
+.PHONY: e2e e2e-update-baselines
+e2e:
+	uv run pytest -q e2e/ $(PYTEST_ARGS)
+
+# Re-record the screenshot baselines after an intended template, component or token
+# change, and commit them with it: CI refuses baselines that change on their own.
+e2e-update-baselines:
+	MYCOACH_UPDATE_BASELINES=1 uv run pytest -q e2e/visual/ $(PYTEST_ARGS)

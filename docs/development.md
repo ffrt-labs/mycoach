@@ -50,11 +50,18 @@ fresh worktree with no `.env` (`MYCOACH_ENV=dev-safe`):
 - Coaching uses the `fake` LLM provider, which answers each operation with a
   canned reply from `src/mycoach/coaching/providers/fake_replies/`.
 - The scheduler doesn't start and Langfuse is off.
-- Data lives in `./dev-safe.db`, never `mycoach.db`. Boot creates user 1 if missing.
+- The Garmin sync reads a fake Garmin source (`mycoach.sources.garmin.fake`): no
+  login, token store or network. Its synthetic data
+  (`mycoach.sources.garmin.synthetic`) is the same for a given day every run, and
+  goes through the real mappers. Garmin weigh-ins are never imported, so the sync
+  brings no body measurements.
+- Data lives in `./dev-safe.db`, never `mycoach.db`. Boot creates user 1 and its
+  athlete if missing.
 
-An empty database has no recovery data, so generate today's briefing with
-`curl -X POST 'localhost:8000/api/coaching/today/generate?force=true'`, then open
-the dashboard.
+An empty database has no recovery data. Sync synthetic Garmin data with
+`curl -X POST 'localhost:8000/api/sources/sync/garmin?days=30'` (re-running it
+changes nothing), then generate today's briefing with
+`curl -X POST 'localhost:8000/api/coaching/today/generate'` and open the dashboard.
 
 ## Scripts
 

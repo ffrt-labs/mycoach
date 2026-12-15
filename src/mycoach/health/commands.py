@@ -159,7 +159,8 @@ async def sync_garmin(
         result = await source.fetch_and_import(session, athlete_id, since=since)
     link = await link_garmin(athlete_id)
     deadline = await settle_due_activities(athlete_id)
-    if isinstance(source, GarminSource):
+    # The fake (dev-safe) source has no Garmin account to copy a weight to.
+    if isinstance(source, GarminSource) and not source.is_fake:
         try:
             await retry_garmin_weight_pushes(athlete_id, source.client)
         except Exception:  # noqa: BLE001 - the weight copy must never cost a sync

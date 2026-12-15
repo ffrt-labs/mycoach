@@ -6,12 +6,13 @@ Backend is selected based on configuration: Resend API key takes precedence over
 
 import logging
 import smtplib
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from pathlib import Path
-from typing import Any
+from typing import Any, ParamSpec
 
 import resend
 from jinja2 import Environment, FileSystemLoader, select_autoescape
@@ -99,6 +100,8 @@ from mycoach.sport_display import sport_display
 
 logger = logging.getLogger(__name__)
 
+P = ParamSpec("P")
+
 _TEMPLATE_DIR = Path(__file__).resolve().parent / "templates"
 _jinja_env = Environment(
     loader=FileSystemLoader(_TEMPLATE_DIR),
@@ -125,6 +128,55 @@ def _render_template(template_name: str, context: dict) -> str:  # type: ignore[
     """Render a Jinja2 email template with the given context."""
     template = _jinja_env.get_template(template_name)
     return template.render(**context)
+
+
+@dataclass(frozen=True)
+class RenderedEmail:
+    """One email, rendered and not sent (#307): what each ``render_<kind>`` returns.
+
+    ``kind`` is the template stem (``daily_briefing``), ``context`` the template
+    context the HTML was rendered from, and ``settings`` the settings it was rendered
+    with, which its ``send_<kind>`` sends with.
+    """
+
+    kind: str
+    subject: str
+    html: str
+    context: Mapping[str, Any] = field(repr=False)
+    settings: Settings = field(repr=False, compare=False)
+
+
+def _rendered(
+    kind: str,
+    subject: str,
+    settings: Settings,
+    context: dict[str, Any],
+) -> RenderedEmail:
+    return RenderedEmail(
+        kind=kind,
+        subject=subject,
+        html=_render_template(f"{kind}.html", context),
+        context=context,
+        settings=settings,
+    )
+
+
+def _sends(render: Callable[P, RenderedEmail]) -> Callable[P, bool]:
+    """``send_<kind>`` from ``render_<kind>``: same arguments, renders then sends.
+
+    The send goes through ``send_email`` (looked up when called, so tests can patch
+    it), which returns False when there was no backend to attempt it.
+    """
+
+    def send(*args: P.args, **kwargs: P.kwargs) -> bool:
+        email = render(*args, **kwargs)
+        return send_email(
+            email.settings.email_to, email.subject, email.html, email.settings, kind=email.kind
+        )
+
+    send.__name__ = send.__qualname__ = render.__name__.replace("render_", "send_", 1)
+    send.__doc__ = render.__doc__
+    return send
 
 
 def _send_via_resend(settings: Settings, to: str, subject: str, html: str) -> None:
@@ -332,7 +384,7 @@ def _body_view(body: BodySummary | None, settings: Settings) -> dict[str, Any] |
     }
 
 
-def send_daily_briefing(
+def render_daily_briefing(
     content: Mapping[str, Any] | DailyBriefingEmail | None,
     settings: Settings | None = None,
     *,
@@ -346,8 +398,8 @@ def send_daily_briefing(
     open_this_week: OpenThisWeek | None = None,
     life: LifeContext | None = None,
     insight_id: int | None = None,
-) -> bool:
-    """Send the daily briefing: Coach notes in their slots, the rest from code (#241).
+) -> RenderedEmail:
+    """The daily briefing: Coach notes in their slots, the rest from code (#241).
 
     ``content`` is the insight's Coach notes (``DailyBriefingEmail``, prompt v5), or
     ``None`` after a ``notes_fallback``: the email then carries its code blocks only,
@@ -377,8 +429,10 @@ def send_daily_briefing(
         settings = get_settings()
     notes = coach_notes(content, DailyBriefingEmail)
     options = options_view(notes.options, open_this_week) if notes else None
-    html = _render_template(
-        "daily_briefing.html",
+    return _rendered(
+        "daily_briefing",
+        "MyCoach — Daily Briefing",
+        settings,
         {
             "notes": notes,
             "notes_unavailable": NOTES_UNAVAILABLE,
@@ -402,12 +456,9 @@ def send_daily_briefing(
             ),
         },
     )
-    return send_email(
-        settings.email_to, "MyCoach — Daily Briefing", html, settings, kind="daily_briefing"
-    )
 
 
-def send_weekly_plan(
+def render_weekly_plan(
     summary: str,
     sessions: list[dict],
     week_start: str,
@@ -417,8 +468,8 @@ def send_weekly_plan(
     *,
     notes: Mapping[str, Any] | PlanNotes | None = None,
     notes_unavailable: bool = False,
-) -> bool:
-    """Send the weekly training plan email.
+) -> RenderedEmail:
+    """The weekly training plan email.
 
     ``availability_source`` is ``"declared"`` or ``"default"`` (or None for plans
     generated before the standing-schedule feature existed). When ``"default"``,
@@ -439,8 +490,10 @@ def send_weekly_plan(
         settings = get_settings()
     monday = date.fromisoformat(week_start)
     plan_notes = coach_notes(notes, PlanNotes)
-    html = _render_template(
-        "weekly_plan.html",
+    return _rendered(
+        "weekly_plan",
+        "MyCoach — Weekly Plan",
+        settings,
         {
             "summary": plan_notes.focus if plan_notes else summary,
             "guardrails": plan_notes.guardrails if plan_notes else [],
@@ -459,41 +512,32 @@ def send_weekly_plan(
             "default_schedule_url": default_schedule_url(settings),
         },
     )
-    return send_email(
-        settings.email_to, "MyCoach — Weekly Plan", html, settings, kind="weekly_plan"
-    )
 
 
-def send_no_availability(week_start: str, settings: Settings | None = None) -> bool:  # type: ignore[type-arg]
-    """Send the "no plan generated" email for a week with no declared or default availability."""
+def render_no_availability(week_start: str, settings: Settings | None = None) -> RenderedEmail:
+    """The "no plan generated" email for a week with no declared or default availability."""
     if settings is None:
         settings = get_settings()
-    html = _render_template(
-        "no_availability.html",
+    return _rendered(
+        "no_availability",
+        "MyCoach — No Plan Generated",
+        settings,
         {
             "week_start": week_start,
             "default_schedule_url": default_schedule_url(settings),
         },
     )
-    return send_email(
-        settings.email_to, "MyCoach — No Plan Generated", html, settings, kind="no_availability"
-    )
 
 
-def send_garmin_auth_failed(reason: str, settings: Settings | None = None) -> bool:
-    """Send the "MyCoach can't log in to Garmin" alert, with the client's reason."""
+def render_garmin_auth_failed(reason: str, settings: Settings | None = None) -> RenderedEmail:
+    """The "MyCoach can't log in to Garmin" alert, with the client's reason."""
     if settings is None:
         settings = get_settings()
-    html = _render_template(
-        "garmin_auth_failed.html",
-        {"reason": reason, "dashboard_url": dashboard_url(settings)},
-    )
-    return send_email(
-        settings.email_to,
+    return _rendered(
+        "garmin_auth_failed",
         "MyCoach — Garmin login failed",
-        html,
         settings,
-        kind="garmin_auth_failed",
+        {"reason": reason, "dashboard_url": dashboard_url(settings)},
     )
 
 
@@ -503,7 +547,7 @@ def _format_last_upload(uploaded_at: datetime, settings: Settings) -> str:
     return clock.local(uploaded_at).strftime("%b %-d at %H:%M") + clock.zone_tag(uploaded_at)
 
 
-def send_briefing_unavailable(
+def render_briefing_unavailable(
     day: str,
     failures: int,
     is_broken: bool,
@@ -518,7 +562,7 @@ def send_briefing_unavailable(
     body: BodySummary | None = None,
     vo2max: Vo2maxSummary | None = None,
     resting_hr: RestingHrSummary | None = None,
-) -> bool:
+) -> RenderedEmail:
     """Tell the user why there is no briefing this morning.
 
     ``steps`` is the same code-rendered steps strip the briefing carries, so the
@@ -583,8 +627,10 @@ def send_briefing_unavailable(
             "today. Tomorrow's runs as normal once your watch has synced."
         )
 
-    html = _render_template(
-        "briefing_unavailable.html",
+    return _rendered(
+        "briefing_unavailable",
+        "MyCoach — No Briefing Today",
+        settings,
         {
             "day": day,
             "headline": headline,
@@ -600,13 +646,6 @@ def send_briefing_unavailable(
             "vo2max": vo2max,
         },
     )
-    return send_email(
-        settings.email_to,
-        "MyCoach — No Briefing Today",
-        html,
-        settings,
-        kind="briefing_unavailable",
-    )
 
 
 def _post_workout_eyebrow(activity: Mapping[str, Any] | None, activity_title: str) -> str:
@@ -617,7 +656,7 @@ def _post_workout_eyebrow(activity: Mapping[str, Any] | None, activity_title: st
     return f"{sport_display(str(sport)).label} · {activity_title}"
 
 
-def send_post_workout(
+def render_post_workout(
     content: Mapping[str, Any] | PostWorkoutEmail | None,
     activity_title: str,
     settings: Settings | None = None,
@@ -630,8 +669,8 @@ def send_post_workout(
     planned: Mapping[str, Any] | None = None,
     sets: Sequence[Mapping[str, Any]] | None = None,
     history: Sequence[Mapping[str, Any]] | None = None,
-) -> bool:
-    """Send the post-workout email: Coach notes in their slots, the rest from code (#238).
+) -> RenderedEmail:
+    """The post-workout email: Coach notes in their slots, the rest from code (#238).
 
     ``content`` is the insight's Coach notes (``PostWorkoutEmail``, prompt v5), or
     ``None`` after a ``notes_fallback``: the email then carries its code blocks only,
@@ -657,8 +696,10 @@ def send_post_workout(
     full_analysis = (
         insight_url(settings, insight_id) if notes is not None and insight_id is not None else None
     )
-    html = _render_template(
-        "post_workout.html",
+    return _rendered(
+        "post_workout",
+        f"MyCoach — Post-Workout: {activity_title}",
+        settings,
         {
             "notes": notes,
             "notes_unavailable": NOTES_UNAVAILABLE,
@@ -676,13 +717,6 @@ def send_post_workout(
             "trend": trend_table(activity, history),
         },
     )
-    return send_email(
-        settings.email_to,
-        f"MyCoach — Post-Workout: {activity_title}",
-        html,
-        settings,
-        kind="post_workout",
-    )
 
 
 def _short_date(iso_day: str) -> str:
@@ -691,7 +725,7 @@ def _short_date(iso_day: str) -> str:
     return f"{day.day} {day:%b}"
 
 
-def send_weekly_recap(
+def render_weekly_recap(
     content: Mapping[str, Any] | WeeklyRecapEmail | None,
     week_start: str,
     settings: Settings | None = None,
@@ -706,8 +740,8 @@ def send_weekly_recap(
     has_mesocycle: bool | None = None,
     plan_failed: bool = False,
     insight_id: int | None = None,
-) -> bool:
-    """Send the weekly recap: Coach notes in their slots, every number from code (#242).
+) -> RenderedEmail:
+    """The weekly recap: Coach notes in their slots, every number from code (#242).
 
     ``content`` is the insight's Coach notes (``WeeklyRecapEmail``, prompt v5), or
     ``None`` after a ``notes_fallback``: the code blocks then go out under a "Coach
@@ -734,8 +768,10 @@ def send_weekly_recap(
     full_recap = (
         insight_url(settings, insight_id) if notes is not None and insight_id is not None else None
     )
-    html = _render_template(
-        "weekly_recap.html",
+    return _rendered(
+        "weekly_recap",
+        "MyCoach — Weekly Recap",
+        settings,
         {
             "full_recap_url": full_recap or dashboard_url(settings),
             "notes": notes,
@@ -766,6 +802,12 @@ def send_weekly_recap(
             ),
         },
     )
-    return send_email(
-        settings.email_to, "MyCoach — Weekly Recap", html, settings, kind="weekly_recap"
-    )
+
+
+send_daily_briefing = _sends(render_daily_briefing)
+send_weekly_plan = _sends(render_weekly_plan)
+send_no_availability = _sends(render_no_availability)
+send_garmin_auth_failed = _sends(render_garmin_auth_failed)
+send_briefing_unavailable = _sends(render_briefing_unavailable)
+send_post_workout = _sends(render_post_workout)
+send_weekly_recap = _sends(render_weekly_recap)

@@ -48,3 +48,6 @@ ralph-once.sh
 
 # Visual suite failures: before/after/diff screenshots (#308)
 e2e/visual/artifacts/
+
+# Evidence saved by the verify recipe, .claude/skills/verify (#310)
+.verify/

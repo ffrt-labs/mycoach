@@ -19,6 +19,8 @@ make e2e-update-baselines  # re-record them with a template, component or token 
 
 More commands are in `docs/development.md`.
 
+Before saying a change works, follow the verify recipe in `.claude/skills/verify/SKILL.md`: it boots dev-safe on seeded data, exercises the change and saves the evidence under `.verify/`.
+
 ## Personal data
 
 The main checkout holds the athlete's real data and credentials: `.env`, `mycoach.db*`, `verify.db-*`, `garmin-api-data/`, `*.har` and `.garmin_tokens/`. Don't read, copy or symlink them. `.claude/settings.json` denies reading them.

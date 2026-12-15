@@ -12,3 +12,10 @@ dev-safe:
 .PHONY: seed
 seed:
 	MYCOACH_ENV=dev-safe uv run python -m mycoach.tools.seed_dev
+
+# Run one scheduler job to completion in dev-safe (#305) and print its result as JSON:
+# make run-job JOB=weekly_plan [DAY=2026-12-14]. Exit 0 success, 1 failed, 2 bad
+# arguments or unknown job id, 3 skipped on purpose (reason printed), 4 not dev-safe.
+.PHONY: run-job
+run-job:
+	MYCOACH_ENV=dev-safe uv run python -m mycoach.tools.run_job $(JOB) $(if $(DAY),--day $(DAY))

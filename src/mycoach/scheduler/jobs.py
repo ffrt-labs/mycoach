@@ -267,8 +267,7 @@ def _run_recorded_job(job_name: str, coro, day: date | None = None) -> None:  # 
 
 async def _get_user_email_pref(pref_field: str) -> bool:
     """Check if user has a specific email preference enabled."""
-    settings = get_settings()
-    if not settings.email_enabled:
+    if not get_settings().emails_on:
         return False
     async with async_session() as session:
         result = await session.execute(select(User).where(User.id == USER_ID))
@@ -302,7 +301,7 @@ async def _scheduled_garmin_sync() -> None:
 
 
 async def _garmin_auth_alert(reason: str) -> None:
-    if not get_settings().email_enabled:
+    if not get_settings().emails_on:
         raise PipelineSkip("email is switched off — no Garmin login alert to send")
     _deliver(partial(send_garmin_auth_failed, reason=reason), "Garmin login alert")
 

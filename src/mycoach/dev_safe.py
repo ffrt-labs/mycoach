@@ -11,6 +11,7 @@ import logging
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from mycoach import health
 from mycoach.models.user import User
 
 logger = logging.getLogger(__name__)
@@ -19,9 +20,19 @@ DEV_USER_ID = 1  # the single-user app's user (scheduler.weeks.SCHEDULER_USER_ID
 
 
 async def ensure_dev_user(session: AsyncSession) -> None:
-    """Create user 1 if the database has none: the API and pages all coach user 1."""
+    """Create user 1 and its athlete if missing: the API and pages all coach user 1, and a
+    Garmin sync imports into its athlete (as ``POST /api/profile`` sets them up)."""
+    # Idempotent, and also run for a user made before it issued the athlete.
+    athlete_id = await health.issue_athlete(DEV_USER_ID)
     if await session.get(User, DEV_USER_ID) is not None:
         return
-    session.add(User(id=DEV_USER_ID, name="Dev Athlete", email="athlete@dev-safe.invalid"))
+    session.add(
+        User(
+            id=DEV_USER_ID,
+            health_athlete_id=athlete_id,
+            name="Dev Athlete",
+            email="dev-athlete@example.com",
+        )
+    )
     await session.commit()
     logger.info("Dev-safe: created user %d", DEV_USER_ID)

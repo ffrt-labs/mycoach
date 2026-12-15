@@ -3,6 +3,10 @@
 ## Commands
 
 ```bash
+# Is the change green? ruff, mypy, pytest and the logger tests, the same steps CI runs.
+# The verify-harness Stop gate runs it before a Claude session may end its turn.
+make check
+
 # Run all tests (no .env needed: conftest.py pins fake settings and ignores any .env).
 # The email phone-render tests need Playwright's Chromium, installed once:
 uv run playwright install --only-shell chromium
@@ -11,13 +15,13 @@ uv run pytest
 # Include the *_postgres tests (CI runs them; they need a superuser on a scratch Postgres 16)
 MYCOACH_TEST_PG_URL=postgresql+asyncpg://postgres@127.0.0.1:5432/postgres uv run pytest
 
-# The logger PWA's tests
-node --test src/mycoach/static/logger/app.test.js
+# The logger PWA's tests (Node comes from the nodejs-wheel-binaries dev dependency)
+make test-js
 
 # Run a specific test file
 uv run pytest tests/test_api/test_system.py
 
-# Lint and format (CI runs these, pytest with Postgres and the logger tests on every pull request)
+# Lint and format (`make lint`; CI runs `make check` with Postgres on every pull request)
 uv run ruff format --check .
 uv run ruff check src/ tests/ conftest.py
 uv run mypy src/mycoach/
@@ -32,6 +36,11 @@ uv run python -m mycoach.tools.migrate
 uv run alembic revision --autogenerate -m "description"
 uv run alembic -c alembic_health.ini revision --autogenerate -m "description"
 ```
+
+The suite never opens `./mycoach.db`: conftest.py points the app at a throwaway database,
+and a run that creates or changes `mycoach.db*` in the working directory fails. It also
+refuses to start when the temp directory has under 200 MB free
+(`MYCOACH_TEST_MIN_FREE_MB`): a full temp volume shows up as random setup errors.
 
 Any change to a prompt template or the Coaching principles ships as a new bundled
 version with updated golden files in `tests/test_coaching/golden_prompts/` (ADR 0003).

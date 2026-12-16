@@ -2,6 +2,9 @@ name: Python quality
 
 on:
   pull_request:
+  # Re-check main after every merge, so a red main shows up even when the PR was green.
+  push:
+    branches: ['main']
 
 permissions:
   contents: read
@@ -108,6 +111,8 @@ jobs:
 
   baseline-rule:
     name: Screenshot baselines change only with what they show
+    # It compares the branch with its PR base, which a push to main doesn't have.
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       # The whole history, so the branch's merge base with its base ref is there.

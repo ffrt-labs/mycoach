@@ -21,34 +21,41 @@
 
 {#- The 40 px side padding, inline on every row; the ``px`` class in base.html drops
     it to 20 px at ≤ 480 px. -#}
-{% set side_padding = "padding-left:40px;padding-right:40px;" %}
+{% set side_padding = "padding-left:" ~ space.side ~ "px;padding-right:" ~ space.side ~ "px;" %}
 {% set divider = "border-top:1px solid " ~ border_styles.rule.light ~ ";" %}
 
-{% macro hero(eyebrow=none, closes_layout=none) -%}
+{#- Every hero, section and CTA row carries its name as ``data-section`` (#307): the
+    content contract (email/content_contract.toml) checks the sections by name, in
+    order. -#}
+{% macro section_name(name) -%}
+{%- if name %} data-section="{{ name }}"{% endif -%}
+{%- endmacro %}
+
+{% macro hero(eyebrow=none, closes_layout=none, name="hero") -%}
 {%- if closes_layout is not none %}{% set closes_layout.after_hero = false %}{% endif -%}
 <tr>
-  <td class="px hero" style="padding-top:32px;padding-bottom:{{ '24px' if closes_layout is none else '32px' }};{{ side_padding }}">
+  <td class="px hero"{{ section_name(name) }} style="padding-top:{{ space.section }}px;padding-bottom:{{ space.hero_bottom if closes_layout is none else space.section }}px;{{ side_padding }}">
     {% if eyebrow %}<div class="sec" style="margin-bottom:12px;">{{ eyebrow }}</div>{% endif %}
     {{ caller() }}
   </td>
 </tr>
 {%- endmacro %}
 
-{% macro section(layout, label=none, label_gap=16, in_hero=false) -%}
+{% macro section(layout, label=none, label_gap=16, in_hero=false, name=none) -%}
 {%- set in_hero = in_hero or (layout is not none and layout.after_hero) -%}
 {%- if layout is not none %}{% set layout.after_hero = false %}{% endif -%}
 <tr>
-  <td class="px section{{ ' hero-block' if in_hero else ' block-b bd-rule' }}" style="padding-top:{{ '0px' if in_hero else '32px' }};padding-bottom:32px;{{ side_padding }}{{ '' if in_hero else divider }}">
+  <td class="px section{{ ' hero-block' if in_hero else ' block-b bd-rule' }}"{{ section_name(name) }} style="padding-top:{{ 0 if in_hero else space.section }}px;padding-bottom:{{ space.section }}px;{{ side_padding }}{{ '' if in_hero else divider }}">
     {% if label %}<div class="sec" style="margin-bottom:{{ label_gap }}px;">{{ label }}</div>{% endif %}
     {{ caller() }}
   </td>
 </tr>
 {%- endmacro %}
 
-{% macro cta(url, label) -%}
+{% macro cta(url, label, name="cta") -%}
 <tr>
-  <td class="px" style="padding-top:8px;padding-bottom:32px;{{ side_padding }}">
-    <a href="{{ url|default('#', true) }}" class="cta" style="display:block;text-align:center;padding:15px 0;border-radius:10px;">{{ label }}</a>
+  <td class="px"{{ section_name(name) }} style="padding-top:8px;padding-bottom:{{ space.section }}px;{{ side_padding }}">
+    <a href="{{ url|default('#', true) }}" class="cta" style="display:block;text-align:center;padding:15px 0;border-radius:{{ radii.box }}px;">{{ label }}</a>
   </td>
 </tr>
 {%- endmacro %}
@@ -64,7 +71,7 @@
 {% macro mark(text) -%}
 {%- set c = mark_chip(text) -%}
 {%- set light = chip_styles[c.style].light -%}
-{{ chip(c, "display:inline-block;padding:1px 6px;border:0;border-radius:4px;background:" ~ light.bg ~ ";color:" ~ light.fg ~ ";font:600 11px 'IBM Plex Mono',monospace;") }}
+{{ chip(c, "display:inline-block;padding:1px 6px;border:0;border-radius:" ~ radii.mark ~ "px;background:" ~ light.bg ~ ";color:" ~ light.fg ~ ";font:600 11px " ~ fonts.mono ~ ";") }}
 {%- endmacro %}
 
 {#- The coach card: the caller's text in the orange box, under an optional kicker

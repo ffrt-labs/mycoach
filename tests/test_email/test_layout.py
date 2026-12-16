@@ -16,8 +16,8 @@ import pytest
 from mycoach.coaching.life_context import Episode, LifeContext, RampBack
 from mycoach.config import Settings
 from mycoach.email import sender
+from mycoach.email.design_tokens import BAR_STYLES, BORDER_STYLES, CHIP_STYLES, TEXT_STYLES
 from mycoach.email.recap_views import LoadBar, load_rows
-from mycoach.email.tones import BAR_STYLES, BORDER_STYLES, CHIP_STYLES, TEXT_STYLES
 from mycoach.models.life_context import EpisodeKind, Equipment, IllnessSeverity
 from tests.test_coaching.prompt_cases import WEEK_2026_11_02_ADHERENCE
 from tests.test_email.test_briefing_notes import NOTES as BRIEFING_NOTES
@@ -446,7 +446,7 @@ def test_the_cta_is_full_width_with_a_10px_radius(html: str) -> None:
 
 
 def test_dark_mode_overrides_every_tone_and_chip(html: str) -> None:
-    from mycoach.email.tones import CHIP_STYLES
+    from mycoach.email.design_tokens import CHIP_STYLES
 
     dark = _media_block(html, "prefers-color-scheme: dark")
     for name, style in CHIP_STYLES.items():
@@ -457,7 +457,7 @@ def test_dark_mode_overrides_every_tone_and_chip(html: str) -> None:
 
 
 def test_every_badge_is_a_chip_coloured_from_the_shared_styles(html: str) -> None:
-    from mycoach.email.tones import CHIP_STYLES
+    from mycoach.email.design_tokens import CHIP_STYLES
 
     classes = [c for attr in re.findall(r'class="([^"]*)"', html) for c in attr.split()]
     assert not [c for c in classes if c == "badge" or c.startswith("b-")]

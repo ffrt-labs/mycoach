@@ -12,7 +12,7 @@
 
 {% if last_upload %}
 {# The one fact the reader can act on #}
-{% call ui.section(layout) %}
+{% call ui.section(layout, name="last_upload") %}
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
       <tr>
         <td class="mrow bd-row mlabel" style="padding:12px 0;">Last upload</td>
@@ -32,12 +32,12 @@
 {% include "_hrv.html" %}
 {% include "_resting_hr.html" %}
 
-{% call ui.section(layout, "What happens next") %}
+{% call ui.section(layout, "What happens next", name="next_step") %}
     <div class="p">{{ next_step }}</div>
 {% endcall %}
 
 {% if detail %}
-{% call ui.section(layout, "Detail") %}
+{% call ui.section(layout, "Detail", name="detail") %}
     <div class="p">{{ detail }}</div>
 {% endcall %}
 {% endif %}

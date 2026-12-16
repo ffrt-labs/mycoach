@@ -3,7 +3,7 @@
 {%- import "components/_layout.html" as ui -%}
 {%- if vo2max and vo2max.has_data %}
 <!-- VO2max -->
-{% call ui.section(layout|default(none), "VO2max") %}
+{% call ui.section(layout|default(none), "VO2max", name="vo2max") %}
     <div class="p">Latest weekly mean: <span class="strong">{{ "%.1f"|format(vo2max.latest) }}</span> ml/kg/min</div>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:12px;">
       <tr>

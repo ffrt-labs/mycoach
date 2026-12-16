@@ -10,7 +10,7 @@
     <td style="width:50%;vertical-align:top;{% if not loop.first %}padding-left:8px;{% elif not loop.last %}padding-right:8px;{% endif %}">
       <div class="recovery-tile bd-rule" style="border:1px solid {{ border_styles.rule.light }};border-radius:10px;padding:16px;">
         <div class="mlabel">{{ tile.label }}</div>
-        <div style="margin-top:4px;"><span class="strong" style="font:600 22px 'IBM Plex Mono',ui-monospace,Menlo,monospace;">{{ tile.value }}</span>{% if tile.unit %}<span class="munit"> {{ tile.unit }}</span>{% endif %}</div>
+        <div style="margin-top:4px;"><span class="strong" style="font:600 22px {{ fonts.mono_figures }};">{{ tile.value }}</span>{% if tile.unit %}<span class="munit"> {{ tile.unit }}</span>{% endif %}</div>
         <div class="muted" style="margin-top:4px;">{{ tile.sub }}</div>
       </div>
     </td>
@@ -31,7 +31,7 @@
   {% for row in rows %}
   <tr class="lift-row">
     <td class="mlabel bd-row" style="{{ cell }}padding-right:12px;">{{ row.name }}</td>
-    <td class="strong bd-row" style="{{ cell }}text-align:right;white-space:nowrap;font:600 14px 'IBM Plex Mono',monospace;padding-right:12px;">{{ row.top_set }}</td>
+    <td class="strong bd-row" style="{{ cell }}text-align:right;white-space:nowrap;font:600 14px {{ fonts.mono }};padding-right:12px;">{{ row.top_set }}</td>
     <td class="bd-row" style="{{ cell }}text-align:right;">{{ ui.chip(row.chip) }}</td>
   </tr>
   {% endfor %}
@@ -47,7 +47,7 @@
   {%- set below = '8px' if row.bar else '12px' %}
   <tr class="load-row load-row-{{ row.key }}">
     <td class="{{ rule }}mlabel" style="vertical-align:top;padding:{{ '0' if loop.first else '12px' }} 12px {{ below }} 0;">{{ row.label }}{% if row.target %} <span class="muted">· {{ row.target }}</span>{% endif %}</td>
-    <td class="{{ rule }}strong" style="vertical-align:top;text-align:right;white-space:nowrap;padding:{{ '0' if loop.first else '12px' }} 0 {{ below }};font:600 14px 'IBM Plex Mono',monospace;">{{ row.value }}</td>
+    <td class="{{ rule }}strong" style="vertical-align:top;text-align:right;white-space:nowrap;padding:{{ '0' if loop.first else '12px' }} 0 {{ below }};font:600 14px {{ fonts.mono }};">{{ row.value }}</td>
   </tr>
   {% if row.bar %}
   <tr>

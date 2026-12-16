@@ -6,7 +6,7 @@
 {% from "components/_resting_hr_line.html" import resting_hr_line %}
 {% macro last_night(ui, layout, view, hrv_line, sleep_note, rhr_line=none) -%}
 {% if view or hrv_line or rhr_line or sleep_note %}
-{% call ui.section(layout, "Last night") %}
+{% call ui.section(layout, "Last night", name="last_night") %}
     {% if view and view.grid %}{{ stat_grid(view.grid) }}{% endif %}
     {% if view and view.stages %}
     {#- The 2 px gaps between bands are border spacing, so the client's own page shows
@@ -33,10 +33,10 @@
     media query in base.html stacks them one per row, full width (#276). -#}
 {% macro tonight(ui, layout, tips) -%}
 {% if tips %}
-{% call ui.section(layout, "Tonight") %}
+{% call ui.section(layout, "Tonight", name="tonight") %}
     {%- call(tip) box_rows([tips], "tonight", "tip c-neutral", "padding:16px;border-radius:10px;", gap_class="grid-gap tip-gap") %}
             {% if tip.chip %}<div style="margin-bottom:8px;">{{ ui.chip(tip.chip) }}</div>{% endif %}
-            <div class="strong" style="font:600 14px/1.5 'IBM Plex Sans',sans-serif;">{{ tip.text }}</div>
+            <div class="strong" style="font:600 14px/1.5 {{ fonts.sans }};">{{ tip.text }}</div>
     {%- endcall %}
 {% endcall %}
 {% endif %}

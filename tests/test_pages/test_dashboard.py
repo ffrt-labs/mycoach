@@ -2,15 +2,15 @@
 
 import json
 import re
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 import pytest
-from httpx import AsyncClient
+from httpx import AsyncClient, Response
 from sqlalchemy import select
 
-from mycoach.clock import current_clock
+from mycoach.clock import Clock, current_clock, set_clock
 from mycoach.config import get_settings
 from mycoach.localtime import local_today
 from mycoach.models.coaching import CoachingInsight
@@ -475,23 +475,23 @@ async def test_dashboard_sync_stamp_advances_on_no_op_resync(client: AsyncClient
     assert resp.text != first_sync_text
 
 
-async def test_dashboard_reports_the_retry_loops_own_state(client: AsyncClient) -> None:
-    """The old text blamed a sync that had in fact succeeded.
+def _pin_clock(local_wall: datetime) -> datetime:
+    """Put the athlete's (home) clock at ``local_wall``; return that instant as naive UTC."""
+    home = get_settings().timezone
+    instant = local_wall.replace(tzinfo=ZoneInfo(home)).astimezone(UTC)
+    set_clock(Clock(home, now=lambda: instant))
+    return instant.replace(tzinfo=None)
 
-    ``dashboard.html`` is server-rendered Jinja and ``job_runs`` is an ordinary
-    table, so the true state is one query away — no new API endpoint. The
-    window is forced open from midnight so the assertion does not depend on
-    what time the suite happens to run.
-    """
-    await _seed_user()
+
+async def _seed_briefing_skips(*started_at: datetime) -> None:
+    """``daily_briefing`` skips at ``started_at`` (naive UTC), stamped as the scheduler does."""
     async with test_session() as session:
-        for i in range(4):
-            started_at = datetime.utcnow() - timedelta(minutes=15 * (i + 1))
+        for at in started_at:
             session.add(
                 JobRun(
                     job_name="daily_briefing",
-                    started_at=started_at,
-                    local_day=current_clock().today(started_at),
+                    started_at=at,
+                    local_day=current_clock().today(at),
                     duration_ms=800,
                     status="skipped",
                     skip_reason="no usable Garmin health data",
@@ -499,15 +499,50 @@ async def test_dashboard_reports_the_retry_loops_own_state(client: AsyncClient) 
             )
         await session.commit()
 
+
+async def _get_with_the_window_open_from_midnight(client: AsyncClient) -> Response:
     always_open = get_settings().model_copy(
         update={"scheduler_briefing_hour": 0, "scheduler_briefing_minute": 0}
     )
     with patch("mycoach.scheduler.briefing_window.get_settings", return_value=always_open):
-        resp = await client.get("/")
+        return await client.get("/")
+
+
+async def test_dashboard_reports_the_retry_loops_own_state(client: AsyncClient) -> None:
+    """The old text blamed a sync that had in fact succeeded.
+
+    ``dashboard.html`` is server-rendered Jinja and ``job_runs`` is an ordinary
+    table, so the true state is one query away — no new API endpoint. The clock
+    is pinned mid-morning so the four polls all fall on today: run near midnight
+    on the wall clock, "15 to 60 minutes ago" was yesterday and the test failed.
+    """
+    await _seed_user()
+    now = _pin_clock(datetime(2026, 12, 16, 11, 0))
+    await _seed_briefing_skips(*(now - timedelta(minutes=15 * (i + 1)) for i in range(4)))
+
+    resp = await _get_with_the_window_open_from_midnight(client)
 
     assert resp.status_code == 200
-    assert "Waiting on Garmin" in resp.text or "never returned" in resp.text
+    assert "Waiting on Garmin: 4 attempt(s)" in resp.text
     assert "No daily briefing generated yet" not in resp.text
+
+
+async def test_just_after_midnight_only_todays_polls_count(client: AsyncClient) -> None:
+    """Polls from before midnight were yesterday's briefing, not today's.
+
+    Each briefing is for one local day and is never backfilled, so a poll counts
+    for the day it ran on (``JobRun.local_day``). At 00:02 the three polls from
+    23:xx are yesterday's and the one at 00:01 is today's first.
+    """
+    await _seed_user()
+    now = _pin_clock(datetime(2026, 12, 16, 0, 2))
+    before_midnight = [now - timedelta(minutes=m) for m in (17, 32, 47)]
+    await _seed_briefing_skips(*before_midnight, now - timedelta(minutes=1))
+
+    resp = await _get_with_the_window_open_from_midnight(client)
+
+    assert resp.status_code == 200
+    assert "Waiting on Garmin: 1 attempt(s)" in resp.text
 
 
 async def test_dashboard_disables_the_button_it_knows_would_be_refused(

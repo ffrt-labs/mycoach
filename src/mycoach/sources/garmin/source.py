@@ -10,10 +10,12 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mycoach.clock import current_clock
+from mycoach.config import get_settings
 from mycoach.models.athlete import Athlete
 from mycoach.models.health import DailyHealthSnapshot
 from mycoach.sources.base import DataSource, ImportResult
 from mycoach.sources.garmin.client import GarminClient
+from mycoach.sources.garmin.fake import FakeGarminClient
 from mycoach.sources.garmin.mappers import (
     import_activities,
     import_health_snapshot,
@@ -35,11 +37,25 @@ class DeviceUpload:
     device_name: str | None
 
 
+def _default_client() -> GarminClient:
+    """The real client, or in dev-safe the fake one: dev-safe never reaches Garmin (#303)."""
+    return FakeGarminClient() if get_settings().dev_safe else GarminClient()
+
+
 class GarminSource(DataSource):
-    """Fetches health snapshots and activities from Garmin Connect."""
+    """Fetches health snapshots and activities from Garmin Connect.
+
+    In dev-safe it reads synthetic data from ``FakeGarminClient`` instead, through the
+    same mapping and import.
+    """
 
     def __init__(self, client: GarminClient | None = None) -> None:
-        self._client = client or GarminClient()
+        self._client = client or _default_client()
+
+    @property
+    def is_fake(self) -> bool:
+        """Whether this reads synthetic data, with no Garmin Connect account behind it."""
+        return isinstance(self._client, FakeGarminClient)
 
     @property
     def client(self) -> GarminClient:

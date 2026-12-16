@@ -6,11 +6,8 @@ travel week of 5 sessions with "aerobic base", a Life context notice, Open this 
 with one session) and measured: no word broken across lines, nothing spilling out of
 its box, the boxes sharing a row one height, the phone layout where it should be.
 
-Needs Playwright with Chromium, which the project does not install: the module skips
-without it. Run it with Playwright on the path, e.g.:
-
-    PYTHONPATH=<venv with playwright>/lib/python3.11/site-packages pytest \\
-        tests/test_email/test_phone_render.py
+Needs Playwright's Chromium: ``uv run playwright install --only-shell chromium`` once.
+Playwright itself is a dev dependency; CI installs the browser and runs this module.
 
 Set ``MYCOACH_EMAIL_SHOTS=<dir>`` to also save a screenshot of each email, light and
 dark, at both widths.

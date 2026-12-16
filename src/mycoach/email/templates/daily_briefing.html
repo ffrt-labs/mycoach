@@ -29,7 +29,7 @@
 {{ open_this_week(ui, layout, open_week) }}
 
 {% if notes and notes.guardrail %}
-{% call ui.section(layout, "Guardrail · tomorrow", label_gap=4) %}
+{% call ui.section(layout, "Guardrail · tomorrow", label_gap=4, name="guardrail") %}
     {{ cn.guardrail(ui, notes.guardrail) }}
 {% endcall %}
 {% endif %}

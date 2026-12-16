@@ -1,0 +1,23 @@
+{
+  "headline": {
+    "tone": "good",
+    "summary": "Dev-safe post-workout note from the fake LLM provider: a canned reply.",
+    "verdict": "Solid session"
+  },
+  "actions": [
+    {"do": "Eat a protein-rich meal within two hours", "why": "It supports recovery."}
+  ],
+  "zone_note": {"tone": "neutral", "text": "Most of the session sat in Zone 2."},
+  "trend_note": "In line with your recent sessions of this kind.",
+  "next_session": [
+    {"phase": "warmup", "set": "10 min easy", "cue": "Relaxed breathing", "target": "Zone 1", "rest_s": null},
+    {"phase": "main", "set": "30 min steady", "cue": null, "target": "Zone 2", "rest_s": null}
+  ],
+  "guardrails": [
+    {"when": "Legs still feel heavy tomorrow", "then": "Swap the next session for rest"}
+  ],
+  "week_addition": null,
+  "ready_in_hours": 24,
+  "recovery": "Easy day tomorrow, then back to the plan.",
+  "analysis_md": "Canned dev-safe analysis. The fake LLM provider wrote this reply; no model saw the data."
+}

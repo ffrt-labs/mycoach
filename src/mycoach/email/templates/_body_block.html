@@ -1,7 +1,7 @@
 {# Body block (#198): numbers rendered by code from the DB, never by the LLM. #}
 {% import "components/_layout.html" as ui %}
 {% if body %}
-{% call ui.section(layout|default(none), "Body") %}
+{% call ui.section(layout|default(none), "Body", name="body") %}
     {% if body.empty %}
     <div class="p">No weight or waist logged yet. <a href="{{ body.url }}">Log one on the Body page</a>.</div>
     {% else %}

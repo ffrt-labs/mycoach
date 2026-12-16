@@ -26,14 +26,14 @@
 
 {#- Guardrails this week (Coach notes, #243): IF when → then. -#}
 {% if guardrails %}
-{% call ui.section(layout, "Rules this week") %}
+{% call ui.section(layout, "Rules this week", name="rules") %}
     <table data-table="rules" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
       {% for g in guardrails %}
       <tr>
         <td style="width:44px;vertical-align:top;padding:{{ '0' if loop.first else '12px' }} 0 0;">{{ ui.mark("IF") }}</td>
         <td class="p" style="vertical-align:top;padding:{{ '0' if loop.first else '12px' }} 12px 0 0;">{{ g.when }}</td>
         <td class="msub" style="width:24px;vertical-align:top;padding:{{ '0' if loop.first else '12px' }} 0 0;">&rarr;</td>
-        <td class="strong" style="vertical-align:top;padding:{{ '0' if loop.first else '12px' }} 0 0;font:600 14px/1.6 'IBM Plex Sans',sans-serif;">{{ g.then }}</td>
+        <td class="strong" style="vertical-align:top;padding:{{ '0' if loop.first else '12px' }} 0 0;font:600 14px/1.6 {{ fonts.sans }};">{{ g.then }}</td>
       </tr>
       {% endfor %}
     </table>
@@ -43,18 +43,18 @@
 {#- Day cards: header, focus, exercise (gym) or block (cardio) table, foot. On phones the
     header's chips drop under the title (``hd-aside``, #276). -#}
 {% for session in sessions %}
-{% call ui.section(layout) %}
+{% call ui.section(layout, name="day") %}
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
       <tr>
         <td class="hd-main" style="vertical-align:top;">
           <div class="msub" style="text-transform:uppercase;letter-spacing:.1em;">{{ session.day_name }}</div>
-          <div class="strong" style="font:600 17px 'IBM Plex Sans',sans-serif;margin-top:4px;">{{ session.title }}</div>
+          <div class="strong" style="font:600 17px {{ fonts.sans }};margin-top:4px;">{{ session.title }}</div>
         </td>
         <td class="hd-aside" style="vertical-align:top;text-align:right;white-space:nowrap;padding-left:12px;">
           {%- set ic = intent_chip(session.intent) %}
           {%- if ic %}<span class="{{ ic.css }}">{{ ic.label }}{% if session.intent in quality_intents %} · quality{% endif %}</span> {% endif -%}
           <span class="chip c-{{ session.sport_style|default('neutral') }}">{{ session.sport }}</span>
-          {%- if session.duration_minutes %} <span class="msub" style="font-family:'IBM Plex Mono',monospace;">{{ session.duration_minutes }}&prime;</span>{% endif %}
+          {%- if session.duration_minutes %} <span class="msub" style="font-family:{{ fonts.mono }};">{{ session.duration_minutes }}&prime;</span>{% endif %}
         </td>
       </tr>
     </table>

@@ -1,9 +1,10 @@
 """Parse and validate LLM JSON responses into Pydantic models."""
 
+import copy
 import json
 import logging
 import re
-from typing import Any, TypeVar
+from typing import Any, NamedTuple, TypeVar
 
 from pydantic import (
     AliasChoices,
@@ -122,12 +123,87 @@ def _extract_json(text: str) -> str:
     return result
 
 
-def parse_response(text: str, model_class: type[T]) -> T:
+OVERLONG_TRIM_TOLERANCE = 1.5
+"""How far past its ``max_length`` a prose slot may run and still be trimmed to fit
+(``trim_overlong``): 1.5 lets a 100-character slot come back at up to 150. Models
+cannot count characters, so a slot a few words over is common; one far over is not
+a sentence worth keeping cut in half, and still fails."""
+
+PROSE_SLOTS = frozenset(
+    {
+        "summary",
+        "do",
+        "why",
+        "when",
+        "then",
+        "text",
+        "cue",
+        "trend_note",
+        "week_addition",
+        "recovery",
+        "recovery_note",
+        "load_note",
+        "block_suggestion",
+        "focus",
+        "foot",
+        "sleep_note",
+    }
+)
+"""The Coach notes slots (``email_schemas``) that hold a sentence, and so survive
+being trimmed. The rest hold a label or a prescription (a verdict, a block's
+``set`` and ``target``, a lift's ``trend``, a title, a step): cutting one drops the
+exercise or the number, so an over-long one still fails."""
+
+ELLIPSIS = "…"
+
+
+class _Overrun(NamedTuple):
+    loc: tuple[int | str, ...]
+    limit: int
+
+
+def _trim_to(text: str, limit: int) -> str:
+    """``text`` cut to at most ``limit`` characters at a word boundary, ending "…"."""
+    room = limit - len(ELLIPSIS)
+    cut = text[:room]
+    space = cut.rfind(" ")
+    if space > room // 2:
+        cut = cut[:space]
+    return cut.rstrip(" ,;:.-–—") + ELLIPSIS
+
+
+def _trim_overlong_prose(data: Any, error: ValidationError) -> Any | None:
+    """A copy of ``data`` with every over-long prose slot trimmed to its limit, or
+    ``None`` when not every error is one of those (another kind of error, a slot
+    outside ``PROSE_SLOTS``, or one past ``OVERLONG_TRIM_TOLERANCE``)."""
+    overruns: list[_Overrun] = []
+    for err in error.errors():
+        if err["type"] != "string_too_long" or err["loc"][-1] not in PROSE_SLOTS:
+            return None
+        limit = int(err["ctx"]["max_length"])
+        if len(err["input"]) > limit * OVERLONG_TRIM_TOLERANCE:
+            return None
+        overruns.append(_Overrun(tuple(err["loc"]), limit))
+    data = copy.deepcopy(data)
+    for overrun in overruns:
+        parent = data
+        for key in overrun.loc[:-1]:
+            parent = parent[key]
+        parent[overrun.loc[-1]] = _trim_to(parent[overrun.loc[-1]], overrun.limit)
+    return data
+
+
+def parse_response(text: str, model_class: type[T], *, trim_overlong: bool = False) -> T:
     """Parse LLM text response into a Pydantic model.
 
     Args:
         text: Raw LLM response text (may contain markdown/code blocks).
         model_class: Pydantic model to validate against.
+        trim_overlong: When the only thing wrong is prose slots (``PROSE_SLOTS``)
+            run past their ``max_length`` (by no more than
+            ``OVERLONG_TRIM_TOLERANCE``), trim them
+            at a word boundary and accept the response instead of failing it. The
+            engine's last resort before a ``notes_fallback``.
 
     Returns:
         Validated Pydantic model instance.
@@ -147,4 +223,15 @@ def parse_response(text: str, model_class: type[T]) -> T:
     try:
         return model_class.model_validate(data)
     except ValidationError as e:
-        raise ValueError(f"LLM response failed validation: {e}") from e
+        trimmed = _trim_overlong_prose(data, e) if trim_overlong else None
+        if trimmed is None:
+            raise ValueError(f"LLM response failed validation: {e}") from e
+        logger.warning(
+            "LLM response ran past %d prose slot limit(s); trimmed to fit: %s",
+            e.error_count(),
+            ", ".join(".".join(str(p) for p in err["loc"]) for err in e.errors()),
+        )
+        try:
+            return model_class.model_validate(trimmed)
+        except ValidationError as again:
+            raise ValueError(f"LLM response failed validation: {e}") from again

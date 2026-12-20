@@ -4,6 +4,7 @@ import json
 
 import pytest
 
+from mycoach.coaching.email_schemas import Block
 from mycoach.coaching.response_parser import (
     DailyBriefingKeyMetrics,
     GymAdjustmentResponse,
@@ -117,3 +118,54 @@ class TestBriefingHrvFields:
         result = self._parse_metrics(hrv_last_night_avg="  ")
         assert result.hrv_last_night_avg is None
         assert result.hrv_status_text is None
+
+
+class TestTrimOverlong:
+    """The retry's last resort: a prose slot a little past its limit is trimmed at a
+    word boundary instead of failing the answer, as the trend note that cost a
+    post-workout its Coach notes would have been."""
+
+    def _block(self, **fields: object) -> str:
+        block = {"phase": "main", "set": "3×8", "cue": "Slow on the way down", "target": "20 kg"}
+        return json.dumps({**block, **fields})
+
+    def test_without_the_flag_an_overlong_slot_still_fails(self) -> None:
+        with pytest.raises(ValueError, match="at most 48 characters"):
+            parse_response(
+                self._block(cue="Drive through the front heel and keep the knee out"), Block
+            )
+
+    def test_a_slightly_overlong_prose_slot_is_trimmed_at_a_word_boundary(self) -> None:
+        block = parse_response(
+            self._block(cue="Drive through the front heel and keep the knee out"),
+            Block,
+            trim_overlong=True,
+        )
+
+        assert block.cue == "Drive through the front heel and keep the knee…"
+        assert block.target == "20 kg"
+
+    def test_a_prescription_is_never_trimmed(self) -> None:
+        with pytest.raises(ValueError, match="at most 24 characters"):
+            parse_response(self._block(set="2×8 Bulgarian split squat"), Block, trim_overlong=True)
+
+    def test_a_slot_far_past_its_limit_is_not_cut_in_half(self) -> None:
+        with pytest.raises(ValueError, match="at most 48 characters"):
+            parse_response(
+                self._block(
+                    cue="Drive through the front heel, keep the knee out over the toes "
+                    "and pause at the bottom"
+                ),
+                Block,
+                trim_overlong=True,
+            )
+
+    def test_any_other_error_is_not_salvaged(self) -> None:
+        with pytest.raises(ValueError, match="phase"):
+            parse_response(
+                self._block(
+                    phase="sprint", cue="Drive through the front heel and keep the knee out"
+                ),
+                Block,
+                trim_overlong=True,
+            )

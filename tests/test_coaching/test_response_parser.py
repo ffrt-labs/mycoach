@@ -4,6 +4,7 @@ import json
 
 import pytest
 
+from mycoach.coaching.email_schemas import Block
 from mycoach.coaching.response_parser import (
     DailyBriefingKeyMetrics,
     GymAdjustmentResponse,
@@ -117,3 +118,33 @@ class TestBriefingHrvFields:
         result = self._parse_metrics(hrv_last_night_avg="  ")
         assert result.hrv_last_night_avg is None
         assert result.hrv_status_text is None
+
+
+class TestTrimOverlong:
+    """The retry's last resort (the 2026-12-20 notes fallback): a text slot a little
+    past its limit is trimmed at a word boundary instead of failing the answer."""
+
+    def _block(self, set_text: str) -> str:
+        return json.dumps({"phase": "main", "set": set_text, "target": "20 kg", "rest_s": 60})
+
+    def test_without_the_flag_an_overlong_slot_still_fails(self) -> None:
+        with pytest.raises(ValueError, match="at most 24 characters"):
+            parse_response(self._block("2×8 Bulgarian split squat"), Block)
+
+    def test_a_slightly_overlong_slot_is_trimmed_at_a_word_boundary(self) -> None:
+        block = parse_response(self._block("2×8 Bulgarian split squat"), Block, trim_overlong=True)
+
+        assert block.set == "2×8 Bulgarian split…"
+        assert block.target == "20 kg"
+
+    def test_a_slot_far_past_its_limit_is_not_cut_in_half(self) -> None:
+        with pytest.raises(ValueError, match="at most 24 characters"):
+            parse_response(
+                self._block("3×10 rear-foot-elevated split squat, slow"), Block, trim_overlong=True
+            )
+
+    def test_any_other_error_is_not_salvaged(self) -> None:
+        data = json.loads(self._block("2×8 Bulgarian split squat"))
+        data["phase"] = "sprint"
+        with pytest.raises(ValueError, match="phase"):
+            parse_response(json.dumps(data), Block, trim_overlong=True)

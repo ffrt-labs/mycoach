@@ -412,6 +412,17 @@ def _over_length() -> str:
     return json.dumps(data)
 
 
+def _slightly_over_length() -> str:
+    """A v5 answer whose trend note runs a few words past its 100-character slot, as
+    the 2026-12-20 post-workout's did on both attempts."""
+    data = json.loads(VALID_POST_WORKOUT_RESPONSE)
+    data["trend_note"] = (
+        "Session was shorter than the recent similar workouts, with too few heavy working sets "
+        "logged to compare strength."
+    )
+    return json.dumps(data)
+
+
 class TestCoachNotesContract:
     """Prompt v5 (#238): Coach notes in typed slots, one retry, then the fallback."""
 
@@ -459,6 +470,25 @@ class TestCoachNotesContract:
             assert insight.insight_type == "post_workout"
             assert insight.activity_external_id == activity_id
             assert json.loads(insight.content) is None
+
+    async def test_a_retry_that_still_runs_slightly_long_keeps_its_notes_trimmed(self) -> None:
+        async with test_session() as session:
+            user_id = await _create_user(session)
+            activity_id = await _create_activity(session, user_id)
+            mock_llm = _mock_llm_client()
+            mock_llm.call.side_effect = [
+                _response(_slightly_over_length()),
+                _response(_slightly_over_length()),
+            ]
+            insight = await CoachingEngine(llm_client=mock_llm).generate_post_workout_analysis(
+                session, user_id, activity_id
+            )
+
+        notes = json.loads(insight.content)
+        assert notes is not None
+        assert len(notes["trend_note"]) <= 100
+        assert notes["trend_note"].startswith("Session was shorter")
+        assert notes["trend_note"].endswith("…")
 
     async def test_a_fallback_still_links_the_planned_session(self) -> None:
         async with test_session() as session:

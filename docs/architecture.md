@@ -116,7 +116,7 @@ Each run is one LLM operation, or a group of them, over a **Coaching context** t
 | **Weekly plan** | `gym_adjustment` per gym slot + one `cardio_plan` | daily (gym) / weekly (cardio) | Sunday 18:00 | `POST /api/plans/generate` |
 | **Weekly recap** | `weekly_recap` | daily | Monday 07:00 | `POST /api/coaching/weekly-recap/generate` |
 
-The tiers map to `MYCOACH_OPENROUTER_MODEL_DAILY` and `MYCOACH_OPENROUTER_MODEL_WEEKLY`. Each run retries once on a parse failure and is idempotent per day or week, unless it's forced. Every run is one Langfuse trace, with one generation per LLM attempt and Code check scores (`parse_ok`, `needed_retry`, `truncated`, `fallback_used`, `notes_fallback`).
+The tiers map to `MYCOACH_OPENROUTER_MODEL_DAILY` and `MYCOACH_OPENROUTER_MODEL_WEEKLY`. Each run retries once on a parse failure, telling the model the validation error; on that retry, a prose slot that still runs up to 1.5× past its length limit is trimmed at a word boundary instead of failing the answer (labels and prescriptions are never trimmed). Each run is idempotent per day or week, unless it's forced. Every run is one Langfuse trace, with one generation per LLM attempt and Code check scores (`parse_ok`, `needed_retry`, `truncated`, `fallback_used`, `notes_fallback`).
 
 ### Weekly plan
 

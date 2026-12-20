@@ -279,8 +279,10 @@
        first set reached at that weight. A bodyweight exercise with no logged
        weight still has a top set — the first working set — since every entry
        there is tied at "no weight". Exercises with no working sets have none. */
+    function isWorkingSet(set) { return (set.set_type || "normal") !== "warmup"; }
+
     function topSetForExercise(ex) {
-        var working = ex.sets.filter(function (set) { return (set.set_type || "normal") !== "warmup"; });
+        var working = ex.sets.filter(isWorkingSet);
         if (!working.length) return null;
         var top = working[0];
         var topWeight = top.weight_kg != null ? top.weight_kg : -Infinity;
@@ -997,7 +999,7 @@
        progression, last time is only the fallback. */
     function lastSessionStart(last) {
         if (!last || !last.sets || !last.sets.length) return null;
-        return last.sets.find(function (set) { return set.set_type !== "warmup"; }) || last.sets[0];
+        return last.sets.find(isWorkingSet) || last.sets[0];
     }
 
     function defaultSetValues(ex, prev, last) {

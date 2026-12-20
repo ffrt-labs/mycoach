@@ -413,8 +413,8 @@ def _over_length() -> str:
 
 
 def _slightly_over_length() -> str:
-    """A v5 answer whose trend note runs a few words past its 100-character slot, as
-    the 2026-12-20 post-workout's did on both attempts."""
+    """A v5 answer whose trend note runs a few words past its 100-character slot, the
+    way a production post-workout's did on both attempts."""
     data = json.loads(VALID_POST_WORKOUT_RESPONSE)
     data["trend_note"] = (
         "Session was shorter than the recent similar workouts, with too few heavy working sets "

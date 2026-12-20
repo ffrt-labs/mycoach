@@ -592,9 +592,9 @@ class CoachingEngine:
 
         Uses the operation's model tier and token budget, and retries once on
         a parse failure (doubling the token budget when the first response
-        was truncated and telling the model what was wrong). The retry's text
-        slots that still run past their limit are trimmed to fit
-        (``parse_response(trim_overlong=True)``) rather than failing it. Each attempt runs
+        was truncated and telling the model what was wrong). On the retry, the
+        last chance before the notes fallback, prose slots still running a
+        little long are trimmed to fit (``parse_response(trim_overlong=True)``). Each attempt runs
         through ``_attempt``, which records it as its own generation in the
         current trace; ``variables`` (the prompt's variable map) is that
         generation's input, and ``prompt`` (the compiled messages and where
@@ -704,8 +704,6 @@ class CoachingEngine:
                 max_tokens=max_tokens,
                 response_schema=spec.response_schema(),
             )
-            # The retry is the last chance before the notes fallback: text slots
-            # that still run a little long are trimmed to fit, not thrown away.
             parsed = parse_response(
                 response.content, spec.response_model, trim_overlong=attempt > 1
             )

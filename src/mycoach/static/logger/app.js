@@ -988,17 +988,31 @@
        (#54: the default *value* of the input, not a placeholder to accept).
        The difference from the old sheet is that the prefill is now stored the
        moment the row appears — an untouched row is a logged set, not a
-       discarded draft. */
-    function defaultSetValues(ex, prev) {
+       discarded draft.
+
+       Where the coach prescribed nothing (a routine day, an ad-hoc
+       exercise), the first set starts on the last session's first working
+       set — the "Last:" reference row's numbers — rather than blank. A
+       prescription still wins field by field: the coach's target is the
+       progression, last time is only the fallback. */
+    function lastSessionStart(last) {
+        if (!last || !last.sets || !last.sets.length) return null;
+        return last.sets.find(function (set) { return set.set_type !== "warmup"; }) || last.sets[0];
+    }
+
+    function defaultSetValues(ex, prev, last) {
         if (prev) {
             return {
                 weight_kg: prev.weight_kg != null ? prev.weight_kg : null,
                 reps: prev.reps != null ? prev.reps : null,
             };
         }
+        var start = lastSessionStart(last);
+        var reps = repRangeLowerBound(ex.rep_range);
         return {
-            weight_kg: ex.target_weight_kg != null ? ex.target_weight_kg : null,
-            reps: repRangeLowerBound(ex.rep_range),
+            weight_kg: ex.target_weight_kg != null ? ex.target_weight_kg
+                : (start && start.weight_kg != null ? start.weight_kg : null),
+            reps: reps != null ? reps : (start && start.reps != null ? start.reps : null),
         };
     }
 
@@ -1016,7 +1030,7 @@
 
     function addSet(s, ex, card) {
         var prev = ex.sets.length ? ex.sets[ex.sets.length - 1] : null;
-        var defaults = defaultSetValues(ex, prev);
+        var defaults = defaultSetValues(ex, prev, lastPerformedFor(state.lastPerformedCache, ex));
         var prescribed = prescribedForSet(ex);
         var set = {
             weight_kg: defaults.weight_kg,

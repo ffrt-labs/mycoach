@@ -412,6 +412,45 @@ test("defaultSetValues does not resurrect a previous set's blanked-out values", 
     assert.deepEqual(defaultSetValues(ex, prev), { weight_kg: null, reps: null });
 });
 
+test("defaultSetValues starts an unprescribed exercise's first set on last session's first working set", () => {
+    const ex = { target_weight_kg: null, rep_range: null };
+    const last = { sets: [
+        { set_index: 0, set_type: "warmup", weight_kg: 40, reps: 10 },
+        { set_index: 1, set_type: "normal", weight_kg: 70, reps: 8 },
+        { set_index: 2, set_type: "normal", weight_kg: 72.5, reps: 6 },
+    ] };
+
+    assert.deepEqual(defaultSetValues(ex, null, last), { weight_kg: 70, reps: 8 });
+});
+
+test("defaultSetValues takes a routine's rep range but last session's weight", () => {
+    const ex = { target_weight_kg: null, rep_range: "10-12" };
+    const last = { sets: [{ set_index: 0, set_type: "normal", weight_kg: 22.5, reps: 12 }] };
+
+    assert.deepEqual(defaultSetValues(ex, null, last), { weight_kg: 22.5, reps: 10 });
+});
+
+test("defaultSetValues keeps the coach's target over last session's numbers", () => {
+    const ex = { target_weight_kg: 82.5, rep_range: "5" };
+    const last = { sets: [{ set_index: 0, set_type: "normal", weight_kg: 80, reps: 5 }] };
+
+    assert.deepEqual(defaultSetValues(ex, null, last), { weight_kg: 82.5, reps: 5 });
+});
+
+test("defaultSetValues carries the previous set forward over last session's numbers", () => {
+    const ex = { target_weight_kg: null, rep_range: null };
+    const last = { sets: [{ set_index: 0, set_type: "normal", weight_kg: 80, reps: 5 }] };
+
+    assert.deepEqual(defaultSetValues(ex, { weight_kg: 85, reps: 4 }, last), { weight_kg: 85, reps: 4 });
+});
+
+test("defaultSetValues falls back to a warm-up when last session logged nothing else", () => {
+    const ex = { target_weight_kg: null, rep_range: null };
+    const last = { sets: [{ set_index: 0, set_type: "warmup", weight_kg: 20, reps: 10 }] };
+
+    assert.deepEqual(defaultSetValues(ex, null, last), { weight_kg: 20, reps: 10 });
+});
+
 /* #58 reads this off GymWorkoutDetail (#50) to compare plan against actual —
    it must be captured when the set is logged, not reconstructed later. */
 test("prescribedForSet stamps a prescribed exercise's target onto a new set", () => {

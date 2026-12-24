@@ -72,6 +72,10 @@ _Avoid_: Protocols, Huberman rules, supplement advice
 How much weight a source carries in `docs/METHODOLOGY.md`. Tier 1 is peer-reviewed primary research (meta-analyses, cohorts, RCTs). Tier 2 is expert synthesis (such as the Huberman Lab Digest the Coaching principles come from), which should trace back to tier 1. Tier 3 is device-proprietary scores (Body Battery, Stress, Training Readiness), which are context only and never a trigger on their own. The higher tier wins when sources disagree.
 _Avoid_: Evidence level, source quality, science-backed
 
+**Vitals check**:
+The comparison of last night's overnight readings (resting HR, HRV, sleeping breathing rate, skin temperature) with the athlete's own baseline. When enough of them are off together, it asks whether the athlete feels ill. It never diagnoses, and only the athlete's answer starts a Life context episode.
+_Avoid_: Health Monitor, Health Status, recovery score, illness detection
+
 **Coach note**:
 Text the coach writes into a typed, length-limited slot of a coaching insight: a judgment, an instruction or a prescribed target. Every observed or derived number, count and status around it is rendered by code, never written by the coach.
 _Avoid_: LLM output, coach text, analysis

@@ -157,3 +157,59 @@ Takeaway: of the four metrics #191 adds, waist and steps rank high, HRV earns it
 - **Strength:** grip strength predicts mortality better than systolic BP (Leong 2015). Galpin/Attia benchmarks (broad jump ≈ height, dead hang ~2 min, bodyweight carry) need manual tests.
 - **Morning light:** Windred 2024 *PNAS*: daytime light is protective and night light harmful. Huberman's minute counts are extrapolated. Treat it as a habit, not a metric.
 - **Body Battery / Stress:** proprietary Firstbeat composites with no outcome validation. Use as conversational context only.
+
+## 7. Vitals check (planned)
+
+Status: decided Dec 2026, not built. Issues: #317 (replay on saved history), #318 (data), #319 (briefing). The thresholds below are proposals until #317 confirms them.
+
+The question: did last night's overnight readings, taken together, move away from the athlete's own baseline in the direction linked to illness?
+
+### Evidence
+
+| Study | Finding |
+|---|---|
+| Miller 2020, *PLoS One* ([doi](https://doi.org/10.1371/journal.pone.0243693)), WHOOP, n=271 | A model on nightly breathing rate flagged 20% of COVID cases in the two days before symptoms and 80% by the third day of symptoms. Within-person night-to-night SD: 0.51 ± 0.20 breaths/min. *Several authors are WHOOP employees* |
+| Natarajan 2021, *npj Digit Med* ([doi](https://doi.org/10.1038/s41746-021-00493-6)), Fitbit | 36.4% of symptomatic COVID cases had at least one reading ≥3 breaths/min above their usual rate from the day before symptoms to 5 days after. 90% of healthy adults sit between 11.8 and 19.2 |
+| Oura fever model 2024, *Sensors* ([doi](https://doi.org/10.3390/s24061818)) | AUROC 0.85 but average precision only 0.25: fever days are rare, so many alerts are false |
+| Alavi 2022, *Nat Med* ([doi](https://doi.org/10.1038/s41591-021-01593-2)) | Real-time alerts from resting HR against a personal baseline, about 80% sensitivity for COVID *(unverified)* |
+
+- **It confirms more than it predicts.** Most of the signal arrives with the symptoms, so the check asks and never diagnoses.
+- **It isn't specific to illness.** Hard training, alcohol, a late meal, a hot room and travel are treated as other possible causes *(unverified as a list; alcohol and HRV: Pietilä 2018, §3)*.
+- **Garmin limits:** `respiration_avg` holds the *waking* average, so the sleeping value has to be added. Skin temperature depends on the watch. garminconnect 0.3.2 has no Health Status call, so MyCoach computes the baselines. SpO2 is treated as too noisy at the wrist to judge *(unverified)*.
+
+### Decisions
+
+| Vital | Off when | Basis |
+|---|---|---|
+| Resting HR | ≥5 bpm above the 7-day average | Existing rule (§3, #201) |
+| HRV | Last night below Garmin's `lowUpper` | Same nightly test as `low_hrv_streak` |
+| Breathing rate (asleep) | >2 SD and ≥1 breath/min above the 28-night mean | Convention. 2 SD is about 1 breath/min at Miller's average SD |
+| Skin temperature | >2 SD above the 28-night mean, with a minimum change set from the replay | Convention |
+| SpO2 | Never | Not judged |
+
+- **Baseline:** the 28 nights ending the night before, with at least 14 readings (convention). Miller leaves out the most recent 7 nights so an illness that builds slowly doesn't raise its own baseline; #317 compares both.
+- **Ask "Feeling ill?"** when at least two vitals are off on the same night, one of them resting HR or breathing rate (convention). One vital off is only marked.
+- **Known causes:** no question during an open illness or a ramp-back. A trip or a hard session the day before is named as another possible cause.
+- **Hard session**, for this check only: at least 20 min classified as `intervals` or `threshold` or with performed sets, or at least 90 min of anything (conventions).
+- **No nagging:** at most two mornings in a row, until a night with fewer than two vitals off.
+- It never logs an illness, changes a session or extends a ramp-back.
+
+## 8. Weekly strength minutes (planned)
+
+Status: decided Dec 2026, not built (#320).
+
+- **Evidence:** Momma 2022, *Br J Sports Med* ([PubMed](https://pubmed.ncbi.nlm.nih.gov/35228201/)), a meta-analysis of cohorts: about 10–20% lower all-cause mortality, lowest at about 30–60 min a week, with the effect of higher volumes unclear. Strength activity was self-reported. *(unverified: read from abstracts and summaries)*
+- **Decision:** the weekly recap shows minutes, sessions and the 4-week average against a **floor of 30 min**. Full session time counts, and so do watch-only strength sessions.
+- **Coach rule:** comment only after two weeks in a row below the floor (convention), and not if an illness or a trip touched either week. More than 60 min is neither praised nor discouraged.
+
+## 9. Considered and rejected (WHOOP review, Dec 2026)
+
+| Idea | Why not |
+|---|---|
+| WHOOP Age, Pace of Aging | Turns population risk ratios into personal "years". No independent validation found |
+| Recovery %, Strain | Composite scores that hide which signal moved. The signals are shown separately |
+| Stress monitor | Garmin Stress is tier 3: context only |
+| VO2max percentile | Compares the athlete with other people |
+| Total volume load (kg) | Mostly reflects which exercises were done |
+
+A trends page, including a full vitals view, is deferred rather than rejected.

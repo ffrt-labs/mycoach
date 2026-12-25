@@ -52,7 +52,8 @@ def hrv_below_band(snapshot: Mapping[str, Any]) -> bool | None:
     return bool(avg < low)
 
 
-def _below_low(snapshot: Mapping[str, Any] | None) -> bool | None:
+def below_low(snapshot: Mapping[str, Any] | None) -> bool | None:
+    """Whether last night's HRV is under that day's ``lowUpper``; None without both."""
     if snapshot is None:
         return None
     hrv, low_upper = snapshot.get("hrv_last_night_ms"), snapshot.get("hrv_baseline_low_upper")
@@ -73,7 +74,7 @@ def low_hrv_streak(snapshots: Iterable[Mapping[str, Any]], today: date) -> bool 
     """
     by_day = {str(s.get("snapshot_date")): s for s in snapshots}
     nights = [
-        _below_low(by_day.get(str(today - timedelta(days=i)))) for i in range(LOW_HRV_STREAK_DAYS)
+        below_low(by_day.get(str(today - timedelta(days=i)))) for i in range(LOW_HRV_STREAK_DAYS)
     ]
     if False in nights:
         return False

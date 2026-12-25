@@ -233,6 +233,21 @@ Available endpoints: `stats`, `heart_rates`, `hrv`, `sleep`, `stress`, `body_bat
 
 Requires saved Garmin tokens in `.garmin_tokens/` (created automatically on first app run).
 
+## Replaying the Vitals check
+
+`python -m mycoach.tools.replay_vitals` replays the Vitals check rules (`coaching/vitals.py`)
+over the saved Garmin history: which overnight readings the payloads hold, which mornings
+would have asked "Feeling ill?", and how often outside a logged illness (#317). It only
+reads: the database refuses writes in its transactions. Against production, where the app's
+environment is loaded:
+
+```bash
+docker compose exec mycoach python -m mycoach.tools.replay_vitals
+```
+
+If a reading says "not found", pick its key from the printed list and pass it with
+`--breathing-key` or `--skin-temp-key`. The output is personal health data: don't commit it.
+
 ## Tracing and evals
 
 To check that every scheduled coaching run has a trace, run

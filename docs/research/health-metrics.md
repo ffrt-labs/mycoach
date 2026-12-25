@@ -160,7 +160,7 @@ Takeaway: of the four metrics #191 adds, waist and steps rank high, HRV earns it
 
 ## 7. Vitals check (planned)
 
-Status: decided Dec 2026, not built. Issues: #317 (replay on saved history), #318 (data), #319 (briefing). The thresholds below are proposals until #317 confirms them.
+Status: decided Dec 2026. The rules are in `coaching/vitals.py`, but the briefing doesn't use them yet. Issues: #317 (replay on saved history, `mycoach.tools.replay_vitals`), #318 (data), #319 (briefing). The thresholds below are proposals until the replay confirms them.
 
 The question: did last night's overnight readings, taken together, move away from the athlete's own baseline in the direction linked to illness?
 

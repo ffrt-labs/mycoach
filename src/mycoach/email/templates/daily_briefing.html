@@ -6,6 +6,7 @@
 {% from "components/_options.html" import options %}
 {% from "components/_last_night.html" import last_night, tonight %}
 {% from "components/_life_context_banner.html" import life_context_banner %}
+{% from "components/_vitals.html" import vitals as vitals_block %}
 {% block title %}Daily Briefing{% endblock %}
 {% block subtitle %}Daily briefing{% endblock %}
 {% block content %}
@@ -15,6 +16,9 @@
     notes (``notes_fallback``) the code blocks still go out, under a Notice. -#}
 {% call ui.hero() %}
     {{ life_context_banner(banner, life_context_url) }}
+    {#- A morning the Vitals check asks "Feeling ill?", its block leads (#319). -#}
+    {% set asks = vitals and vitals.question %}
+    {% if asks %}<div style="margin-bottom:24px;">{{ vitals_block(vitals) }}</div>{% endif %}
     <div class="sec" style="margin-bottom:12px;">Today's readiness</div>
     {% if headline %}
     <div class="verdict">{{ headline.verdict }} <span style="vertical-align:middle;">{{ ui.chip(headline.chip) }}</span></div>
@@ -34,7 +38,7 @@
 {% endcall %}
 {% endif %}
 
-{{ last_night(ui, layout, last_night_view, hrv_line, notes.sleep_note if notes else none, rhr_line) }}
+{{ last_night(ui, layout, last_night_view, notes.sleep_note if notes else none, none if vitals and vitals.question else vitals) }}
 
 {{ tonight(ui, layout, tonight_tips) }}
 

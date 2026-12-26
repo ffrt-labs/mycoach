@@ -91,7 +91,7 @@ Ranked by the strength of the outcome evidence × how well a Garmin watch or a t
 | Sleep duration | U-shaped risk (Cappuccio 2010) | Stored and in the prompt. 6 h or less is a poor night (`poor_night`, Craven 2022). Garmin sleep stages are unreliable |
 | HRV | Good daily readiness signal, weak long-term outcome evidence for wearables | 7-day average against Garmin's personal baseline band. A drop counts only alongside elevated RHR or poor sleep. 3 nights running below `lowUpper` is a low-HRV streak |
 | Weight | Can't tell fat from muscle on its own | A trend over at least 2 weeks, read next to waist |
-| Vitals check *(planned, #319)* | Overnight breathing rate and resting HR shift with illness, but alerts are often false (Miller 2020, Oura fever model 2024) | Last night against the athlete's own baseline. Two vitals off together prompt "Feeling ill?", never a diagnosis |
+| Vitals check | Overnight breathing rate and resting HR shift with illness, but alerts are often false (Miller 2020, Oura fever model 2024) | Last night's resting HR, HRV and sleeping breathing rate against the athlete's own baseline. Two off together prompt "Feeling ill?" in the briefing, on at most two mornings running, never a diagnosis |
 | Weekly strength minutes | Lowest mortality at about 30–60 min/wk (Momma 2022) | Mon–Sun minutes of gym activity, watch-only sessions included, against a 30 min floor. The coach speaks up only after two weeks running below it, with no illness or trip |
 | Body Battery / Stress | Proprietary, no outcome validation | Tier 3, context only |
 

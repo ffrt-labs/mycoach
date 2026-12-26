@@ -58,6 +58,7 @@ from mycoach.coaching.sleep_regularity import (
 )
 from mycoach.coaching.steps import StepsSummary, load_steps_summary
 from mycoach.coaching.strength_minutes import load_strength_minutes
+from mycoach.coaching.vitals_check import load_vitals_check
 from mycoach.coaching.vo2max import Vo2maxSummary, load_vo2max_summary
 from mycoach.coaching.week_completion import WeekCompletion
 from mycoach.coaching.zone2 import Zone2Summary, load_zone2_summary
@@ -570,6 +571,7 @@ async def _daily_briefing(today: date | None = None) -> None:
             regularity = await _or_none("sleep regularity", _sleep_regularity_summary(today))
             # Zone 2 this week is the briefing's alone, not the unavailable email's (#203).
             zone2 = await _or_none("Zone 2 minutes", _zone2_summary(today))
+            vitals = await _or_none("the Vitals check", load_vitals_check(session, USER_ID, today))
             _deliver(
                 partial(
                     send_daily_briefing,
@@ -578,6 +580,7 @@ async def _daily_briefing(today: date | None = None) -> None:
                     **views,
                     sleep_regularity=regularity,
                     zone2=zone2,
+                    vitals=vitals,
                     insight_id=insight.id,
                 ),
                 "daily briefing",

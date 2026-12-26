@@ -34,6 +34,18 @@
     </div>
     <div id="sync-status"></div>
 
+    {% if vitals_question %}
+    {#- The Vitals check's question (#319), worded by code as in the briefing email. -#}
+    <div id="vitals-question" class="mt-6 p-4 rounded-lg bg-amber-500/[0.08] border border-amber-500/25 text-sm">
+        <div class="flex flex-wrap items-center gap-3">
+            <span class="font-semibold text-amber-300">{{ vitals_question.title }}</span>
+            <span class="text-zinc-400">{{ vitals_question.body }}</span>
+            <a href="{{ log_illness_url }}"
+                class="ml-auto font-semibold text-[13px] text-ink bg-accent hover:bg-accent-soft transition-colors px-4 py-2 rounded-lg">{{ vitals_question.link_label }}</a>
+        </div>
+    </div>
+    {% endif %}
+
     {% include "_life_context.html" %}
 
     {% if briefing %}

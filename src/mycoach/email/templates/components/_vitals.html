@@ -1,0 +1,13 @@
+{#- The Vitals check block (#319): ``email.vitals_views.VitalsView``. It sits in Last
+    night, or at the top of the hero on a morning it asks "Feeling ill?". -#}
+{% from "components/_life_context_banner.html" import life_context_banner %}
+{% from "components/_resting_hr_line.html" import resting_hr_line %}
+{% macro vitals(view, margin_top=16) -%}
+{% if view %}
+{{ life_context_banner(view.question, view.log_url) }}
+{% if view.summary %}<div class="p strong vitals-summary" style="margin-top:{{ 0 if view.question else margin_top }}px;">{{ view.summary }}</div>{% endif %}
+{% for line in view.lines %}
+{{ resting_hr_line(line, margin_top=(0 if view.question else margin_top) if loop.first and not view.summary else 8) }}
+{% endfor %}
+{% endif %}
+{%- endmacro %}

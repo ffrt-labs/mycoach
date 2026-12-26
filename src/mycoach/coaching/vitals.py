@@ -1,7 +1,8 @@
 """The Vitals check: last night's overnight readings against the athlete's own baseline.
 
-Nothing in the briefing uses it yet (#319). The thresholds are conventions unless noted,
-kept after ``mycoach.tools.replay_vitals`` replayed them over saved history (#317).
+``vitals_check.py`` applies these rules to the morning's briefing (#319). The thresholds
+are conventions unless noted, kept after ``mycoach.tools.replay_vitals`` replayed them over
+saved history (#317).
 Evidence: docs/research/health-metrics.md section 7.
 
 Pure functions: a missing reading or baseline is None, never "not off".

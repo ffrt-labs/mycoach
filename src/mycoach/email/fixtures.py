@@ -24,6 +24,7 @@ from mycoach.coaching.body import BodySummary, WaistSummary, WeightSummary
 from mycoach.coaching.resting_hr import summarize_resting_hr
 from mycoach.coaching.sleep_regularity import summarize_sleep_regularity
 from mycoach.coaching.steps import summarize_steps
+from mycoach.coaching.strength_minutes import StrengthMinutesSummary, StrengthWeek
 from mycoach.coaching.vo2max import summarize_vo2max
 from mycoach.coaching.zone2 import summarize_zone2
 from mycoach.config import Settings
@@ -752,6 +753,16 @@ _RECAP_GYM_SETS: list[dict[str, Any]] = [
     _gym_set("2026-11-06", "C6272009", "Barbell Deadlift", 1, 140.0, 5, 8),
 ]
 
+_STRENGTH_MINUTES = StrengthMinutesSummary(
+    weeks=(
+        StrengthWeek(date(2026, 10, 12), 60, 2, 0),
+        StrengthWeek(date(2026, 10, 19), 72, 2, 0),
+        StrengthWeek(date(2026, 10, 26), 66, 2, 0),
+        StrengthWeek(date(2026, 11, 2), 74, 2, 0),
+    ),
+    excused=False,
+)
+
 _WEEKLY_RECAP = EmailFixture(
     "weekly_recap",
     DEFAULT_STATE,
@@ -764,6 +775,7 @@ _WEEKLY_RECAP = EmailFixture(
         "health_days_missing": 0,
         "health_week": _RECAP_HEALTH_WEEK,
         "gym_sets": _RECAP_GYM_SETS,
+        "strength_minutes": _STRENGTH_MINUTES,
         "has_mesocycle": False,
         "insight_id": 503,
     },

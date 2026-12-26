@@ -10,7 +10,8 @@ from ``prompts/v5`` and its system message is ``system_v5.txt``; so does the
 daily briefing's ``prompts/v6``, which adds ``vo2max_summary`` (#200),
 ``prompts/v7``, which adds ``sleep_regularity_summary`` (#202), and ``prompts/v8``,
 which adds ``zone2_summary`` (#203). ``prompts/v9`` adds ``recovery_flags`` to the
-daily briefing and the post-workout prompt (#296).
+daily briefing and the post-workout prompt (#296), and ``prompts/v10`` adds
+``strength_minutes`` to the weekly recap (#320).
 """
 
 import json
@@ -84,7 +85,7 @@ def test_each_operation_is_bundled_on_its_version() -> None:
         Operation.GYM_ADJUSTMENT: "v4",
         Operation.CARDIO_PLAN: "v5",
         Operation.POST_WORKOUT: "v9",
-        Operation.WEEKLY_RECAP: "v5",
+        Operation.WEEKLY_RECAP: "v10",
     }
 
 
@@ -245,6 +246,18 @@ def test_v9_post_workout_adds_only_the_recovery_flags_to_v5() -> None:
     v9 = _placeholders(operation_template(Operation.POST_WORKOUT, "v9"))
     assert v9 - v5 == {"recovery_flags"}
     assert v5 <= v9
+
+
+def test_v10_recap_adds_only_the_strength_minutes_to_v5() -> None:
+    """ADR 0003: a new variable is a new bundled version; v5 stays as seeded (#320)."""
+    v5 = _placeholders(operation_template(Operation.WEEKLY_RECAP, "v5"))
+    v10 = _placeholders(operation_template(Operation.WEEKLY_RECAP, "v10"))
+    assert v10 - v5 == {"strength_minutes"}
+    assert v5 <= v10
+
+
+def test_v10_keeps_the_v5_system_prompt() -> None:
+    assert get_system_prompt("v10") == get_system_prompt("v5")
 
 
 def test_v9_keeps_the_v5_system_prompt() -> None:

@@ -72,6 +72,7 @@ from mycoach.coaching.sleep_regularity import (
     load_sleep_regularity_summary,
 )
 from mycoach.coaching.steps import load_steps_summary
+from mycoach.coaching.strength_minutes import StrengthMinutesSummary, load_strength_minutes
 from mycoach.coaching.strict_schema import ResponseSchema, response_schema
 from mycoach.coaching.vo2max import Vo2maxSummary, load_vo2max_summary
 from mycoach.coaching.week_completion import WeekCompletion
@@ -300,6 +301,18 @@ class CoachingEngine:
             )
         except Exception:
             logger.exception("Could not read Zone 2 minutes for the daily briefing")
+            return None
+
+    @staticmethod
+    async def _strength_minutes(
+        session: AsyncSession, user_id: int, week_start: date
+    ) -> StrengthMinutesSummary | None:
+        """The week's strength minutes, or None (logged) if they can't be read: the flag is
+        then unknown and the recap still goes out (#320)."""
+        try:
+            return await load_strength_minutes(session, user_id, week_start)
+        except Exception:
+            logger.exception("Could not read strength minutes for the weekly recap")
             return None
 
     async def generate_daily_briefing(
@@ -1296,6 +1309,7 @@ class CoachingEngine:
             gym_history=gym_history,
             sport_profiles=sport_profiles,
             life_context=life,
+            strength_minutes=await self._strength_minutes(session, user_id, week_start),
         )
         prompt = await self._serve(Operation.WEEKLY_RECAP, variables)
 

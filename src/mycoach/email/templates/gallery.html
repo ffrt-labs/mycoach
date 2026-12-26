@@ -222,6 +222,10 @@
   {{ rb.recovery_tiles(recap.recovery_tiles) }}
 {% endcall %}
 
+{% call entry("recap_blocks.strength_minutes", "components/_recap_blocks.html") %}
+  {{ rb.strength_minutes(recap.strength_minutes) }}
+{% endcall %}
+
 {% call entry("recap_blocks.lift_table", "components/_recap_blocks.html") %}
   {{ rb.lift_table(ui, recap.lifts) }}
 {% endcall %}

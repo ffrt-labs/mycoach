@@ -56,9 +56,10 @@
 {% endcall %}
 {% endif %}
 
-{% if lifts %}
+{% if lifts or strength_minutes %}
 {% call ui.section(layout, "Strength", name="strength") %}
-    {{ rb.lift_table(ui, lifts) }}
+    {% if strength_minutes %}{{ rb.strength_minutes(strength_minutes) }}{% endif %}
+    {% if lifts %}<div{% if strength_minutes %} style="margin-top:16px;"{% endif %}>{{ rb.lift_table(ui, lifts) }}</div>{% endif %}
 {% endcall %}
 {% endif %}
 

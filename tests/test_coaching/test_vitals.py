@@ -21,7 +21,7 @@ DAY = date(2026, 12, 1)
 
 
 def _night(day: date, **changes: Any) -> Night:
-    # Breathing and skin temperature alternate by a little, so the SD isn't zero.
+    # Breathing alternates by a little, so the SD isn't zero.
     wobble = 0.2 if day.toordinal() % 2 else -0.2
     usual = Night(
         day=day,
@@ -29,7 +29,6 @@ def _night(day: date, **changes: Any) -> Night:
         hrv_ms=60,
         hrv_low_upper=45,
         breathing=14 + wobble,
-        skin_temp=wobble,
     )
     return replace(usual, **changes)
 
@@ -56,7 +55,6 @@ def test_a_usual_night_has_nothing_off() -> None:
         (Vital.HRV, {"hrv_ms": 45}, {"hrv_ms": 44.9}),
         # 2 SDs is about 0.4 here, so the 1 breath/min minimum decides.
         (Vital.BREATHING, {"breathing": 14.9}, {"breathing": 15.1}),
-        (Vital.SKIN_TEMP, {"skin_temp": 0.3}, {"skin_temp": 0.6}),
     ],
 )
 def test_each_vital_is_off_past_its_threshold(
@@ -75,18 +73,12 @@ def test_breathing_has_to_clear_two_sds_when_nights_vary_a_lot() -> None:
 
 
 def test_only_the_direction_linked_to_illness_counts() -> None:
-    found = _last(_history(resting_hr=40, hrv_ms=120, breathing=10, skin_temp=-3))
+    found = _last(_history(resting_hr=40, hrv_ms=120, breathing=10))
     assert found.vitals_off == ()
 
 
-def test_the_skin_temperature_minimum_rise_applies() -> None:
-    nights = _history(skin_temp=0.6)
-    assert _last(nights, skin_temp_min_rise=0.5).off[Vital.SKIN_TEMP] is True
-    assert _last(nights, skin_temp_min_rise=0.7).off[Vital.SKIN_TEMP] is False
-
-
 def test_missing_readings_and_baselines_are_unknown_not_fine() -> None:
-    found = _last(_history(resting_hr=None, hrv_low_upper=None, breathing=None, skin_temp=None))
+    found = _last(_history(resting_hr=None, hrv_low_upper=None, breathing=None))
     assert set(found.off.values()) == {None}
     assert not found.could_signal
     assert not found.clears
@@ -117,13 +109,11 @@ def test_a_gap_keeps_a_slow_build_up_out_of_the_baseline() -> None:
     [
         ({"resting_hr": 60}, False),
         ({"resting_hr": 60, "hrv_ms": 40}, True),
-        ({"breathing": 17, "skin_temp": 1}, True),
-        ({"hrv_ms": 40, "skin_temp": 1}, False),  # neither resting HR nor breathing
+        ({"breathing": 17, "hrv_ms": 40}, True),
+        ({"breathing": 17, "hrv_ms": None}, False),
     ],
 )
-def test_the_signal_needs_two_vitals_with_resting_hr_or_breathing(
-    changes: dict[str, float], expected: bool
-) -> None:
+def test_the_signal_needs_two_vitals(changes: dict[str, float | None], expected: bool) -> None:
     assert _last(_history(**changes)).has_signal is expected
 
 
@@ -145,12 +135,8 @@ def test_it_asks_on_two_mornings_and_again_after_a_night_that_clears() -> None:
 
 
 def test_an_unread_night_does_not_clear_the_limit() -> None:
-    unread = {"resting_hr": None, "hrv_ms": None, "breathing": None, "skin_temp": None}
+    unread = {"resting_hr": None, "hrv_ms": None, "breathing": None}
     assert mornings_asked(_run(OFF, OFF, unread, OFF)) == _days(0, 1)
-
-
-def test_two_off_without_a_leading_vital_neither_asks_nor_clears() -> None:
-    assert mornings_asked(_run(OFF, OFF, {"hrv_ms": 30, "skin_temp": 2}, OFF)) == _days(0, 1)
 
 
 def test_silenced_mornings_are_never_asked() -> None:

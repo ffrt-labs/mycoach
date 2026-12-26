@@ -106,7 +106,7 @@ async def test_it_reports_the_keys_it_found() -> None:
     await _seed(set())
     out = report(await _load())
     assert "breathing read from: respiration.avgSleepRespirationValue" in out
-    assert "skin temperature read from: sleep.avgSkinTempDeviationC" in out
+    assert "sleep.avgSkinTempDeviationC" in out  # listed, never judged
     assert "respiration.avgWakingRespirationValue" in out
     assert "sleeping breathing rate: 91/91" in out
 

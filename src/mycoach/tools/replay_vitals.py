@@ -1,7 +1,7 @@
 """Replay the Vitals check over saved Garmin history, to judge its thresholds (#317).
 
     python -m mycoach.tools.replay_vitals [--since YYYY-MM-DD]
-        [--breathing-key PATH] [--skin-temp-key PATH]
+        [--breathing-key PATH]
 
 Run it where the app's environment is loaded, e.g. ``docker compose exec mycoach ...``. It
 only reads: every transaction it opens is read-only, so the database refuses a write. It
@@ -21,7 +21,6 @@ from collections import Counter
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
-from statistics import median
 from typing import Any
 
 from sqlalchemy import event, select
@@ -47,21 +46,17 @@ GAP_NIGHTS = 7
 """The nights Miller 2020 leaves between a night and its baseline."""
 EARLY_DAYS = 2
 """A morning this close before an illness counts as an early catch, not a false alarm."""
-SKIN_TEMP_MIN_RISES = (0.0, 0.3, 0.5, 1.0)
-"""Candidate minimum rises to choose from, in the payload's own unit."""
 DAYS_PER_MONTH = 30.44
 
 BREATHING_KEYS = (
     "respiration.avgSleepRespirationValue",
     "sleep.dailySleepDTO.averageRespirationValue",
 )
-SKIN_TEMP_KEYS = (
-    "sleep.avgSkinTempDeviationC",
-    "sleep.dailySleepDTO.avgSkinTempDeviationC",
-)
-"""Where the readings are expected; ``--*-key`` overrides them once the real key names have
-been printed. One key serves the whole history, so readings never mix sources."""
+"""Where the reading is expected, ``--breathing-key`` overrides them. One key serves the
+whole history, so readings never mix sources."""
 _KEY_WORDS = ("respiration", "skintemp")
+"""Payload keys to report. Skin temperature isn't judged: the watch didn't record it (#317).
+It is still listed, so a new watch that does shows up here."""
 
 
 @dataclass(frozen=True)
@@ -77,7 +72,6 @@ class History:
     episodes: list[Episode]
     hard_days: frozenset[date]
     breathing_key: str | None
-    skin_temp_key: str | None
 
 
 def make_read_only(engine: AsyncEngine) -> None:
@@ -128,10 +122,9 @@ def _breathing(payload: Any, path: str | None) -> float | None:
     return value if value is not None and value > 0 else None
 
 
-def _best_key(candidates: Sequence[str], payloads: Sequence[Any], *, positive: bool) -> str | None:
+def _best_key(candidates: Sequence[str], payloads: Sequence[Any]) -> str | None:
     """The candidate with the most readings, None when none has any."""
-    read = _breathing if positive else _at
-    counts = {k: sum(read(p, k) is not None for p in payloads) for k in candidates}
+    counts = {k: sum(_breathing(p, k) is not None for p in payloads) for k in candidates}
     best = max(candidates, key=lambda k: counts[k])
     return best if counts[best] else None
 
@@ -142,7 +135,6 @@ async def load_history(
     *,
     today: date,
     breathing_key: str | None = None,
-    skin_temp_key: str | None = None,
 ) -> History:
     athlete_id = await athlete_id_for(session, user_id)
     s = DailyHealthSnapshot
@@ -162,8 +154,7 @@ async def load_history(
         ).all()
     parsed = [(row, _payload(row.raw_data)) for row in rows]
     payloads = [p for _, p in parsed]
-    breathing_key = breathing_key or _best_key(BREATHING_KEYS, payloads, positive=True)
-    skin_temp_key = skin_temp_key or _best_key(SKIN_TEMP_KEYS, payloads, positive=False)
+    breathing_key = breathing_key or _best_key(BREATHING_KEYS, payloads)
     days = [
         SavedDay(
             night=Night(
@@ -172,7 +163,6 @@ async def load_history(
                 hrv_ms=row.hrv_last_night_ms,
                 hrv_low_upper=row.hrv_baseline_low_upper,
                 breathing=_breathing(payload, breathing_key),
-                skin_temp=_at(payload, skin_temp_key),
             ),
             keys=frozenset(_paths(payload)),
         )
@@ -188,7 +178,7 @@ async def load_history(
             facts = await health.get_activity_facts(athlete_id, week)
             hard |= {a["start_date"] for a in facts if is_hard_session(a)}
             week += timedelta(days=7)
-    return History(days, episodes, frozenset(hard), breathing_key, skin_temp_key)
+    return History(days, episodes, frozenset(hard), breathing_key)
 
 
 def _illnesses(history: History) -> list[Episode]:
@@ -219,10 +209,9 @@ def _readings(night: Night, a: VitalsAssessment) -> str:
             return f"resting HR {night.resting_hr} (7-day avg {a.resting_hr_avg})"
         if v is Vital.HRV:
             return f"HRV {night.hrv_ms:g} (low threshold {night.hrv_low_upper:g})"
-        value = night.breathing if v is Vital.BREATHING else night.skin_temp
-        b = a.baselines[v]
-        name = "breathing" if v is Vital.BREATHING else "skin temp"
-        return f"{name} {value:.1f} (baseline {b.mean:.1f}, SD {b.sd:.2f})"
+        b = a.breathing_baseline
+        assert b is not None  # off is None without one
+        return f"breathing {night.breathing:.1f} (baseline {b.mean:.1f}, SD {b.sd:.2f})"
 
     return "; ".join(one(v) for v in a.vitals_off)
 
@@ -235,12 +224,10 @@ def _data_check(history: History) -> list[str]:
         ("HRV last night", sum(n.hrv_ms is not None for n in nights)),
         ("HRV low threshold", sum(n.hrv_low_upper is not None for n in nights)),
         ("sleeping breathing rate", sum(n.breathing is not None for n in nights)),
-        ("skin temperature", sum(n.skin_temp is not None for n in nights)),
     )
     lines = ["== 1. Data ==", f"{total} days, {nights[0].day} to {nights[-1].day}"]
     lines += [f"  {name}: {n}/{total}" for name, n in counts]
     lines.append(f"  breathing read from: {history.breathing_key or 'not found'}")
-    lines.append(f"  skin temperature read from: {history.skin_temp_key or 'not found'}")
     lines.append("Breathing and skin temperature keys in the payloads (days with a number):")
     keys = Counter(k for d in history.days for k in d.keys)
     lines += [f"  {n:>4}  {key}" for key, n in sorted(keys.items())] or ["  none"]
@@ -316,27 +303,6 @@ def _replay(history: History, since: date, gap: int, title: str) -> list[str]:
     return lines
 
 
-def _skin_temp(history: History, since: date) -> list[str]:
-    nights = [d.night for d in history.days]
-    found = [a for a in assess(nights) if a.day >= since]
-    sds = [b.sd for a in found if (b := a.baselines.get(Vital.SKIN_TEMP)) is not None]
-    if not sds:
-        return []
-    lines = [
-        "== 4. Skin temperature minimum rise ==",
-        f"Median baseline SD {median(sds):.2f} over {len(sds)} nights. Nights off at each minimum:",
-    ]
-    for rise in SKIN_TEMP_MIN_RISES:
-        off = [
-            a
-            for a in assess(nights, skin_temp_min_rise=rise)
-            if a.day >= since and a.off[Vital.SKIN_TEMP]
-        ]
-        signals = sum(a.has_signal for a in off)
-        lines.append(f"  {rise:.1f}: {len(off)} off, {signals} of them with enough vitals off")
-    return lines
-
-
 def report(history: History, since: date | None = None) -> str:
     if not history.days:
         return "No Garmin health snapshots found."
@@ -349,8 +315,6 @@ def report(history: History, since: date | None = None) -> str:
         *_replay(
             history, start, GAP_NIGHTS, f"3. Replay: baseline leaves out the last {GAP_NIGHTS}"
         ),
-        "",
-        *_skin_temp(history, start),
     ]
     return "\n".join(lines).rstrip()
 
@@ -368,7 +332,6 @@ async def _run(args: argparse.Namespace) -> str:
             args.user,
             today=current_clock().today(),
             breathing_key=args.breathing_key,
-            skin_temp_key=args.skin_temp_key,
         )
     return report(history, args.since)
 
@@ -385,7 +348,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="Judge nights from this day. Earlier ones still feed the baselines.",
     )
     parser.add_argument("--breathing-key", metavar="PATH", help="Dotted path in raw_data.")
-    parser.add_argument("--skin-temp-key", metavar="PATH", help="Dotted path in raw_data.")
     print(asyncio.run(_run(parser.parse_args(argv))))
     return 0
 

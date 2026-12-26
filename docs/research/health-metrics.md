@@ -160,7 +160,7 @@ Takeaway: of the four metrics #191 adds, waist and steps rank high, HRV earns it
 
 ## 7. Vitals check (planned)
 
-Status: decided Dec 2026. The rules are in `coaching/vitals.py`, but the briefing doesn't use them yet. Issues: #317 (replay on saved history, `mycoach.tools.replay_vitals`), #318 (data), #319 (briefing). The thresholds below are proposals until the replay confirms them.
+Status: decided Dec 2026. The rules are in `coaching/vitals.py`, but the briefing doesn't use them yet. Issues: #318 (data), #319 (briefing). The thresholds were kept after a replay on saved history (#317, `mycoach.tools.replay_vitals`).
 
 The question: did last night's overnight readings, taken together, move away from the athlete's own baseline in the direction linked to illness?
 
@@ -175,7 +175,7 @@ The question: did last night's overnight readings, taken together, move away fro
 
 - **It confirms more than it predicts.** Most of the signal arrives with the symptoms, so the check asks and never diagnoses.
 - **It isn't specific to illness.** Hard training, alcohol, a late meal, a hot room and travel are treated as other possible causes *(unverified as a list; alcohol and HRV: Pietilä 2018, §3)*.
-- **Garmin limits:** `respiration_avg` holds the *waking* average, so the sleeping value has to be added. Skin temperature depends on the watch. garminconnect 0.3.2 has no Health Status call, so MyCoach computes the baselines. SpO2 is treated as too noisy at the wrist to judge *(unverified)*.
+- **Garmin limits:** `respiration_avg` holds the *waking* average, so the sleeping value has to be added. Skin temperature depends on the watch, and this athlete's doesn't record it. garminconnect 0.3.2 has no Health Status call, so MyCoach computes the baselines. SpO2 is treated as too noisy at the wrist to judge *(unverified)*.
 
 ### Decisions
 
@@ -184,15 +184,21 @@ The question: did last night's overnight readings, taken together, move away fro
 | Resting HR | ≥5 bpm above the 7-day average | Existing rule (§3, #201) |
 | HRV | Last night below Garmin's `lowUpper` | Same nightly test as `low_hrv_streak` |
 | Breathing rate (asleep) | >2 SD and ≥1 breath/min above the 28-night mean | Convention. 2 SD is about 1 breath/min at Miller's average SD |
-| Skin temperature | >2 SD above the 28-night mean, with a minimum change set from the replay | Convention |
+| Skin temperature | Never | No data on this watch. Reconsider with a new one |
 | SpO2 | Never | Not judged |
 
-- **Baseline:** the 28 nights ending the night before, with at least 14 readings (convention). Miller leaves out the most recent 7 nights so an illness that builds slowly doesn't raise its own baseline; #317 compares both.
-- **Ask "Feeling ill?"** when at least two vitals are off on the same night, one of them resting HR or breathing rate (convention). One vital off is only marked.
+- **Baseline:** the 28 nights ending the night before, with at least 14 readings (convention). Miller leaves out the most recent 7 nights so an illness that builds slowly doesn't raise its own baseline. The replay asked equally often that way, so the simpler baseline stays.
+- **Ask "Feeling ill?"** when at least two of the three vitals are off on the same night (convention). One vital off is only marked.
 - **Known causes:** no question during an open illness or a ramp-back. A trip or a hard session the day before is named as another possible cause.
 - **Hard session**, for this check only: at least 20 min classified as `intervals` or `threshold` or with performed sets, or at least 90 min of anything (conventions).
 - **No nagging:** at most two mornings in a row, until a night with fewer than two vitals off.
 - It never logs an illness, changes a session or extends a ramp-back.
+
+### Replay on saved history (#317, Dec 2026)
+
+- 147 of 170 nights had enough readings to judge. The rules would have asked about **0.8 times a month**, under the limit of 2 set beforehand.
+- HRV alone was below `lowUpper` on about one night in eight, so asking on a single vital would have been far noisier.
+- **Sensitivity is unknown.** No illness was logged in the period (logging came late in it), so the replay measures how often it asks, not how many illnesses it catches. Revisit once a few are logged.
 
 ## 8. Weekly strength minutes (planned)
 

@@ -73,7 +73,7 @@ How much weight a source carries in `docs/METHODOLOGY.md`. Tier 1 is peer-review
 _Avoid_: Evidence level, source quality, science-backed
 
 **Vitals check**:
-The comparison of last night's overnight readings (resting HR, HRV, sleeping breathing rate, skin temperature) with the athlete's own baseline. When enough of them are off together, it asks whether the athlete feels ill. It never diagnoses, and only the athlete's answer starts a Life context episode.
+The comparison of last night's overnight readings (resting HR, HRV, sleeping breathing rate) with the athlete's own baseline. When enough of them are off together, it asks whether the athlete feels ill. It never diagnoses, and only the athlete's answer starts a Life context episode.
 _Avoid_: Health Monitor, Health Status, recovery score, illness detection
 
 **Coach note**:

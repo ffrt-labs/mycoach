@@ -122,7 +122,12 @@ def synthetic_garmin_day(day: date) -> SyntheticGarminDay:
             },
         },
         max_metrics=[{"generic": {"calendarDate": day.isoformat(), "vo2MaxValue": 51.0}}],
-        respiration={"avgWakingRespirationValue": round(14.5 + rng.uniform(-0.8, 0.8), 1)},
+        respiration={
+            "avgWakingRespirationValue": round(14.5 + rng.uniform(-0.8, 0.8), 1),
+            # Whole breaths, as Garmin sends it. Not drawn from ``rng``, so every other
+            # synthetic value stays what it was.
+            "avgSleepRespirationValue": 13.0 + day.toordinal() % 2,
+        },
         spo2={"averageSpO2": round(96.5 + rng.uniform(-1, 1), 1)},
     )
 

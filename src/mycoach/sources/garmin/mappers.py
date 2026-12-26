@@ -222,10 +222,14 @@ def map_health_snapshot(
     # Steps
     steps = _safe_int(stats.get("totalSteps"))
 
-    # Respiration
+    # Respiration: the waking average, and the sleeping one the Vitals check reads (#318)
     resp_avg = None
+    sleep_resp_avg = None
     if isinstance(respiration, dict):
         resp_avg = _safe_float(respiration.get("avgWakingRespirationValue"))
+        sleep_resp_avg = _safe_float(respiration.get("avgSleepRespirationValue"))
+        if sleep_resp_avg is not None and sleep_resp_avg <= 0:  # a placeholder, not a reading
+            sleep_resp_avg = None
 
     # SpO2
     spo2_avg = None
@@ -282,6 +286,7 @@ def map_health_snapshot(
         load_focus=load_focus_val,
         steps=steps,
         respiration_avg=resp_avg,
+        sleep_respiration_avg=sleep_resp_avg,
         spo2_avg=spo2_avg,
         intensity_minutes=intensity,
         raw_data=json.dumps(raw, default=str),
@@ -394,6 +399,7 @@ _UPDATABLE_FIELDS = [
     "load_focus",
     "steps",
     "respiration_avg",
+    "sleep_respiration_avg",
     "spo2_avg",
     "intensity_minutes",
     "raw_data",

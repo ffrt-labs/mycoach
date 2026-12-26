@@ -79,7 +79,7 @@ SAMPLE_TRAINING_STATUS = {
 # not a bare dict.
 SAMPLE_MAX_METRICS = [{"generic": {"vo2MaxValue": 48.5}}]
 
-SAMPLE_RESPIRATION = {"avgWakingRespirationValue": 15.2}
+SAMPLE_RESPIRATION = {"avgWakingRespirationValue": 15.2, "avgSleepRespirationValue": 13.0}
 
 SAMPLE_SPO2 = {"averageSpO2": 97.5}
 
@@ -155,6 +155,7 @@ class TestMapHealthSnapshot:
         assert snapshot.vo2_max == 48.5
         assert snapshot.steps == 10234
         assert snapshot.respiration_avg == 15.2
+        assert snapshot.sleep_respiration_avg == 13.0
         assert snapshot.spo2_avg == 97.5
         assert snapshot.intensity_minutes == 45
         assert snapshot.hrv_status_text == "BALANCED"
@@ -217,6 +218,7 @@ class TestMapHealthSnapshot:
         assert snapshot.training_readiness is None
         assert snapshot.training_load is None
         assert snapshot.respiration_avg is None
+        assert snapshot.sleep_respiration_avg is None
         assert snapshot.spo2_avg is None
 
     def test_max_metrics_empty_list_no_data_that_day(self) -> None:
@@ -1024,3 +1026,11 @@ def test_load_focus_keeps_garmins_target_ranges() -> None:
     assert (lf["aerobic_low_target_min"], lf["aerobic_low_target_max"]) == (200, 450)
     assert (lf["aerobic_high_target_min"], lf["aerobic_high_target_max"]) == (150, 380)
     assert (lf["anaerobic_target_min"], lf["anaerobic_target_max"]) == (40, 160)
+
+
+@pytest.mark.parametrize("value", [None, 0, -1, "n/a"])
+def test_a_sleeping_breathing_rate_that_is_no_reading_is_null(value: object) -> None:
+    snapshot = map_health_snapshot(
+        1, date(2026, 12, 1), {}, respiration={"avgSleepRespirationValue": value}
+    )
+    assert snapshot.sleep_respiration_avg is None

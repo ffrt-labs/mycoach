@@ -245,8 +245,8 @@ environment is loaded:
 docker compose exec mycoach python -m mycoach.tools.replay_vitals
 ```
 
-If a reading says "not found", pick its key from the printed list and pass it with
-`--breathing-key` or `--skin-temp-key`. The output is personal health data: don't commit it.
+If the breathing rate says "not found", pick its key from the printed list and pass it with
+`--breathing-key`. The output is personal health data: don't commit it.
 
 ## Tracing and evals
 

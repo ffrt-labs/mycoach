@@ -1,8 +1,8 @@
 """The Vitals check: last night's overnight readings against the athlete's own baseline.
 
-Nothing in the briefing uses it yet (#319). ``mycoach.tools.replay_vitals`` replays these
-rules over saved history so the thresholds can be judged first (#317). They are
-conventions unless noted; evidence: docs/research/health-metrics.md section 7.
+Nothing in the briefing uses it yet (#319). The thresholds are conventions unless noted,
+kept after ``mycoach.tools.replay_vitals`` replayed them over saved history (#317).
+Evidence: docs/research/health-metrics.md section 7.
 
 Pure functions: a missing reading or baseline is None, never "not off".
 """
@@ -22,7 +22,7 @@ from mycoach.coaching.substitution import classify_activity_intent
 from mycoach.models.plan import SessionIntent
 
 BASELINE_NIGHTS = 28
-"""Nights in the breathing rate and skin temperature baseline."""
+"""Nights in the breathing rate baseline."""
 MIN_BASELINE_READINGS = 14
 """A baseline needs this many readings among its nights."""
 OFF_SDS = 2.0
@@ -43,11 +43,6 @@ class Vital(StrEnum):
     RESTING_HR = "resting_hr"
     HRV = "hrv"
     BREATHING = "breathing"
-    SKIN_TEMP = "skin_temp"
-
-
-LEADING_VITALS = frozenset({Vital.RESTING_HR, Vital.BREATHING})
-"""At least one of these has to be among the vitals off."""
 
 
 @dataclass(frozen=True)
@@ -61,7 +56,6 @@ class Night:
     """Garmin's Low threshold for the day (``hrv_baseline_low_upper``)."""
     breathing: float | None = None
     """The sleeping rate, never the waking average."""
-    skin_temp: float | None = None
 
 
 @dataclass(frozen=True)
@@ -76,8 +70,7 @@ class VitalsAssessment:
     day: date
     off: Mapping[Vital, bool | None]
     """Per vital; None when it has no reading or no baseline."""
-    baselines: Mapping[Vital, Baseline]
-    """The baselines breathing rate and skin temperature were read against."""
+    breathing_baseline: Baseline | None
     resting_hr_avg: int | None
 
     @property
@@ -87,14 +80,12 @@ class VitalsAssessment:
     @property
     def has_signal(self) -> bool:
         """Enough vitals off together to ask, before looking at what could explain it."""
-        off = self.vitals_off
-        return len(off) >= MIN_VITALS_OFF and not LEADING_VITALS.isdisjoint(off)
+        return len(self.vitals_off) >= MIN_VITALS_OFF
 
     @property
     def could_signal(self) -> bool:
         """Whether enough vitals could be read for the check to ask at all."""
-        read = {v for v in Vital if self.off[v] is not None}
-        return len(read) >= MIN_VITALS_OFF and not LEADING_VITALS.isdisjoint(read)
+        return sum(self.off[v] is not None for v in Vital) >= MIN_VITALS_OFF
 
     @property
     def clears(self) -> bool:
@@ -116,24 +107,21 @@ def baseline_for(
     return Baseline(mean=fmean(values), sd=stdev(values), readings=len(values))
 
 
-def _above(value: float | None, baseline: Baseline | None, min_rise: float) -> bool | None:
+def _breathing_off(value: float | None, baseline: Baseline | None) -> bool | None:
     if value is None or baseline is None:
         return None
     rise = value - baseline.mean
-    return rise > OFF_SDS * baseline.sd and rise >= min_rise
+    return rise > OFF_SDS * baseline.sd and rise >= BREATHING_MIN_RISE
 
 
-def assess(
-    nights: Iterable[Night], *, gap_nights: int = 0, skin_temp_min_rise: float = 0.0
-) -> list[VitalsAssessment]:
+def assess(nights: Iterable[Night], *, gap_nights: int = 0) -> list[VitalsAssessment]:
     """Every night against its own baseline, oldest first.
 
-    ``gap_nights`` leaves the most recent nights out of the breathing and skin temperature
-    baselines. Resting HR and HRV keep their existing rules either way.
+    ``gap_nights`` leaves the most recent nights out of the breathing baseline (the replay
+    compares it). Resting HR and HRV keep their existing rules either way.
     """
     by_day = {n.day: n for n in nights}
     breathing = {d: n.breathing for d, n in by_day.items()}
-    skin = {d: n.skin_temp for d, n in by_day.items()}
     out = []
     for day in sorted(by_day):
         night = by_day[day]
@@ -142,10 +130,7 @@ def assess(
             [{"resting_hr": by_day[d].resting_hr if d in by_day else None} for d in before],
             night.resting_hr,
         )
-        found = {
-            Vital.BREATHING: baseline_for(breathing, day, gap_nights=gap_nights),
-            Vital.SKIN_TEMP: baseline_for(skin, day, gap_nights=gap_nights),
-        }
+        baseline = baseline_for(breathing, day, gap_nights=gap_nights)
         unread = night.resting_hr is None or resting.avg_7d is None
         out.append(
             VitalsAssessment(
@@ -158,14 +143,9 @@ def assess(
                             "hrv_baseline_low_upper": night.hrv_low_upper,
                         }
                     ),
-                    Vital.BREATHING: _above(
-                        night.breathing, found[Vital.BREATHING], BREATHING_MIN_RISE
-                    ),
-                    Vital.SKIN_TEMP: _above(
-                        night.skin_temp, found[Vital.SKIN_TEMP], skin_temp_min_rise
-                    ),
+                    Vital.BREATHING: _breathing_off(night.breathing, baseline),
                 },
-                baselines={v: b for v, b in found.items() if b is not None},
+                breathing_baseline=baseline,
                 resting_hr_avg=resting.avg_7d,
             )
         )

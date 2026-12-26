@@ -60,6 +60,7 @@ _SNAPSHOT_FIELDS = [
     "vo2_max",
     "steps",
     "respiration_avg",
+    "sleep_respiration_avg",
     "spo2_avg",
     "intensity_minutes",
     "sleep_awake_minutes",

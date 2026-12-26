@@ -66,7 +66,10 @@ class DailyHealthSnapshot(Base):
 
     # Other
     steps: Mapped[int | None] = mapped_column(default=None)
+    # The *waking* average (avgWakingRespirationValue), despite its name.
     respiration_avg: Mapped[float | None] = mapped_column(Float, default=None)
+    # Breaths/min asleep (avgSleepRespirationValue), what the Vitals check reads (#318).
+    sleep_respiration_avg: Mapped[float | None] = mapped_column(Float, default=None)
     spo2_avg: Mapped[float | None] = mapped_column(Float, default=None)
     intensity_minutes: Mapped[int | None] = mapped_column(default=None)
 

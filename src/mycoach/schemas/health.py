@@ -44,6 +44,7 @@ class DailyHealthSnapshotBase(BaseModel):
     # Other
     steps: int | None = None
     respiration_avg: float | None = None
+    sleep_respiration_avg: float | None = None
     spo2_avg: float | None = None
     intensity_minutes: int | None = None
 

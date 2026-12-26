@@ -160,7 +160,7 @@ Takeaway: of the four metrics #191 adds, waist and steps rank high, HRV earns it
 
 ## 7. Vitals check (planned)
 
-Status: decided Dec 2026. The rules are in `coaching/vitals.py`, but the briefing doesn't use them yet. Issues: #318 (data), #319 (briefing). The thresholds were kept after a replay on saved history (#317, `mycoach.tools.replay_vitals`).
+Status: decided Dec 2026. The rules are in `coaching/vitals.py`, but the briefing doesn't use them yet. Issue: #319 (briefing). The thresholds were kept after a replay on saved history (#317, `mycoach.tools.replay_vitals`).
 
 The question: did last night's overnight readings, taken together, move away from the athlete's own baseline in the direction linked to illness?
 
@@ -175,7 +175,7 @@ The question: did last night's overnight readings, taken together, move away fro
 
 - **It confirms more than it predicts.** Most of the signal arrives with the symptoms, so the check asks and never diagnoses.
 - **It isn't specific to illness.** Hard training, alcohol, a late meal, a hot room and travel are treated as other possible causes *(unverified as a list; alcohol and HRV: Pietilä 2018, §3)*.
-- **Garmin limits:** `respiration_avg` holds the *waking* average, so the sleeping value has to be added. Skin temperature depends on the watch, and this athlete's doesn't record it. garminconnect 0.3.2 has no Health Status call, so MyCoach computes the baselines. SpO2 is treated as too noisy at the wrist to judge *(unverified)*.
+- **Garmin limits:** `respiration_avg` holds the *waking* average. The sleeping one is `sleep_respiration_avg` (#318), which Garmin sends in whole breaths. Skin temperature depends on the watch, and this athlete's doesn't record it. garminconnect 0.3.2 has no Health Status call, so MyCoach computes the baselines. SpO2 is treated as too noisy at the wrist to judge *(unverified)*.
 
 ### Decisions
 

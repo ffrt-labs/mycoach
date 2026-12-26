@@ -19,6 +19,12 @@
 </table>
 {%- endmacro %}
 
+{#- Strength: the week's minutes, then the average and the floor they are read against. -#}
+{% macro strength_minutes(line) -%}
+<div class="strength-minutes strong" style="font:600 16px/1.4 {{ fonts.sans }};">{{ line.value }}</div>
+<div class="muted" style="margin-top:4px;">{{ line.sub }}</div>
+{%- endmacro %}
+
 {#- Strength: one row per catalogue exercise, its top set this week, the coach's trend. -#}
 {% macro lift_table(ui, rows) -%}
 {%- set cell = "vertical-align:top;padding:12px 0;border-bottom:1px solid " ~ border_styles.row.light ~ ";" -%}

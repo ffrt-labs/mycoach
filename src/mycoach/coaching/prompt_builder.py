@@ -57,6 +57,7 @@ if TYPE_CHECKING:
     from mycoach.coaching.resting_hr import RestingHrSummary
     from mycoach.coaching.sleep_regularity import SleepRegularitySummary
     from mycoach.coaching.steps import StepsSummary
+    from mycoach.coaching.strength_minutes import StrengthMinutesSummary
     from mycoach.coaching.vo2max import Vo2maxSummary
     from mycoach.coaching.zone2 import Zone2Summary
 
@@ -115,10 +116,14 @@ POST_WORKOUT_VERSION = "v9"
 the ``recovery_flags`` variable (#296), the computed ``poor_night`` and
 ``low_hrv_streak`` flags Coaching principles v2 trigger on."""
 
+WEEKLY_RECAP_VERSION = "v10"
+"""The weekly recap's bundled template set (``prompts/v10``): the v5 contract plus the
+``strength_minutes`` variable (#320)."""
+
 BUNDLED_VERSIONS: Mapping[Operation, str] = {
     **{operation: BUNDLED_VERSION for operation in Operation},
     Operation.POST_WORKOUT: POST_WORKOUT_VERSION,
-    Operation.WEEKLY_RECAP: COACH_NOTES_VERSION,
+    Operation.WEEKLY_RECAP: WEEKLY_RECAP_VERSION,
     Operation.CARDIO_PLAN: COACH_NOTES_VERSION,
     Operation.DAILY_BRIEFING: DAILY_BRIEFING_VERSION,
 }
@@ -1428,6 +1433,27 @@ def _format_plan_adherence(adherence: Mapping[str, Any] | None) -> str:
     return "\n".join(lines)
 
 
+def _format_strength_minutes(summary: "StrengthMinutesSummary | None") -> str:
+    """The week's strength minutes and the flag the coach acts on (#320)."""
+    from mycoach.coaching.strength_minutes import AVERAGE_WEEKS, STRENGTH_FLOOR_MINUTES
+
+    if summary is None:
+        return "Strength minutes could not be read. Below the floor two weeks running: unknown"
+    week = summary.week
+    lines = [
+        f"This week: {week.minutes} min over {week.sessions} gym session(s)",
+        f"{AVERAGE_WEEKS}-week average: {summary.average} min a week",
+        f"Weekly floor: {STRENGTH_FLOOR_MINUTES} min",
+    ]
+    if week.without_duration:
+        lines.append(f"Sessions without a recorded duration: {week.without_duration}")
+    flag = {True: "yes", False: "no", None: "unknown"}[summary.below_floor]
+    if summary.excused:
+        flag += " (an illness or a trip touched these weeks)"
+    lines.append(f"Below the floor two weeks running: {flag}")
+    return "\n".join(lines)
+
+
 def weekly_recap_variables(
     *,
     week_start: date,
@@ -1441,6 +1467,7 @@ def weekly_recap_variables(
     gym_history: list[dict[str, Any]] | None = None,
     sport_profiles: list[dict[str, Any]] | None = None,
     life_context: LifeContext | None = None,
+    strength_minutes: "StrengthMinutesSummary | None" = None,
 ) -> PromptVariables:
     """Format the Coaching context of a weekly recap LLM call."""
     from datetime import timedelta
@@ -1460,6 +1487,7 @@ def weekly_recap_variables(
         "availability": _format_availability(availability or []),
         "sport_profiles": _format_sport_profiles(sport_profiles or []),
         "life_context": _format_life_context(life_context),
+        "strength_minutes": _format_strength_minutes(strength_minutes),
         "output_schema": _coach_notes_schema(WeeklyRecapEmail),
     }
 

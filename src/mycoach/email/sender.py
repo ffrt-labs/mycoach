@@ -32,6 +32,7 @@ from mycoach.coaching.life_context import Episode, LifeContext
 from mycoach.coaching.resting_hr import RestingHrSummary
 from mycoach.coaching.sleep_regularity import SleepRegularitySummary
 from mycoach.coaching.steps import StepsSummary
+from mycoach.coaching.strength_minutes import StrengthMinutesSummary
 from mycoach.coaching.vo2max import Vo2maxSummary
 from mycoach.coaching.week_completion import WeekCompletion
 from mycoach.coaching.zone2 import Zone2Summary
@@ -84,6 +85,7 @@ from mycoach.email.recap_views import (
     recovery_tiles,
     session_rows,
     setup_notices,
+    strength_minutes_line,
 )
 from mycoach.email.recap_views import (
     session_notes as recap_session_notes,
@@ -740,6 +742,7 @@ def render_weekly_recap(
     *,
     health_week: Sequence[Mapping[str, Any]] | None = None,
     gym_sets: Sequence[Mapping[str, Any]] | None = None,
+    strength_minutes: StrengthMinutesSummary | None = None,
     has_mesocycle: bool | None = None,
     plan_failed: bool = False,
     insight_id: int | None = None,
@@ -758,7 +761,8 @@ def render_weekly_recap(
     unread) and ``garmin_auth_failed`` feed the cause quick replies (#237);
     ``today`` caps their illness prefill at yesterday.
     ``health_week`` (the week's health snapshots) gives the recovery tiles and load
-    values, ``gym_sets`` (its gym log) the top sets; ``has_mesocycle`` (None if unread)
+    values, ``gym_sets`` (its gym log) the top sets, ``strength_minutes`` the line above
+    them (#320); ``has_mesocycle`` (None if unread)
     and ``plan_failed`` (the last weekly-plan run failed) the setup notices.
     ``insight_id`` is the recap Insight this email renders: with Coach notes, "Full
     recap →" opens its full analysis (#240); otherwise the dashboard.
@@ -799,6 +803,7 @@ def render_weekly_recap(
             "log_episode_url": log_episode_url(settings, week_start),
             "recovery_tiles": recovery_tiles(health_week),
             "lifts": lift_rows(gym_sets, notes.lift_notes if notes else ()),
+            "strength_minutes": strength_minutes_line(strength_minutes),
             "loads": load_rows(health_week),
             "setup_notices": setup_notices(
                 settings.app_base_url, has_mesocycle=has_mesocycle, plan_failed=plan_failed

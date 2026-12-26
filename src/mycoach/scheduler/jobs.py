@@ -57,6 +57,7 @@ from mycoach.coaching.sleep_regularity import (
     load_sleep_regularity_summary,
 )
 from mycoach.coaching.steps import StepsSummary, load_steps_summary
+from mycoach.coaching.strength_minutes import load_strength_minutes
 from mycoach.coaching.vo2max import Vo2maxSummary, load_vo2max_summary
 from mycoach.coaching.week_completion import WeekCompletion
 from mycoach.coaching.zone2 import Zone2Summary, load_zone2_summary
@@ -908,6 +909,9 @@ async def _weekly_recap(today: date | None = None) -> None:
             gym_sets = await _or_none(
                 "the week's gym log", get_gym_details_for_week(session, USER_ID, last_monday)
             )
+            strength_minutes = await _or_none(
+                "strength minutes", load_strength_minutes(session, USER_ID, last_monday)
+            )
             has_mesocycle = await _or_none("the mesocycle", _has_mesocycle(session))
             plan_failed = await _or_none("the last weekly plan run", _plan_generation_failing())
             _deliver(
@@ -922,6 +926,7 @@ async def _weekly_recap(today: date | None = None) -> None:
                     garmin_auth_failed=bool(garmin_auth_failed),
                     health_week=health_week,
                     gym_sets=gym_sets,
+                    strength_minutes=strength_minutes,
                     has_mesocycle=has_mesocycle,
                     plan_failed=bool(plan_failed),
                     insight_id=insight.id,

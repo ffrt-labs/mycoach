@@ -33,6 +33,11 @@ Low volume or easy sessions during an illness or a ramp-back are recovery, not a
 **Monday 2024-06-10 — Push**
 Bench Press: 80kg×8 RPE7
 
+## Strength Minutes
+Strength minutes could not be read. Below the floor two weeks running: unknown
+
+The minutes are computed by code and shown in the email: never restate or recompute them. The floor is a minimum, not a goal. Only when "Below the floor two weeks running" says yes, suggest one short strength session that fits next week. When it says no or unknown, say nothing about strength minutes, and never praise or discourage doing more than the floor.
+
 ## Gym Performance History (Last 3 Weeks)
 **Bench Press**
 - Week Jun 03: 77.5kg × 8, 3 sets, avg RPE 7.0
@@ -63,7 +68,7 @@ Routine: PPL
 ## Weekly Availability
 - Monday — Gym
 
-The email already shows the week from the data: the Completion line, each planned session with its status, the extras, the Life context episodes, the sleep and resting heart rate ranges, the top set of each lift and the training load values. Observed and derived numbers never come from you; your slots carry the judgment and what to do about it.
+The email already shows the week from the data: the Completion line, each planned session with its status, the extras, the Life context episodes, the sleep and resting heart rate ranges, the strength minutes, the top set of each lift and the training load values. Observed and derived numbers never come from you; your slots carry the judgment and what to do about it.
 
 Slots:
 - headline: summary is one sentence on the week, after the Completion line; tone is good, neutral, watch or alert.

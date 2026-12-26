@@ -200,9 +200,9 @@ The question: did last night's overnight readings, taken together, move away fro
 - HRV alone was below `lowUpper` on about one night in eight, so asking on a single vital would have been far noisier.
 - **Sensitivity is unknown.** No illness was logged in the period (logging came late in it), so the replay measures how often it asks, not how many illnesses it catches. Revisit once a few are logged.
 
-## 8. Weekly strength minutes (planned)
+## 8. Weekly strength minutes
 
-Status: decided Dec 2026, not built (#320).
+Status: in the weekly recap since #320 (`coaching/strength_minutes.py`).
 
 - **Evidence:** Momma 2022, *Br J Sports Med* ([PubMed](https://pubmed.ncbi.nlm.nih.gov/35228201/)), a meta-analysis of cohorts: about 10–20% lower all-cause mortality, lowest at about 30–60 min a week, with the effect of higher volumes unclear. Strength activity was self-reported. *(unverified: read from abstracts and summaries)*
 - **Decision:** the weekly recap shows minutes, sessions and the 4-week average against a **floor of 30 min**. Full session time counts, and so do watch-only strength sessions.

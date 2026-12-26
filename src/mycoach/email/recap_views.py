@@ -22,6 +22,11 @@ from mycoach.coaching.life_context import (
     format_days,
     ramp_back_length,
 )
+from mycoach.coaching.strength_minutes import (
+    AVERAGE_WEEKS,
+    STRENGTH_FLOOR_MINUTES,
+    StrengthMinutesSummary,
+)
 from mycoach.config import Settings
 from mycoach.email.life_views import EQUIPMENT_LABEL
 from mycoach.email.links import prefill_url
@@ -115,6 +120,30 @@ def _top_set(s: Mapping[str, Any]) -> str:
 
 def _heavier(s: Mapping[str, Any]) -> tuple[float, int]:
     return (s.get("weight_kg") or 0.0, s.get("reps") or 0)
+
+
+@dataclass(frozen=True)
+class StrengthMinutesLine:
+    value: str  # "74 min over 2 sessions"
+    sub: str  # "4-week average 68 min · floor 30 min a week"
+
+
+def strength_minutes_line(summary: StrengthMinutesSummary | None) -> StrengthMinutesLine | None:
+    """The week's strength minutes (#320), None when no week of the average had any."""
+    if summary is None or not summary.has_data:
+        return None
+    week = summary.week
+    if week.sessions:
+        value = f"{week.minutes} min over {week.sessions} session{'s' if week.sessions > 1 else ''}"
+    else:
+        value = "No strength sessions"
+    sub = [
+        f"{AVERAGE_WEEKS}-week average {summary.average} min",
+        f"floor {STRENGTH_FLOOR_MINUTES} min a week",
+    ]
+    if week.without_duration:
+        sub.append(f"{week.without_duration} without a recorded time")
+    return StrengthMinutesLine(value, " · ".join(sub))
 
 
 def lift_rows(

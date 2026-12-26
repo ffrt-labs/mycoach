@@ -33,6 +33,7 @@ from mycoach.coaching.resting_hr import RestingHrSummary
 from mycoach.coaching.sleep_regularity import SleepRegularitySummary
 from mycoach.coaching.steps import StepsSummary
 from mycoach.coaching.strength_minutes import StrengthMinutesSummary
+from mycoach.coaching.vitals_check import VitalsCheck
 from mycoach.coaching.vo2max import Vo2maxSummary
 from mycoach.coaching.week_completion import WeekCompletion
 from mycoach.coaching.zone2 import Zone2Summary
@@ -91,6 +92,7 @@ from mycoach.email.recap_views import (
     session_notes as recap_session_notes,
 )
 from mycoach.email.tones import JINJA_GLOBALS
+from mycoach.email.vitals_views import vitals_view
 from mycoach.email.workout_stats import (
     session_intent,
     stat_grid,
@@ -400,6 +402,7 @@ def render_daily_briefing(
     resting_hr: RestingHrSummary | None = None,
     sleep_regularity: SleepRegularitySummary | None = None,
     zone2: Zone2Summary | None = None,
+    vitals: VitalsCheck | None = None,
     open_this_week: OpenThisWeek | None = None,
     life: LifeContext | None = None,
     insight_id: int | None = None,
@@ -423,6 +426,9 @@ def render_daily_briefing(
     or too few nights, leaves it out.
     ``zone2`` is the code-rendered Zone 2 this week block (#203); None, or no zone data in
     either week, leaves it out.
+    ``vitals`` is today's Vitals check (#319): its block carries the HRV and Resting HR
+    lines, in Last night or, when it asks "Feeling ill?", at the top. None leaves only
+    those lines.
     ``open_this_week`` is the week's work still owed (#233); None leaves it out. The
     options link to its sessions by id.
     ``life`` is today's Life context: its banner tops the email (#233). None, or an
@@ -449,8 +455,12 @@ def render_daily_briefing(
             "steps": steps,
             "zone2": zone2,
             "dashboard_url": dashboard_url(settings),
-            "hrv_line": _format_hrv_line(hrv),
-            "rhr_line": _resting_hr_line(resting_hr),
+            "vitals": vitals_view(
+                vitals,
+                settings,
+                hrv_line=_format_hrv_line(hrv),
+                rhr_line=_resting_hr_line(resting_hr),
+            ),
             "body": _body_view(body, settings),
             "vo2max": vo2max,
             "open_week": open_week_view(open_this_week, pick=options.pick if options else None),

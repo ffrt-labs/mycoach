@@ -15,7 +15,7 @@ Find a fixture by name with ``fixture(kind, state)``; ``FIXTURES`` lists them al
 
 import json
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from types import MappingProxyType
 from typing import Any
@@ -25,6 +25,8 @@ from mycoach.coaching.resting_hr import summarize_resting_hr
 from mycoach.coaching.sleep_regularity import summarize_sleep_regularity
 from mycoach.coaching.steps import summarize_steps
 from mycoach.coaching.strength_minutes import StrengthMinutesSummary, StrengthWeek
+from mycoach.coaching.vitals import Night
+from mycoach.coaching.vitals_check import VitalsCheck, check_vitals
 from mycoach.coaching.vo2max import summarize_vo2max
 from mycoach.coaching.zone2 import summarize_zone2
 from mycoach.config import Settings
@@ -282,6 +284,49 @@ _BODY = BodySummary(
     ),
 )
 
+_USUAL_NIGHTS = [
+    Night(
+        day=day,
+        resting_hr=43,
+        hrv_ms=78,
+        hrv_low_upper=62,
+        breathing=13.0 + day.toordinal() % 2,
+    )
+    for day in _days(_BRIEFING_DAY, 42)
+]
+
+
+def _vitals(**last_night: Any) -> VitalsCheck | None:
+    """The Vitals check after six usual weeks, with last night's readings changed."""
+    nights = [*_USUAL_NIGHTS[:-1], replace(_USUAL_NIGHTS[-1], **last_night)]
+    return check_vitals(nights, _BRIEFING_DAY)
+
+
+_OFF_NIGHT = _LAST_NIGHT | {
+    "sleep_score": 71,
+    "resting_hr": 50,
+    "hrv_7day_avg": 69,
+    "hrv_last_night_ms": 55,
+}
+_OFF_RESTING_HR = replace(_RESTING_HR, today=50, elevated=True)
+_EASY_DAY_NOTES = _BRIEFING_NOTES | {
+    "readiness": "active_recovery",
+    "headline": {
+        "tone": "watch",
+        "summary": "Last night was unlike your usual ones, so keep today light.",
+    },
+    "options": [
+        {
+            "open_session_id": None,
+            "title": "Easy walk",
+            "steps": ["30 min, conversational pace"],
+            "why": "Keeps you moving while last night's signals settle.",
+            "recommended": True,
+        }
+    ],
+    "sleep_note": "A lighter night than your usual.",
+}
+
 _DAILY_BRIEFING = EmailFixture(
     "daily_briefing",
     DEFAULT_STATE,
@@ -293,11 +338,36 @@ _DAILY_BRIEFING = EmailFixture(
         "vo2max": _VO2MAX,
         "sleep_regularity": _SLEEP_REGULARITY,
         "zone2": _ZONE2,
+        "vitals": _vitals(),
         "body": _BODY,
         "open_this_week": _OPEN_THIS_WEEK,
         "insight_id": 501,
     },
     "Go hard: two options from Open this week, every code block filled.",
+)
+
+
+def _vitals_state(state: str, about: str, **changes: Any) -> EmailFixture:
+    return EmailFixture("daily_briefing", state, {**_DAILY_BRIEFING.inputs, **changes}, about)
+
+
+_BRIEFING_VITALS_ASKING = _vitals_state(
+    "vitals_asking",
+    "Resting HR, HRV and breathing rate off: the Vitals check asks, at the top.",
+    content=_EASY_DAY_NOTES,
+    hrv=_OFF_NIGHT,
+    resting_hr=_OFF_RESTING_HR,
+    vitals=_vitals(resting_hr=50, hrv_ms=55, breathing=16.0),
+)
+_BRIEFING_VITALS_ONE_OFF = _vitals_state(
+    "vitals_one_off",
+    "Breathing rate alone is off: marked in Last night, no question.",
+    vitals=_vitals(breathing=16.0),
+)
+_BRIEFING_VITALS_MISSING = _vitals_state(
+    "vitals_missing",
+    "No breathing reading: the block says how many vitals were read.",
+    vitals=_vitals(breathing=None),
 )
 
 
@@ -887,6 +957,9 @@ _GARMIN_AUTH_FAILED = EmailFixture(
 
 FIXTURES: tuple[EmailFixture, ...] = (
     _DAILY_BRIEFING,
+    _BRIEFING_VITALS_ASKING,
+    _BRIEFING_VITALS_ONE_OFF,
+    _BRIEFING_VITALS_MISSING,
     _POST_WORKOUT,
     _WEEKLY_PLAN,
     _WEEKLY_RECAP,

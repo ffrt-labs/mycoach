@@ -1,11 +1,11 @@
-{#- Last night (#241): tiles, the sleep-stage bar and the HRV line, all from the day's
-    health snapshot (``email.briefing_views.last_night_view``), the Resting HR line
-    (#201), then the coach's sleep note. Expects ``ui`` (the layout macros) imported by the caller. -#}
+{#- Last night (#241): tiles, the sleep-stage bar, both from the day's health
+    snapshot (``email.briefing_views.last_night_view``), the Vitals check block with the HRV
+    and Resting HR lines (#319), then the coach's sleep note. Expects ``ui`` (the layout macros) imported by the caller. -#}
 {% from "components/_box_rows.html" import box_rows %}
 {% from "components/_stat_grid.html" import stat_grid %}
-{% from "components/_resting_hr_line.html" import resting_hr_line %}
-{% macro last_night(ui, layout, view, hrv_line, sleep_note, rhr_line=none) -%}
-{% if view or hrv_line or rhr_line or sleep_note %}
+{% from "components/_vitals.html" import vitals as vitals_block %}
+{% macro last_night(ui, layout, view, sleep_note, vitals=none) -%}
+{% if view or vitals or sleep_note %}
 {% call ui.section(layout, "Last night", name="last_night") %}
     {% if view and view.grid %}{{ stat_grid(view.grid) }}{% endif %}
     {% if view and view.stages %}
@@ -22,8 +22,7 @@
       {%- for stage in view.stages %}<span style="margin-right:16px;white-space:nowrap;"><span class="{{ stage.css }}" style="display:inline-block;width:8px;height:8px;border-radius:2px;"></span> {{ stage.label }} {{ stage.minutes }}m · {{ stage.share }}%</span>{% endfor -%}
     </div>
     {% endif %}
-    {% if hrv_line %}<div class="p" style="margin-top:16px;">{{ hrv_line }}</div>{% endif %}
-    {{ resting_hr_line(rhr_line, margin_top=8 if hrv_line else 16) }}
+    {{ vitals_block(vitals) }}
     {% if sleep_note %}<div class="p" style="margin-top:16px;">{{ sleep_note }}</div>{% endif %}
 {% endcall %}
 {% endif %}

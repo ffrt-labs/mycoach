@@ -74,6 +74,7 @@ from mycoach.coaching.sleep_regularity import (
 from mycoach.coaching.steps import load_steps_summary
 from mycoach.coaching.strength_minutes import StrengthMinutesSummary, load_strength_minutes
 from mycoach.coaching.strict_schema import ResponseSchema, response_schema
+from mycoach.coaching.vitals_check import VitalsCheck, load_vitals_check
 from mycoach.coaching.vo2max import Vo2maxSummary, load_vo2max_summary
 from mycoach.coaching.week_completion import WeekCompletion
 from mycoach.coaching.zone2 import Zone2Summary, load_zone2_summary
@@ -315,6 +316,16 @@ class CoachingEngine:
             logger.exception("Could not read strength minutes for the weekly recap")
             return None
 
+    @staticmethod
+    async def _vitals_check(session: AsyncSession, user_id: int, today: date) -> VitalsCheck | None:
+        """Today's Vitals check, or None (logged) if it can't be read: the prompt says to
+        infer nothing, the briefing still goes out (#319)."""
+        try:
+            return await load_vitals_check(session, user_id, today)
+        except Exception:
+            logger.exception("Could not read the Vitals check for the daily briefing")
+            return None
+
     async def generate_daily_briefing(
         self,
         session: AsyncSession,
@@ -404,6 +415,7 @@ class CoachingEngine:
             sleep_regularity=sleep_regularity,
             zone2=zone2,
             recovery_flags=flags,
+            vitals=await self._vitals_check(session, user_id, today),
         )
         prompt = await self._serve(Operation.DAILY_BRIEFING, variables)
 

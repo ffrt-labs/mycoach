@@ -17,6 +17,9 @@ from mycoach.tools import render_emails
 
 KINDS_AND_STATES = {
     ("daily_briefing", "default"),
+    ("daily_briefing", "vitals_asking"),
+    ("daily_briefing", "vitals_one_off"),
+    ("daily_briefing", "vitals_missing"),
     ("post_workout", "default"),
     ("weekly_plan", "default"),
     ("weekly_recap", "default"),

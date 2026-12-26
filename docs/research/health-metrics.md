@@ -158,9 +158,9 @@ Takeaway: of the four metrics #191 adds, waist and steps rank high, HRV earns it
 - **Morning light:** Windred 2024 *PNAS*: daytime light is protective and night light harmful. Huberman's minute counts are extrapolated. Treat it as a habit, not a metric.
 - **Body Battery / Stress:** proprietary Firstbeat composites with no outcome validation. Use as conversational context only.
 
-## 7. Vitals check (planned)
+## 7. Vitals check
 
-Status: decided Dec 2026. The rules are in `coaching/vitals.py`, but the briefing doesn't use them yet. Issue: #319 (briefing). The thresholds were kept after a replay on saved history (#317, `mycoach.tools.replay_vitals`).
+Status: in the daily briefing and on the dashboard since #319. The rules are in `coaching/vitals.py`, applied by `coaching/vitals_check.py`. The thresholds were kept after a replay on saved history (#317, `mycoach.tools.replay_vitals`).
 
 The question: did last night's overnight readings, taken together, move away from the athlete's own baseline in the direction linked to illness?
 

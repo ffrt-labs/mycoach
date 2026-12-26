@@ -61,6 +61,7 @@ def render_gallery() -> str:
             "daily_briefing",
             life=LifeContext(today=_BRIEFING_DAY, episodes=[_ILL_TODAY], ramp_back=None),
         ),
+        "asking_briefing": _context("daily_briefing", "vitals_asking"),
         "post_workout": _context("post_workout"),
         "plan": _context("weekly_plan"),
         "recap": _context("weekly_recap", episodes=[_TRIP]),

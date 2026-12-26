@@ -58,6 +58,7 @@ if TYPE_CHECKING:
     from mycoach.coaching.sleep_regularity import SleepRegularitySummary
     from mycoach.coaching.steps import StepsSummary
     from mycoach.coaching.strength_minutes import StrengthMinutesSummary
+    from mycoach.coaching.vitals_check import VitalsCheck
     from mycoach.coaching.vo2max import Vo2maxSummary
     from mycoach.coaching.zone2 import Zone2Summary
 
@@ -105,10 +106,11 @@ COACH_NOTES_VERSION = "v5"
 """The bundled template set of the structured-output contract (``prompts/v5``):
 an operation whose answer is Coach notes (``coaching/email_schemas.py``)."""
 
-DAILY_BRIEFING_VERSION = "v9"
-"""The daily briefing's bundled template set (``prompts/v9``): the v5 contract plus the
+DAILY_BRIEFING_VERSION = "v10"
+"""The daily briefing's bundled template set (``prompts/v10``): the v5 contract plus the
 ``vo2max_summary`` (#200, v6), ``sleep_regularity_summary`` (#202, v7),
-``zone2_summary`` (#203, v8) and ``recovery_flags`` (#296, v9) variables. A new
+``zone2_summary`` (#203, v8), ``recovery_flags`` (#296, v9) and ``vitals_check``
+(#319, v10) variables. A new
 variable is a new bundled version (ADR 0003)."""
 
 POST_WORKOUT_VERSION = "v9"
@@ -811,6 +813,28 @@ def _format_open_this_week(open_week: "OpenThisWeek | None") -> str:
     return "\n".join(lines)
 
 
+def _format_vitals_check(check: "VitalsCheck | None") -> str:
+    """The Vitals check's flags (#319): what is off and whether the email asks, no numbers."""
+    from mycoach.coaching.vitals import Vital
+
+    if check is None:
+        return "No Vitals check for last night. Infer nothing from its absence."
+    words = {True: "outside the usual range", False: "usual", None: "unknown"}
+    labels = {
+        Vital.RESTING_HR: "Resting HR",
+        Vital.HRV: "HRV last night",
+        Vital.BREATHING: "Breathing rate asleep",
+    }
+    causes = ", ".join(c.value.replace("_", " ") for c in check.causes) or "none on record"
+    return "\n".join(
+        [
+            *(f"- {labels[v]}: {words[check.assessment.off[v]]}" for v in Vital),
+            f"- email_asks_feeling_ill: {'yes' if check.asks else 'no'}",
+            f"- Other possible causes: {causes}",
+        ]
+    )
+
+
 def daily_briefing_variables(
     *,
     health_today: dict[str, Any],
@@ -826,6 +850,7 @@ def daily_briefing_variables(
     sleep_regularity: "SleepRegularitySummary | None" = None,
     zone2: "Zone2Summary | None" = None,
     recovery_flags: RecoveryFlags | None = None,
+    vitals: "VitalsCheck | None" = None,
 ) -> PromptVariables:
     """Format the Coaching context of a daily briefing LLM call.
 
@@ -852,6 +877,7 @@ def daily_briefing_variables(
         "sleep_regularity_summary": _format_sleep_regularity(sleep_regularity),
         "zone2_summary": _format_zone2(zone2),
         "recovery_flags": _format_recovery_flags(recovery_flags, health_today),
+        "vitals_check": _format_vitals_check(vitals),
         "life_context": _format_life_context(life_context),
         "output_schema": _coach_notes_schema(DailyBriefingEmail),
     }

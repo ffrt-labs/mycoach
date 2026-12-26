@@ -93,6 +93,7 @@ class TestDailyBriefingTrace:
             "sleep_regularity_summary",
             "zone2_summary",
             "recovery_flags",
+            "vitals_check",
             "output_schema",
         }
 

@@ -33,12 +33,13 @@ def default_schedule_url(settings: Settings) -> str:
     return f"{settings.app_base_url}/availability?week=default"
 
 
-def prefill_url(settings: Settings, kind: str, start: date, end: date) -> str:
-    """The dashboard's Life context form, prefilled (#236). Opening it writes nothing."""
-    return (
-        f"{settings.app_base_url}/?log={kind}&from={start.isoformat()}"
-        f"&to={end.isoformat()}#life-context"
-    )
+def prefill_url(settings: Settings, kind: str, start: date, end: date | None) -> str:
+    """The dashboard's Life context form, prefilled (#236). Opening it writes nothing.
+
+    No ``end`` leaves the last day empty: still going on.
+    """
+    until = f"&to={end.isoformat()}" if end is not None else ""
+    return f"{settings.app_base_url}/?log={kind}&from={start.isoformat()}{until}#life-context"
 
 
 def log_episode_url(settings: Settings, week_start: str) -> str:

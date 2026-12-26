@@ -21,6 +21,8 @@ from mycoach.coaching.context import (
 )
 from mycoach.coaching.email_schemas import DailyBriefingEmail
 from mycoach.coaching.recovery_data import missing_recovery_data
+from mycoach.coaching.vitals_check import load_vitals_check
+from mycoach.config import get_settings
 from mycoach.database import get_db
 from mycoach.email.briefing_views import (
     RECOMMENDED_CHIP,
@@ -29,6 +31,7 @@ from mycoach.email.briefing_views import (
     tonight_view,
 )
 from mycoach.email.coach_notes import stored_notes
+from mycoach.email.vitals_views import log_illness_url, question_banner
 from mycoach.localtime import WEEKDAY_NAMES
 from mycoach.models.coaching import CoachingInsight
 from mycoach.models.life_context import EpisodeKind
@@ -190,6 +193,8 @@ async def dashboard(
         iter(await life_context.open_episodes(session, USER_ID, EpisodeKind.ILLNESS)), None
     )
     life = await life_context.life_context_for(session, USER_ID, today, today, today=today)
+    # "Feeling ill?" on a morning the Vitals check asks (#319), as in the briefing email.
+    vitals = await load_vitals_check(session, USER_ID, today)
     # Travel (#221): the trip under way, and trips entered in advance.
     trips = [
         e
@@ -248,6 +253,8 @@ async def dashboard(
                 (today - open_illness.started_on).days + 1 if open_illness is not None else None
             ),
             "ramp_back": life.ramp_back,
+            "vitals_question": question_banner(vitals),
+            "log_illness_url": log_illness_url(get_settings(), vitals) if vitals else None,
             "prefill": _prefill(log, from_, to),
             "logged_line": await _logged_line(session, logged, today),
             "current_trip": current_trip,

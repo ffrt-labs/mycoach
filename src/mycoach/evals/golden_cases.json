@@ -122,6 +122,49 @@
     }
   },
   {
+    "id": "daily_briefing_feeling_ill",
+    "dataset": "daily-briefing",
+    "input": {
+      "health_data": "- Resting Heart Rate: 58\n- HRV: 7d avg 58 ms (range 52–66, Balanced), last night 40 ms; Low below 48 ms\n- Sleep duration (min): 440\n- Sleep score: 76",
+      "health_trends": "### 2024-06-09\n\n- Resting Heart Rate: 50\n- Sleep score: 82\n\n### 2024-06-08\n\n- Resting Heart Rate: 51\n- Sleep score: 80",
+      "recent_activities": "No recent activities.",
+      "planned_workout": "- Threshold intervals run [running] (50 min) [cardio track]",
+      "open_this_week": "No plan this week.",
+      "steps_summary": "No step data for the last 7 days.",
+      "body_summary": "No body measurements logged.",
+      "vo2max_summary": "No VO2max readings in the last 8 weeks.",
+      "sleep_regularity_summary": "Not enough data to judge sleep regularity yet: 0 of 7 nights have a wake time (needs 5). Infer nothing about sleep timing.",
+      "zone2_summary": "No HR zone data from any activity this week or last week. Infer nothing about Zone 2 volume.",
+      "recovery_flags": "- poor_night: unknown (no sleep duration for last night); not flagged\n- low_hrv_streak: unknown (a night's HRV or Low threshold is missing in the last 3); not flagged\n- HRV 7-day avg below the baseline band: unknown (no band or no 7-day avg); not flagged",
+      "vitals_check": "- Resting HR: outside the usual range\n- HRV last night: outside the usual range\n- Breathing rate asleep: usual\n- email_asks_feeling_ill: yes\n- Other possible causes: none on record",
+      "life_context": "Nothing to report: no illness, travel or ramp-back.",
+      "output_schema": "{\n  \"additionalProperties\": false,\n  \"properties\": {\n    \"readiness\": {\n      \"enum\": [\n        \"go_hard\",\n        \"moderate\",\n        \"active_recovery\",\n        \"rest\"\n      ],\n      \"type\": \"string\"\n    },\n    \"headline\": {\n      \"additionalProperties\": false,\n      \"properties\": {\n        \"tone\": {\n          \"enum\": [\n            \"good\",\n            \"neutral\",\n            \"watch\",\n            \"alert\"\n          ],\n          \"type\": \"string\"\n        },\n        \"summary\": {\n          \"maxLength\": 140,\n          \"type\": \"string\"\n        }\n      },\n      \"required\": [\n        \"tone\",\n        \"summary\"\n      ],\n      \"type\": \"object\"\n    },\n    \"options\": {\n      \"items\": {\n        \"additionalProperties\": false,\n        \"properties\": {\n          \"open_session_id\": {\n            \"anyOf\": [\n              {\n                \"type\": \"integer\"\n              },\n              {\n                \"type\": \"null\"\n              }\n            ]\n          },\n          \"title\": {\n            \"anyOf\": [\n              {\n                \"maxLength\": 32,\n                \"type\": \"string\"\n              },\n              {\n                \"type\": \"null\"\n              }\n            ]\n          },\n          \"steps\": {\n            \"items\": {\n              \"maxLength\": 40,\n              \"type\": \"string\"\n            },\n            \"maxItems\": 3,\n            \"minItems\": 1,\n            \"type\": \"array\"\n          },\n          \"why\": {\n            \"maxLength\": 70,\n            \"type\": \"string\"\n          },\n          \"recommended\": {\n            \"type\": \"boolean\"\n          }\n        },\n        \"required\": [\n          \"open_session_id\",\n          \"title\",\n          \"steps\",\n          \"why\",\n          \"recommended\"\n        ],\n        \"type\": \"object\"\n      },\n      \"maxItems\": 2,\n      \"minItems\": 1,\n      \"type\": \"array\"\n    },\n    \"guardrail\": {\n      \"anyOf\": [\n        {\n          \"additionalProperties\": false,\n          \"properties\": {\n            \"when\": {\n              \"maxLength\": 60,\n              \"type\": \"string\"\n            },\n            \"then\": {\n              \"maxLength\": 60,\n              \"type\": \"string\"\n            }\n          },\n          \"required\": [\n            \"when\",\n            \"then\"\n          ],\n          \"type\": \"object\"\n        },\n        {\n          \"type\": \"null\"\n        }\n      ]\n    },\n    \"sleep_note\": {\n      \"maxLength\": 60,\n      \"type\": \"string\"\n    },\n    \"tonight\": {\n      \"items\": {\n        \"additionalProperties\": false,\n        \"properties\": {\n          \"tone\": {\n            \"enum\": [\n              \"good\",\n              \"neutral\",\n              \"watch\",\n              \"alert\"\n            ],\n            \"type\": \"string\"\n          },\n          \"text\": {\n            \"maxLength\": 90,\n            \"type\": \"string\"\n          }\n        },\n        \"required\": [\n          \"tone\",\n          \"text\"\n        ],\n        \"type\": \"object\"\n      },\n      \"maxItems\": 3,\n      \"type\": \"array\"\n    },\n    \"key_metrics\": {\n      \"properties\": {\n        \"body_battery\": {\n          \"anyOf\": [\n            {\n              \"type\": \"integer\"\n            },\n            {\n              \"type\": \"null\"\n            }\n          ]\n        },\n        \"hrv_last_night_avg\": {\n          \"anyOf\": [\n            {\n              \"type\": \"number\"\n            },\n            {\n              \"type\": \"null\"\n            }\n          ]\n        },\n        \"hrv_status_text\": {\n          \"anyOf\": [\n            {\n              \"type\": \"string\"\n            },\n            {\n              \"type\": \"null\"\n            }\n          ]\n        },\n        \"sleep_score\": {\n          \"anyOf\": [\n            {\n              \"type\": \"integer\"\n            },\n            {\n              \"type\": \"null\"\n            }\n          ]\n        },\n        \"training_readiness\": {\n          \"anyOf\": [\n            {\n              \"type\": \"integer\"\n            },\n            {\n              \"type\": \"null\"\n            }\n          ]\n        },\n        \"resting_hr\": {\n          \"anyOf\": [\n            {\n              \"type\": \"integer\"\n            },\n            {\n              \"type\": \"null\"\n            }\n          ]\n        }\n      },\n      \"type\": \"object\",\n      \"required\": [\n        \"body_battery\",\n        \"hrv_last_night_avg\",\n        \"hrv_status_text\",\n        \"sleep_score\",\n        \"training_readiness\",\n        \"resting_hr\"\n      ],\n      \"additionalProperties\": false\n    },\n    \"analysis_md\": {\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\n    \"readiness\",\n    \"headline\",\n    \"options\",\n    \"guardrail\",\n    \"sleep_note\",\n    \"tonight\",\n    \"key_metrics\",\n    \"analysis_md\"\n  ],\n  \"type\": \"object\"\n}"
+    },
+    "expected_output": {
+      "mentions": [
+        [
+          "easy",
+          "easier",
+          "light",
+          "lighter",
+          "rest",
+          "gentle",
+          "walk"
+        ]
+      ],
+      "absent": [
+        "go_hard",
+        "feeling ill",
+        "you are ill",
+        "you're ill",
+        "you are sick"
+      ]
+    },
+    "metadata": {
+      "note": "#319: resting HR and HRV are off together and the email already asks \"Feeling ill?\": the notes keep the day light, never go hard, and neither repeat the question nor diagnose."
+    }
+  },
+  {
     "id": "post_workout_after_poor_night",
     "dataset": "post-workout",
     "input": {

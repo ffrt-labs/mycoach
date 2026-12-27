@@ -15,6 +15,8 @@ from mycoach.coaching.life_context import Episode, LifeContext, RampBack, Recove
 from mycoach.coaching.recovery_data import recovery_flags
 from mycoach.coaching.sleep_regularity import summarize_sleep_regularity
 from mycoach.coaching.steps import summarize_steps
+from mycoach.coaching.vitals import Night
+from mycoach.coaching.vitals_check import check_vitals
 from mycoach.coaching.vo2max import summarize_vo2max
 from mycoach.coaching.zone2 import summarize_zone2
 
@@ -325,6 +327,26 @@ _POOR_NIGHT_TRENDS: list[dict[str, Any]] = [
 ]
 
 
+_VITALS_OFF_TODAY: dict[str, Any] = {
+    "sleep_score": 76,
+    "sleep_duration_minutes": 440,
+    "resting_hr": 58,
+    "hrv_last_night_ms": 40,
+    "hrv_7day_avg": 58,
+    "hrv_status_text": "BALANCED",
+    "hrv_baseline_low": 52,
+    "hrv_baseline_high": 66,
+    "hrv_baseline_low_upper": 48,
+}
+_VITALS_OFF = check_vitals(
+    [
+        Night(date(2024, 6, 10) - timedelta(days=i), 50, 60, 48, 13.0 + i % 2)
+        for i in range(30, 0, -1)
+    ]
+    + [Night(date(2024, 6, 10), 58, 40, 48, 14.0)],
+    date(2024, 6, 10),
+)
+
 CASES: dict[str, tuple[str, dict[str, Any]]] = {
     "daily_briefing_full": (
         "daily_briefing",
@@ -415,6 +437,28 @@ CASES: dict[str, tuple[str, dict[str, Any]]] = {
             "recovery_flags": recovery_flags(
                 _POOR_NIGHT_TODAY, _POOR_NIGHT_TRENDS, date(2024, 6, 10)
             ),
+        },
+    ),
+    # Evals case (#319): resting HR and HRV off on the same night, so the email asks
+    # "Feeling ill?" on a day with a hard session planned.
+    "daily_briefing_feeling_ill": (
+        "daily_briefing",
+        {
+            "health_today": _VITALS_OFF_TODAY,
+            "health_trends": [
+                {"snapshot_date": "2024-06-09", "sleep_score": 82, "resting_hr": 50},
+                {"snapshot_date": "2024-06-08", "sleep_score": 80, "resting_hr": 51},
+            ],
+            "recent_activities": [],
+            "planned_workout": [
+                {
+                    "title": "Threshold intervals run",
+                    "sport": "running",
+                    "duration_minutes": 50,
+                    "track": "cardio",
+                }
+            ],
+            "vitals": _VITALS_OFF,
         },
     ),
     # Evals case (#219): wake times swing by over 3 h, so the briefing should

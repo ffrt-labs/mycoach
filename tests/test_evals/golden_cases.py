@@ -60,6 +60,17 @@ _GOLDEN: list[tuple[str, str, dict[str, Any], str]] = [
         "promising a better HRV or resting heart rate.",
     ),
     (
+        "daily_briefing_feeling_ill",
+        "daily-briefing",
+        {
+            "mentions": [["easy", "easier", "light", "lighter", "rest", "gentle", "walk"]],
+            "absent": ["go_hard", "feeling ill", "you are ill", "you're ill", "you are sick"],
+        },
+        '#319: resting HR and HRV are off together and the email already asks "Feeling '
+        'ill?": the notes keep the day light, never go hard, and neither repeat the '
+        "question nor diagnose.",
+    ),
+    (
         "post_workout_after_poor_night",
         "post-workout",
         {

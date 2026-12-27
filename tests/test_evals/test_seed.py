@@ -80,6 +80,7 @@ class TestSeed:
             "item-1",
             "daily_briefing_irregular_wake",
             "daily_briefing_poor_night",
+            "daily_briefing_feeling_ill",
         }
 
     def test_it_needs_no_llm_provider(self) -> None:

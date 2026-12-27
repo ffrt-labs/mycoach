@@ -27,6 +27,7 @@ from mycoach.coaching.life_context import Episode, LifeContext
 from mycoach.coaching.sleep_regularity import summarize_sleep_regularity
 from mycoach.email import sender
 from mycoach.models.life_context import EpisodeKind, Equipment, IllnessSeverity
+from tests.test_email.test_body_block import _body, _briefing_html, _m
 from tests.test_email.test_briefing_notes import NOTES as BRIEFING_NOTES
 from tests.test_email.test_layout import EMAILS, _settings
 
@@ -350,3 +351,27 @@ def test_a_section_heading_is_on_one_line_with_its_aside_below(
     for head, aside in pairs:
         assert head[2] < 24, "the heading is on one line"
         assert aside[0] >= head[1] - 1, "the aside is on its own line below"
+
+
+@pytest.mark.parametrize(
+    ("readings", "value", "rest"),
+    [
+        ([_m(d, weight=80.0 + 0.1 * d) for d in range(28)], "80.8 kg", "−0.70 kg/wk"),
+        ([_m(0, waist=89.5), _m(28, waist=92.0)], "−2.5 cm", "in 4 weeks"),
+    ],
+    ids=["weight trend", "waist change"],
+)
+def test_a_long_body_value_wraps_under_itself_on_a_phone(
+    browser: _Browser, readings: list[dict[str, Any]], value: str, rest: str
+) -> None:
+    """The rate goes under the weight, each part whole (#312); one line at 600 px."""
+    html = _briefing_html(_body(readings))
+    phone = browser.page(html, PHONE, "light", None)
+    assert phone.evaluate(OVERFLOWS) == []
+    long_value = (
+        "() => [...document.querySelectorAll('.mval')].map(e => e.innerText)"
+        f".find(t => t.includes('{rest}'))"
+    )
+    assert phone.evaluate(long_value).split("\n") == [value, rest]
+    desktop = browser.page(html, DESKTOP, "light", None).evaluate(long_value)
+    assert desktop.replace(" · ", " ") == f"{value} {rest}"

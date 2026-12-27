@@ -58,6 +58,8 @@ def test_the_screenshot_matches_its_baseline(browser: Browser, shot: str) -> Non
     render = browser.render(PAGES[page], WIDTHS[view], scheme)
 
     assert render.blocked == [], "an email asked for something off the machine"
+    assert render.page_width == WIDTHS[view], "the email is wider than the screen (#312)"
+    assert render.untokenised == [], "text with no font from design_tokens.FONTS (#313)"
     assert render.system_fonts == set(), "text drawn in a machine's own font varies by machine"
     baseline = BASELINES / f"{shot}.png"
     if UPDATE:

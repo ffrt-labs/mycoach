@@ -342,7 +342,10 @@ def _signed(value: float, places: int) -> str:
 
 
 def _body_view(body: BodySummary | None, settings: Settings) -> dict[str, Any] | None:
-    """Display strings for the Body block (_body_block.html); None renders no block."""
+    """Display strings for the Body block (_body_block.html); None renders no block.
+
+    A row's ``rest`` is the part of its value that goes on a line of its own on a phone
+    (#312); ``sep`` is what joins the two when they share a line."""
     if body is None:
         return None
     rows: list[dict[str, str | None]] = []
@@ -361,7 +364,9 @@ def _body_view(body: BodySummary | None, settings: Settings) -> dict[str, Any] |
                 {
                     "label": "Trend",
                     "sub": "28-day rate",
-                    "value": f"{w.trend_kg:.1f} kg · {_signed(w.rate_kg_per_week, 2)} kg/wk",
+                    "value": f"{w.trend_kg:.1f} kg",
+                    "sep": "·",
+                    "rest": f"{_signed(w.rate_kg_per_week, 2)} kg/wk",
                 }
             )
     if body.waist is not None:
@@ -372,12 +377,14 @@ def _body_view(body: BodySummary | None, settings: Settings) -> dict[str, Any] |
                 {"label": "Waist/height", "sub": "target < 0.50", "value": f"{waist.ratio:.2f}"}
             )
         if waist.change_cm is not None:
-            change = (
-                f"{_signed(waist.change_cm, 1)} cm in 4 weeks"
-                if waist.change_meaningful
-                else "no change"
+            meaningful = waist.change_meaningful
+            rows.append(
+                {
+                    "label": "4-week change",
+                    "value": f"{_signed(waist.change_cm, 1)} cm" if meaningful else "no change",
+                    "rest": "in 4 weeks" if meaningful else None,
+                }
             )
-            rows.append({"label": "4-week change", "value": change})
     nudges = []
     if body.weigh_in_due:
         nudges.append("⏰ Time to weigh in")

@@ -9,7 +9,7 @@
       {% for row in body.rows %}
       <tr>
         <td class="mrow bd-row mlabel" style="padding:12px 0;">{{ row.label }}{% if row.badge %} <span class="chip c-neutral">{{ row.badge }}</span>{% endif %}{% if row.sub %}<div class="msub" style="margin-top:2px;">{{ row.sub }}</div>{% endif %}</td>
-        <td class="mrow bd-row mval" style="padding:12px 0;">{{ row.value }}</td>
+        <td class="mrow bd-row mval" style="padding:12px 0;"><span class="mval-part">{{ row.value }}</span>{% if row.rest %} <span class="mval-part mval-rest">{% if row.sep %}<span class="mval-sep">{{ row.sep }} </span>{% endif %}{{ row.rest }}</span>{% endif %}</td>
       </tr>
       {% endfor %}
     </table>

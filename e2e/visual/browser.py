@@ -8,22 +8,22 @@ What makes two renders match:
 - **Fonts**: no web font is fetched and no system font is used for text. The emails'
   Google Fonts stylesheet (``design_tokens.FONT_STYLESHEET``) is answered with
   ``@font-face`` rules for the IBM Plex files vendored in ``fonts/`` (SIL OFL 1.1),
-  the same families and weights Google would serve. Text the email sets no family for
-  gets IBM Plex Sans as the client's default (``CLIENT_DEFAULT_CSS``). Text drawn in
-  any font from the machine (an emoji Plex lacks) is reported in
+  the same families and weights Google would serve. Text drawn in any font from the
+  machine (an emoji Plex lacks, or text the email sets no family for) is reported in
   ``Render.system_fonts``, and the suite fails on it.
 - **No network**: every other request is aborted, so nothing leaves the machine.
 - **Rasterising**: viewport width, a device scale factor of 1, sRGB, no LCD text, no
   font hinting, no GPU, no animations.
 """
 
+import re
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from mycoach.email.design_tokens import FONT_STYLESHEET
+from mycoach.email.design_tokens import FONT_STYLESHEET, FONTS
 
 HERE = Path(__file__).resolve().parent
 FONTS_DIR = HERE / "fonts"
@@ -51,11 +51,6 @@ FONT_CSS = "\n".join(
     for family, weight, file in FACES
 )
 
-CLIENT_DEFAULT_CSS = "body { font-family: 'IBM Plex Sans'; }"
-"""The font a mail client gives text the email sets no family for (a unit, the spaces
-between chips). Gmail uses its own sans; the browser's default would be a system
-serif, which differs between machines."""
-
 LAUNCH_ARGS = [
     "--font-render-hinting=none",
     "--disable-lcd-text",
@@ -68,6 +63,28 @@ LAUNCH_ARGS = [
 # drew its text with, not what the CSS asked for.
 _FONTS_USED = "CSS.getPlatformFontsForNode"
 
+# The computed font family of every drawn text node (the spaces between chips too),
+# with the text it was found on.
+_TEXT_FAMILIES = """() => {
+  const found = [];
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    const r = document.createRange();
+    r.selectNodeContents(n);
+    if (r.getClientRects().length)
+      found.push([getComputedStyle(n.parentElement).fontFamily, n.data.trim()]);
+  }
+  return found;
+}"""
+
+
+def _family(stack: str) -> str:
+    """A font stack as the browser and the tokens both write it: no quotes or spaces."""
+    return re.sub(r"[\"'\s]", "", stack)
+
+
+TOKEN_FAMILIES = {_family(stack) for stack in FONTS.values()}
+
 
 @dataclass
 class Render:
@@ -77,6 +94,10 @@ class Render:
     system_fonts: set[str] = field(default_factory=set)
     """Fonts from the machine Chromium drew some text with, not a vendored web font:
     a glyph IBM Plex lacks (an emoji). They make the screenshot machine-dependent."""
+    page_width: int = 0
+    """How wide the page laid out: more than the viewport scrolls sideways (#312)."""
+    untokenised: list[tuple[str, str]] = field(default_factory=list)
+    """Text whose font family is no ``design_tokens.FONTS`` stack: (family, text) (#313)."""
 
 
 def _route(blocked: list[str]) -> Callable[[Any], None]:
@@ -134,10 +155,19 @@ class Browser:
             context.route("**/*", _route(blocked))
             page = context.new_page()
             page.set_content(html, wait_until="load")
-            page.add_style_tag(content=CLIENT_DEFAULT_CSS)
             page.evaluate("document.fonts.ready.then(() => true)")
             png = page.screenshot(full_page=True, animations="disabled", caret="hide")
-            return Render(png=png, blocked=blocked, system_fonts=self._system_fonts(context, page))
+            return Render(
+                png=png,
+                blocked=blocked,
+                system_fonts=self._system_fonts(context, page),
+                page_width=page.evaluate("document.documentElement.scrollWidth"),
+                untokenised=[
+                    (family, text)
+                    for family, text in page.evaluate(_TEXT_FAMILIES)
+                    if _family(family) not in TOKEN_FAMILIES
+                ],
+            )
         finally:
             context.close()
 

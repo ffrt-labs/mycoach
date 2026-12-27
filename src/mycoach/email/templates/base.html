@@ -24,7 +24,9 @@
   img { border:0; line-height:100%; }
   a { text-decoration:none; color:{{ colours.brand_text.light }}; }
 
-  .wrap { width:100%; padding:26px 0; }
+  {#- The base font: text no other rule reaches (the spaces between chips) would be in
+      the mail client's own (#313). -#}
+  .wrap { width:100%; padding:26px 0; font-family:{{ fonts.sans }}; }
   .email { max-width:600px; width:100%; margin:0 auto; }
 
   .dot { display:inline-block; width:10px; height:10px; border-radius:{{ radii.dot }}px; background:{{ colours.brand.light }}; vertical-align:middle; margin-right:8px; }
@@ -44,8 +46,10 @@
   .mrow { border-bottom-width:1px; border-bottom-style:solid; }
   .mlabel { font:500 14px {{ fonts.sans }}; color:{{ colours.body.light }}; }
   .msub { font:400 12px {{ fonts.mono }}; color:{{ colours.muted.light }}; }
-  .mval { font:600 22px {{ fonts.mono_figures }}; color:{{ colours.ink.light }}; text-align:right; white-space:nowrap; }
-  .munit { font-size:12px; color:{{ colours.muted.light }}; }
+  .mval { font:600 22px {{ fonts.mono_figures }}; color:{{ colours.ink.light }}; text-align:right; }
+  {#- A value wraps between its parts, never inside one (#312). -#}
+  .mval-part { white-space:nowrap; }
+  .munit { font:400 12px {{ fonts.mono_figures }}; color:{{ colours.muted.light }}; }
 
   .coach { background:{{ colours.coach_bg.light }}; border:1px solid {{ colours.coach_border.light }}; border-radius:{{ radii.card }}px; }
   .coach-k { font:600 12px {{ fonts.sans }}; letter-spacing:.12em; text-transform:uppercase; color:{{ colours.brand_text.light }}; }
@@ -125,6 +129,9 @@
     {#- A header's aside (Open this week's "1 left · 2 days remaining", a plan day
         card's chips) goes on its own line under the heading. -#}
     .hd-main { display:block !important; }
+    {#- A body value's second part (the weight trend's rate) goes under the first. -#}
+    .mval-rest { display:block !important; }
+    .mval-sep { display:none !important; }
     .hd-aside { display:block !important; text-align:left !important; padding:6px 0 0 !important; }
   }
 

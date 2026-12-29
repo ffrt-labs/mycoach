@@ -123,7 +123,9 @@ jobs:
             sleep 5
           done
           echo "::error::mycoach did not become healthy (state: $state)"
-          docker logs --tail 80 mycoach
+          # Not the app's log: this repo is public, and so is this log. The app's can
+          # hold health data.
+          echo "Read the log on the server: docker logs --tail 80 mycoach"
           exit 1
 
       - name: Prune old images
